@@ -1,0 +1,474 @@
+{
+  "contract": "trishul-benchmark-v1",
+  "profile": "native-valid-ber-codec",
+  "arms": {
+    "T": "trishul-snmp 0.7.4 native BER",
+    "P": "PySNMP 7.1.38 shared ASN.1 and pyasn1 0.6.5 native BER"
+  },
+  "resources": {
+    "per_process_logical_cpu": 1,
+    "per_process_RLIMIT_AS_bytes": 1073741824,
+    "controller_separate": true,
+    "cpu_swapped": true,
+    "serial_competitors": true
+  },
+  "cases": [
+    {
+      "id": "get1-encode",
+      "protocol": "SNMPv2c",
+      "operation": "encode",
+      "fixture_parameters": {
+        "valid_prebuilt_native_form": true,
+        "identical_canonical_ber": true,
+        "bindings": 1,
+        "network": false
+      },
+      "offered_work": {
+        "warmup_batches": 4,
+        "timed_batches": 24,
+        "messages_per_batch": 64
+      },
+      "expected_result": {
+        "typed_order_and_header_equal": true,
+        "byte_equality_encode": true,
+        "complete_decode": true
+      },
+      "measurement_units": [
+        "wall_ns_per_batch",
+        "process_cpu_ns_per_batch",
+        "normalized_ns_per_message",
+        "peak_RSS_KiB"
+      ]
+    },
+    {
+      "id": "get1-decode",
+      "protocol": "SNMPv2c",
+      "operation": "decode",
+      "fixture_parameters": {
+        "valid_prebuilt_native_form": true,
+        "identical_canonical_ber": true,
+        "bindings": 1,
+        "network": false
+      },
+      "offered_work": {
+        "warmup_batches": 4,
+        "timed_batches": 24,
+        "messages_per_batch": 64
+      },
+      "expected_result": {
+        "typed_order_and_header_equal": true,
+        "byte_equality_encode": true,
+        "complete_decode": true
+      },
+      "measurement_units": [
+        "wall_ns_per_batch",
+        "process_cpu_ns_per_batch",
+        "normalized_ns_per_message",
+        "peak_RSS_KiB"
+      ]
+    },
+    {
+      "id": "get25-encode",
+      "protocol": "SNMPv2c",
+      "operation": "encode",
+      "fixture_parameters": {
+        "valid_prebuilt_native_form": true,
+        "identical_canonical_ber": true,
+        "bindings": 25,
+        "network": false
+      },
+      "offered_work": {
+        "warmup_batches": 4,
+        "timed_batches": 24,
+        "messages_per_batch": 32
+      },
+      "expected_result": {
+        "typed_order_and_header_equal": true,
+        "byte_equality_encode": true,
+        "complete_decode": true
+      },
+      "measurement_units": [
+        "wall_ns_per_batch",
+        "process_cpu_ns_per_batch",
+        "normalized_ns_per_message",
+        "peak_RSS_KiB"
+      ]
+    },
+    {
+      "id": "get25-decode",
+      "protocol": "SNMPv2c",
+      "operation": "decode",
+      "fixture_parameters": {
+        "valid_prebuilt_native_form": true,
+        "identical_canonical_ber": true,
+        "bindings": 25,
+        "network": false
+      },
+      "offered_work": {
+        "warmup_batches": 4,
+        "timed_batches": 24,
+        "messages_per_batch": 32
+      },
+      "expected_result": {
+        "typed_order_and_header_equal": true,
+        "byte_equality_encode": true,
+        "complete_decode": true
+      },
+      "measurement_units": [
+        "wall_ns_per_batch",
+        "process_cpu_ns_per_batch",
+        "normalized_ns_per_message",
+        "peak_RSS_KiB"
+      ]
+    },
+    {
+      "id": "response1-encode",
+      "protocol": "SNMPv2c",
+      "operation": "encode",
+      "fixture_parameters": {
+        "valid_prebuilt_native_form": true,
+        "identical_canonical_ber": true,
+        "bindings": 1,
+        "network": false
+      },
+      "offered_work": {
+        "warmup_batches": 4,
+        "timed_batches": 24,
+        "messages_per_batch": 64
+      },
+      "expected_result": {
+        "typed_order_and_header_equal": true,
+        "byte_equality_encode": true,
+        "complete_decode": true
+      },
+      "measurement_units": [
+        "wall_ns_per_batch",
+        "process_cpu_ns_per_batch",
+        "normalized_ns_per_message",
+        "peak_RSS_KiB"
+      ]
+    },
+    {
+      "id": "response1-decode",
+      "protocol": "SNMPv2c",
+      "operation": "decode",
+      "fixture_parameters": {
+        "valid_prebuilt_native_form": true,
+        "identical_canonical_ber": true,
+        "bindings": 1,
+        "network": false
+      },
+      "offered_work": {
+        "warmup_batches": 4,
+        "timed_batches": 24,
+        "messages_per_batch": 64
+      },
+      "expected_result": {
+        "typed_order_and_header_equal": true,
+        "byte_equality_encode": true,
+        "complete_decode": true
+      },
+      "measurement_units": [
+        "wall_ns_per_batch",
+        "process_cpu_ns_per_batch",
+        "normalized_ns_per_message",
+        "peak_RSS_KiB"
+      ]
+    },
+    {
+      "id": "response25-encode",
+      "protocol": "SNMPv2c",
+      "operation": "encode",
+      "fixture_parameters": {
+        "valid_prebuilt_native_form": true,
+        "identical_canonical_ber": true,
+        "bindings": 25,
+        "network": false
+      },
+      "offered_work": {
+        "warmup_batches": 4,
+        "timed_batches": 24,
+        "messages_per_batch": 32
+      },
+      "expected_result": {
+        "typed_order_and_header_equal": true,
+        "byte_equality_encode": true,
+        "complete_decode": true
+      },
+      "measurement_units": [
+        "wall_ns_per_batch",
+        "process_cpu_ns_per_batch",
+        "normalized_ns_per_message",
+        "peak_RSS_KiB"
+      ]
+    },
+    {
+      "id": "response25-decode",
+      "protocol": "SNMPv2c",
+      "operation": "decode",
+      "fixture_parameters": {
+        "valid_prebuilt_native_form": true,
+        "identical_canonical_ber": true,
+        "bindings": 25,
+        "network": false
+      },
+      "offered_work": {
+        "warmup_batches": 4,
+        "timed_batches": 24,
+        "messages_per_batch": 32
+      },
+      "expected_result": {
+        "typed_order_and_header_equal": true,
+        "byte_equality_encode": true,
+        "complete_decode": true
+      },
+      "measurement_units": [
+        "wall_ns_per_batch",
+        "process_cpu_ns_per_batch",
+        "normalized_ns_per_message",
+        "peak_RSS_KiB"
+      ]
+    },
+    {
+      "id": "trap_small-encode",
+      "protocol": "SNMPv2c",
+      "operation": "encode",
+      "fixture_parameters": {
+        "valid_prebuilt_native_form": true,
+        "identical_canonical_ber": true,
+        "bindings": 3,
+        "network": false
+      },
+      "offered_work": {
+        "warmup_batches": 4,
+        "timed_batches": 24,
+        "messages_per_batch": 64
+      },
+      "expected_result": {
+        "typed_order_and_header_equal": true,
+        "byte_equality_encode": true,
+        "complete_decode": true
+      },
+      "measurement_units": [
+        "wall_ns_per_batch",
+        "process_cpu_ns_per_batch",
+        "normalized_ns_per_message",
+        "peak_RSS_KiB"
+      ]
+    },
+    {
+      "id": "trap_small-decode",
+      "protocol": "SNMPv2c",
+      "operation": "decode",
+      "fixture_parameters": {
+        "valid_prebuilt_native_form": true,
+        "identical_canonical_ber": true,
+        "bindings": 3,
+        "network": false
+      },
+      "offered_work": {
+        "warmup_batches": 4,
+        "timed_batches": 24,
+        "messages_per_batch": 64
+      },
+      "expected_result": {
+        "typed_order_and_header_equal": true,
+        "byte_equality_encode": true,
+        "complete_decode": true
+      },
+      "measurement_units": [
+        "wall_ns_per_batch",
+        "process_cpu_ns_per_batch",
+        "normalized_ns_per_message",
+        "peak_RSS_KiB"
+      ]
+    },
+    {
+      "id": "trap_large-encode",
+      "protocol": "SNMPv2c",
+      "operation": "encode",
+      "fixture_parameters": {
+        "valid_prebuilt_native_form": true,
+        "identical_canonical_ber": true,
+        "bindings": 26,
+        "network": false
+      },
+      "offered_work": {
+        "warmup_batches": 4,
+        "timed_batches": 24,
+        "messages_per_batch": 32
+      },
+      "expected_result": {
+        "typed_order_and_header_equal": true,
+        "byte_equality_encode": true,
+        "complete_decode": true
+      },
+      "measurement_units": [
+        "wall_ns_per_batch",
+        "process_cpu_ns_per_batch",
+        "normalized_ns_per_message",
+        "peak_RSS_KiB"
+      ]
+    },
+    {
+      "id": "trap_large-decode",
+      "protocol": "SNMPv2c",
+      "operation": "decode",
+      "fixture_parameters": {
+        "valid_prebuilt_native_form": true,
+        "identical_canonical_ber": true,
+        "bindings": 26,
+        "network": false
+      },
+      "offered_work": {
+        "warmup_batches": 4,
+        "timed_batches": 24,
+        "messages_per_batch": 32
+      },
+      "expected_result": {
+        "typed_order_and_header_equal": true,
+        "byte_equality_encode": true,
+        "complete_decode": true
+      },
+      "measurement_units": [
+        "wall_ns_per_batch",
+        "process_cpu_ns_per_batch",
+        "normalized_ns_per_message",
+        "peak_RSS_KiB"
+      ]
+    },
+    {
+      "id": "v1_small-encode",
+      "protocol": "SNMPv1",
+      "operation": "encode",
+      "fixture_parameters": {
+        "valid_prebuilt_native_form": true,
+        "identical_canonical_ber": true,
+        "bindings": 1,
+        "network": false
+      },
+      "offered_work": {
+        "warmup_batches": 4,
+        "timed_batches": 24,
+        "messages_per_batch": 64
+      },
+      "expected_result": {
+        "typed_order_and_header_equal": true,
+        "byte_equality_encode": true,
+        "complete_decode": true
+      },
+      "measurement_units": [
+        "wall_ns_per_batch",
+        "process_cpu_ns_per_batch",
+        "normalized_ns_per_message",
+        "peak_RSS_KiB"
+      ]
+    },
+    {
+      "id": "v1_small-decode",
+      "protocol": "SNMPv1",
+      "operation": "decode",
+      "fixture_parameters": {
+        "valid_prebuilt_native_form": true,
+        "identical_canonical_ber": true,
+        "bindings": 1,
+        "network": false
+      },
+      "offered_work": {
+        "warmup_batches": 4,
+        "timed_batches": 24,
+        "messages_per_batch": 64
+      },
+      "expected_result": {
+        "typed_order_and_header_equal": true,
+        "byte_equality_encode": true,
+        "complete_decode": true
+      },
+      "measurement_units": [
+        "wall_ns_per_batch",
+        "process_cpu_ns_per_batch",
+        "normalized_ns_per_message",
+        "peak_RSS_KiB"
+      ]
+    },
+    {
+      "id": "v1_large-encode",
+      "protocol": "SNMPv1",
+      "operation": "encode",
+      "fixture_parameters": {
+        "valid_prebuilt_native_form": true,
+        "identical_canonical_ber": true,
+        "bindings": 24,
+        "network": false
+      },
+      "offered_work": {
+        "warmup_batches": 4,
+        "timed_batches": 24,
+        "messages_per_batch": 32
+      },
+      "expected_result": {
+        "typed_order_and_header_equal": true,
+        "byte_equality_encode": true,
+        "complete_decode": true
+      },
+      "measurement_units": [
+        "wall_ns_per_batch",
+        "process_cpu_ns_per_batch",
+        "normalized_ns_per_message",
+        "peak_RSS_KiB"
+      ]
+    },
+    {
+      "id": "v1_large-decode",
+      "protocol": "SNMPv1",
+      "operation": "decode",
+      "fixture_parameters": {
+        "valid_prebuilt_native_form": true,
+        "identical_canonical_ber": true,
+        "bindings": 24,
+        "network": false
+      },
+      "offered_work": {
+        "warmup_batches": 4,
+        "timed_batches": 24,
+        "messages_per_batch": 32
+      },
+      "expected_result": {
+        "typed_order_and_header_equal": true,
+        "byte_equality_encode": true,
+        "complete_decode": true
+      },
+      "measurement_units": [
+        "wall_ns_per_batch",
+        "process_cpu_ns_per_batch",
+        "normalized_ns_per_message",
+        "peak_RSS_KiB"
+      ]
+    }
+  ],
+  "schedule": [
+    [
+      "TT",
+      "TP",
+      "PT",
+      "PP",
+      "TP",
+      "PT"
+    ],
+    [
+      "PP",
+      "PT",
+      "TP",
+      "TT",
+      "PT",
+      "TP"
+    ]
+  ],
+  "validations": [
+    "byte-identical encodes",
+    "every native decode equals fixed typed ordered oracle",
+    "complete samples",
+    "CPU affinity hard/soft AS cap and ENOMEM",
+    "no construction or semantic normalization inside codec timer"
+  ]
+}

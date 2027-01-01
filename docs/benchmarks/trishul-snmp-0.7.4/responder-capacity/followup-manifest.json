@@ -1,0 +1,146 @@
+{
+  "arms": {
+    "P": "PySNMP GetCommandResponder / registered read_variables instrumentation",
+    "T": "V2cResponder/source"
+  },
+  "blocks": [
+    {
+      "concurrency_order": [
+        1,
+        8,
+        32
+      ],
+      "order": [
+        "P",
+        "T"
+      ]
+    },
+    {
+      "concurrency_order": [
+        32,
+        8,
+        1
+      ],
+      "order": [
+        "T",
+        "P"
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "expected_result": {
+        "bindings_per_valid_reply": 1,
+        "ordered_value_rule": "(index*257+11) mod 2147483647",
+        "type": "INTEGER"
+      },
+      "fixture_parameters": {
+        "accessible_leaves": 65536,
+        "source": "preloaded",
+        "type": "Integer32"
+      },
+      "id": "preloaded-65536-c1",
+      "measurement_units": [
+        "validated requests/s",
+        "request latency ns",
+        "responder setup ns",
+        "resident KiB"
+      ],
+      "offered_work": {
+        "admission_seconds": 5,
+        "closed_loop_concurrency": 1,
+        "key_sequence": "(ordinal*16381+7)%size; ordinal=lane+j*concurrency",
+        "retries": 0,
+        "timeout_s": 2
+      },
+      "operation": "GET",
+      "protocol": "SNMPv2c"
+    },
+    {
+      "expected_result": {
+        "bindings_per_valid_reply": 1,
+        "ordered_value_rule": "(index*257+11) mod 2147483647",
+        "type": "INTEGER"
+      },
+      "fixture_parameters": {
+        "accessible_leaves": 65536,
+        "source": "preloaded",
+        "type": "Integer32"
+      },
+      "id": "preloaded-65536-c8",
+      "measurement_units": [
+        "validated requests/s",
+        "request latency ns",
+        "responder setup ns",
+        "resident KiB"
+      ],
+      "offered_work": {
+        "admission_seconds": 5,
+        "closed_loop_concurrency": 8,
+        "key_sequence": "(ordinal*16381+7)%size; ordinal=lane+j*concurrency",
+        "retries": 0,
+        "timeout_s": 2
+      },
+      "operation": "GET",
+      "protocol": "SNMPv2c"
+    },
+    {
+      "expected_result": {
+        "bindings_per_valid_reply": 1,
+        "ordered_value_rule": "(index*257+11) mod 2147483647",
+        "type": "INTEGER"
+      },
+      "fixture_parameters": {
+        "accessible_leaves": 65536,
+        "source": "preloaded",
+        "type": "Integer32"
+      },
+      "id": "preloaded-65536-c32",
+      "measurement_units": [
+        "validated requests/s",
+        "request latency ns",
+        "responder setup ns",
+        "resident KiB"
+      ],
+      "offered_work": {
+        "admission_seconds": 5,
+        "closed_loop_concurrency": 32,
+        "key_sequence": "(ordinal*16381+7)%size; ordinal=lane+j*concurrency",
+        "retries": 0,
+        "timeout_s": 2
+      },
+      "operation": "GET",
+      "protocol": "SNMPv2c"
+    }
+  ],
+  "contract": "trishul-benchmark-v1",
+  "fixed_poller": "Trishul V2cManager, one reused UDP4 socket and identical arguments",
+  "original_archive_sha256": "8b83fad116653b665a7c929ae11fca5ea0520b4a7c7480ea96408b4948ca6bc3",
+  "placement": {
+    "client_cpu": 1,
+    "controller_cpu": 2,
+    "responder_cpu": 0
+  },
+  "profile": "responder-capacity-followup",
+  "purpose": "Independent follow-up after strict original failure. No replacement, pooling, repair or retry.",
+  "resources": {
+    "address_space_hard_soft_bytes": 1073741824,
+    "cpu_per_process": 1,
+    "fixture_on_separate_cpu": true
+  },
+  "schedule": [
+    [],
+    [
+      "PT",
+      "TP"
+    ]
+  ],
+  "validations": [
+    "wheel RECORD",
+    "thread affinity",
+    "ENOMEM mapping",
+    "per-result tag/OID/value",
+    "replay all samples by lane and typed receipt",
+    "count timeouts/errors separately"
+  ]
+}

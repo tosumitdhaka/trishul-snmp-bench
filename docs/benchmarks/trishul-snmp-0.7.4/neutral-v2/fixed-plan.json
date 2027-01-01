@@ -1,0 +1,1094 @@
+{
+ "study": "neutral-v2/two-placement",
+ "native_binary_sha256": "26550b21519afecd8be245a035f3333ab80308447b9bd431ba2186ac545bec17",
+ "slots": [
+  {
+   "placement": 0,
+   "block": 0,
+   "kind": "block",
+   "arm": "trishul-0.7.4",
+   "case": "sustained-get500",
+   "topology": "shared",
+   "capture": "immediate",
+   "phases": [
+    1,
+    8
+   ]
+  },
+  {
+   "placement": 0,
+   "block": 0,
+   "kind": "block",
+   "arm": "trishul-0.7.4",
+   "case": "sustained-get500",
+   "topology": "shared",
+   "capture": "deferred",
+   "phases": [
+    1,
+    8
+   ]
+  },
+  {
+   "placement": 0,
+   "block": 0,
+   "kind": "block",
+   "arm": "trishul-0.7.3",
+   "case": "sustained-get500",
+   "topology": "shared",
+   "capture": "deferred",
+   "phases": [
+    1,
+    8
+   ]
+  },
+  {
+   "placement": 0,
+   "block": 0,
+   "kind": "block",
+   "arm": "trishul-0.7.4",
+   "case": "sustained-get500",
+   "topology": "shared",
+   "capture": "native",
+   "phases": [
+    1,
+    8
+   ]
+  },
+  {
+   "placement": 0,
+   "block": 1,
+   "kind": "block",
+   "arm": "trishul-0.7.4",
+   "case": "sustained-get500",
+   "topology": "shared",
+   "capture": "deferred",
+   "phases": [
+    1,
+    8
+   ]
+  },
+  {
+   "placement": 0,
+   "block": 1,
+   "kind": "block",
+   "arm": "trishul-0.7.4",
+   "case": "sustained-get500",
+   "topology": "shared",
+   "capture": "native",
+   "phases": [
+    1,
+    8
+   ]
+  },
+  {
+   "placement": 0,
+   "block": 1,
+   "kind": "block",
+   "arm": "trishul-0.7.4",
+   "case": "sustained-get500",
+   "topology": "shared",
+   "capture": "immediate",
+   "phases": [
+    1,
+    8
+   ]
+  },
+  {
+   "placement": 0,
+   "block": 1,
+   "kind": "block",
+   "arm": "trishul-0.7.3",
+   "case": "sustained-get500",
+   "topology": "shared",
+   "capture": "deferred",
+   "phases": [
+    1,
+    8
+   ]
+  },
+  {
+   "placement": 0,
+   "block": 2,
+   "kind": "block",
+   "arm": "trishul-0.7.4",
+   "case": "sustained-get500",
+   "topology": "shared",
+   "capture": "native",
+   "phases": [
+    1,
+    8
+   ]
+  },
+  {
+   "placement": 0,
+   "block": 2,
+   "kind": "block",
+   "arm": "trishul-0.7.3",
+   "case": "sustained-get500",
+   "topology": "shared",
+   "capture": "deferred",
+   "phases": [
+    1,
+    8
+   ]
+  },
+  {
+   "placement": 0,
+   "block": 2,
+   "kind": "block",
+   "arm": "trishul-0.7.4",
+   "case": "sustained-get500",
+   "topology": "shared",
+   "capture": "deferred",
+   "phases": [
+    1,
+    8
+   ]
+  },
+  {
+   "placement": 0,
+   "block": 2,
+   "kind": "block",
+   "arm": "trishul-0.7.4",
+   "case": "sustained-get500",
+   "topology": "shared",
+   "capture": "immediate",
+   "phases": [
+    1,
+    8
+   ]
+  },
+  {
+   "placement": 0,
+   "block": 3,
+   "kind": "block",
+   "arm": "trishul-0.7.3",
+   "case": "sustained-get500",
+   "topology": "shared",
+   "capture": "deferred",
+   "phases": [
+    1,
+    8
+   ]
+  },
+  {
+   "placement": 0,
+   "block": 3,
+   "kind": "block",
+   "arm": "trishul-0.7.4",
+   "case": "sustained-get500",
+   "topology": "shared",
+   "capture": "immediate",
+   "phases": [
+    1,
+    8
+   ]
+  },
+  {
+   "placement": 0,
+   "block": 3,
+   "kind": "block",
+   "arm": "trishul-0.7.4",
+   "case": "sustained-get500",
+   "topology": "shared",
+   "capture": "native",
+   "phases": [
+    1,
+    8
+   ]
+  },
+  {
+   "placement": 0,
+   "block": 3,
+   "kind": "block",
+   "arm": "trishul-0.7.4",
+   "case": "sustained-get500",
+   "topology": "shared",
+   "capture": "deferred",
+   "phases": [
+    1,
+    8
+   ]
+  },
+  {
+   "placement": 0,
+   "block": 0,
+   "kind": "control",
+   "arm": "trishul-0.7.4",
+   "case": "sustained-get500",
+   "topology": "shared",
+   "capture": "deferred",
+   "phases": [
+    1,
+    8
+   ]
+  },
+  {
+   "placement": 0,
+   "block": 0,
+   "kind": "control",
+   "arm": "trishul-0.7.4",
+   "case": "sustained-get500",
+   "topology": "shared",
+   "capture": "deferred",
+   "phases": [
+    1,
+    8
+   ]
+  },
+  {
+   "placement": 0,
+   "block": 1,
+   "kind": "control",
+   "arm": "trishul-0.7.4",
+   "case": "sustained-get500",
+   "topology": "shared",
+   "capture": "deferred",
+   "phases": [
+    1,
+    8
+   ]
+  },
+  {
+   "placement": 0,
+   "block": 1,
+   "kind": "control",
+   "arm": "trishul-0.7.4",
+   "case": "sustained-get500",
+   "topology": "shared",
+   "capture": "deferred",
+   "phases": [
+    1,
+    8
+   ]
+  },
+  {
+   "placement": 0,
+   "block": 0,
+   "kind": "block",
+   "arm": "trishul-0.7.4",
+   "case": "async32x20",
+   "topology": "shared",
+   "capture": "immediate",
+   "phases": [
+    1,
+    8
+   ]
+  },
+  {
+   "placement": 0,
+   "block": 0,
+   "kind": "block",
+   "arm": "trishul-0.7.4",
+   "case": "async32x20",
+   "topology": "shared",
+   "capture": "deferred",
+   "phases": [
+    1,
+    8
+   ]
+  },
+  {
+   "placement": 0,
+   "block": 0,
+   "kind": "block",
+   "arm": "trishul-0.7.3",
+   "case": "async32x20",
+   "topology": "shared",
+   "capture": "deferred",
+   "phases": [
+    1,
+    8
+   ]
+  },
+  {
+   "placement": 0,
+   "block": 0,
+   "kind": "block",
+   "arm": "trishul-0.7.4",
+   "case": "async32x20",
+   "topology": "shared",
+   "capture": "native",
+   "phases": [
+    1,
+    8
+   ]
+  },
+  {
+   "placement": 0,
+   "block": 1,
+   "kind": "block",
+   "arm": "trishul-0.7.4",
+   "case": "async32x20",
+   "topology": "shared",
+   "capture": "deferred",
+   "phases": [
+    1,
+    8
+   ]
+  },
+  {
+   "placement": 0,
+   "block": 1,
+   "kind": "block",
+   "arm": "trishul-0.7.4",
+   "case": "async32x20",
+   "topology": "shared",
+   "capture": "native",
+   "phases": [
+    1,
+    8
+   ]
+  },
+  {
+   "placement": 0,
+   "block": 1,
+   "kind": "block",
+   "arm": "trishul-0.7.4",
+   "case": "async32x20",
+   "topology": "shared",
+   "capture": "immediate",
+   "phases": [
+    1,
+    8
+   ]
+  },
+  {
+   "placement": 0,
+   "block": 1,
+   "kind": "block",
+   "arm": "trishul-0.7.3",
+   "case": "async32x20",
+   "topology": "shared",
+   "capture": "deferred",
+   "phases": [
+    1,
+    8
+   ]
+  },
+  {
+   "placement": 0,
+   "block": 2,
+   "kind": "block",
+   "arm": "trishul-0.7.4",
+   "case": "async32x20",
+   "topology": "shared",
+   "capture": "native",
+   "phases": [
+    1,
+    8
+   ]
+  },
+  {
+   "placement": 0,
+   "block": 2,
+   "kind": "block",
+   "arm": "trishul-0.7.3",
+   "case": "async32x20",
+   "topology": "shared",
+   "capture": "deferred",
+   "phases": [
+    1,
+    8
+   ]
+  },
+  {
+   "placement": 0,
+   "block": 2,
+   "kind": "block",
+   "arm": "trishul-0.7.4",
+   "case": "async32x20",
+   "topology": "shared",
+   "capture": "deferred",
+   "phases": [
+    1,
+    8
+   ]
+  },
+  {
+   "placement": 0,
+   "block": 2,
+   "kind": "block",
+   "arm": "trishul-0.7.4",
+   "case": "async32x20",
+   "topology": "shared",
+   "capture": "immediate",
+   "phases": [
+    1,
+    8
+   ]
+  },
+  {
+   "placement": 0,
+   "block": 3,
+   "kind": "block",
+   "arm": "trishul-0.7.3",
+   "case": "async32x20",
+   "topology": "shared",
+   "capture": "deferred",
+   "phases": [
+    1,
+    8
+   ]
+  },
+  {
+   "placement": 0,
+   "block": 3,
+   "kind": "block",
+   "arm": "trishul-0.7.4",
+   "case": "async32x20",
+   "topology": "shared",
+   "capture": "immediate",
+   "phases": [
+    1,
+    8
+   ]
+  },
+  {
+   "placement": 0,
+   "block": 3,
+   "kind": "block",
+   "arm": "trishul-0.7.4",
+   "case": "async32x20",
+   "topology": "shared",
+   "capture": "native",
+   "phases": [
+    1,
+    8
+   ]
+  },
+  {
+   "placement": 0,
+   "block": 3,
+   "kind": "block",
+   "arm": "trishul-0.7.4",
+   "case": "async32x20",
+   "topology": "shared",
+   "capture": "deferred",
+   "phases": [
+    1,
+    8
+   ]
+  },
+  {
+   "placement": 0,
+   "block": 0,
+   "kind": "control",
+   "arm": "trishul-0.7.4",
+   "case": "async32x20",
+   "topology": "shared",
+   "capture": "deferred",
+   "phases": [
+    1,
+    8
+   ]
+  },
+  {
+   "placement": 0,
+   "block": 0,
+   "kind": "control",
+   "arm": "trishul-0.7.4",
+   "case": "async32x20",
+   "topology": "shared",
+   "capture": "deferred",
+   "phases": [
+    1,
+    8
+   ]
+  },
+  {
+   "placement": 0,
+   "block": 1,
+   "kind": "control",
+   "arm": "trishul-0.7.4",
+   "case": "async32x20",
+   "topology": "shared",
+   "capture": "deferred",
+   "phases": [
+    1,
+    8
+   ]
+  },
+  {
+   "placement": 0,
+   "block": 1,
+   "kind": "control",
+   "arm": "trishul-0.7.4",
+   "case": "async32x20",
+   "topology": "shared",
+   "capture": "deferred",
+   "phases": [
+    1,
+    8
+   ]
+  },
+  {
+   "placement": 0,
+   "block": 0,
+   "kind": "cold",
+   "arm": "trishul-0.7.3",
+   "case": "first-get1",
+   "topology": "shared",
+   "capture": "deferred",
+   "phases": [
+    1
+   ]
+  },
+  {
+   "placement": 0,
+   "block": 0,
+   "kind": "cold",
+   "arm": "trishul-0.7.4",
+   "case": "first-get1",
+   "topology": "shared",
+   "capture": "deferred",
+   "phases": [
+    1
+   ]
+  },
+  {
+   "placement": 1,
+   "block": 0,
+   "kind": "block",
+   "arm": "trishul-0.7.3",
+   "case": "sustained-get500",
+   "topology": "shared",
+   "capture": "deferred",
+   "phases": [
+    1,
+    8
+   ]
+  },
+  {
+   "placement": 1,
+   "block": 0,
+   "kind": "block",
+   "arm": "trishul-0.7.4",
+   "case": "sustained-get500",
+   "topology": "shared",
+   "capture": "immediate",
+   "phases": [
+    1,
+    8
+   ]
+  },
+  {
+   "placement": 1,
+   "block": 0,
+   "kind": "block",
+   "arm": "trishul-0.7.4",
+   "case": "sustained-get500",
+   "topology": "shared",
+   "capture": "native",
+   "phases": [
+    1,
+    8
+   ]
+  },
+  {
+   "placement": 1,
+   "block": 0,
+   "kind": "block",
+   "arm": "trishul-0.7.4",
+   "case": "sustained-get500",
+   "topology": "shared",
+   "capture": "deferred",
+   "phases": [
+    1,
+    8
+   ]
+  },
+  {
+   "placement": 1,
+   "block": 1,
+   "kind": "block",
+   "arm": "trishul-0.7.4",
+   "case": "sustained-get500",
+   "topology": "shared",
+   "capture": "native",
+   "phases": [
+    1,
+    8
+   ]
+  },
+  {
+   "placement": 1,
+   "block": 1,
+   "kind": "block",
+   "arm": "trishul-0.7.3",
+   "case": "sustained-get500",
+   "topology": "shared",
+   "capture": "deferred",
+   "phases": [
+    1,
+    8
+   ]
+  },
+  {
+   "placement": 1,
+   "block": 1,
+   "kind": "block",
+   "arm": "trishul-0.7.4",
+   "case": "sustained-get500",
+   "topology": "shared",
+   "capture": "deferred",
+   "phases": [
+    1,
+    8
+   ]
+  },
+  {
+   "placement": 1,
+   "block": 1,
+   "kind": "block",
+   "arm": "trishul-0.7.4",
+   "case": "sustained-get500",
+   "topology": "shared",
+   "capture": "immediate",
+   "phases": [
+    1,
+    8
+   ]
+  },
+  {
+   "placement": 1,
+   "block": 2,
+   "kind": "block",
+   "arm": "trishul-0.7.4",
+   "case": "sustained-get500",
+   "topology": "shared",
+   "capture": "deferred",
+   "phases": [
+    1,
+    8
+   ]
+  },
+  {
+   "placement": 1,
+   "block": 2,
+   "kind": "block",
+   "arm": "trishul-0.7.4",
+   "case": "sustained-get500",
+   "topology": "shared",
+   "capture": "native",
+   "phases": [
+    1,
+    8
+   ]
+  },
+  {
+   "placement": 1,
+   "block": 2,
+   "kind": "block",
+   "arm": "trishul-0.7.4",
+   "case": "sustained-get500",
+   "topology": "shared",
+   "capture": "immediate",
+   "phases": [
+    1,
+    8
+   ]
+  },
+  {
+   "placement": 1,
+   "block": 2,
+   "kind": "block",
+   "arm": "trishul-0.7.3",
+   "case": "sustained-get500",
+   "topology": "shared",
+   "capture": "deferred",
+   "phases": [
+    1,
+    8
+   ]
+  },
+  {
+   "placement": 1,
+   "block": 3,
+   "kind": "block",
+   "arm": "trishul-0.7.4",
+   "case": "sustained-get500",
+   "topology": "shared",
+   "capture": "immediate",
+   "phases": [
+    1,
+    8
+   ]
+  },
+  {
+   "placement": 1,
+   "block": 3,
+   "kind": "block",
+   "arm": "trishul-0.7.4",
+   "case": "sustained-get500",
+   "topology": "shared",
+   "capture": "deferred",
+   "phases": [
+    1,
+    8
+   ]
+  },
+  {
+   "placement": 1,
+   "block": 3,
+   "kind": "block",
+   "arm": "trishul-0.7.3",
+   "case": "sustained-get500",
+   "topology": "shared",
+   "capture": "deferred",
+   "phases": [
+    1,
+    8
+   ]
+  },
+  {
+   "placement": 1,
+   "block": 3,
+   "kind": "block",
+   "arm": "trishul-0.7.4",
+   "case": "sustained-get500",
+   "topology": "shared",
+   "capture": "native",
+   "phases": [
+    1,
+    8
+   ]
+  },
+  {
+   "placement": 1,
+   "block": 0,
+   "kind": "control",
+   "arm": "trishul-0.7.4",
+   "case": "sustained-get500",
+   "topology": "shared",
+   "capture": "deferred",
+   "phases": [
+    1,
+    8
+   ]
+  },
+  {
+   "placement": 1,
+   "block": 0,
+   "kind": "control",
+   "arm": "trishul-0.7.4",
+   "case": "sustained-get500",
+   "topology": "shared",
+   "capture": "deferred",
+   "phases": [
+    1,
+    8
+   ]
+  },
+  {
+   "placement": 1,
+   "block": 1,
+   "kind": "control",
+   "arm": "trishul-0.7.4",
+   "case": "sustained-get500",
+   "topology": "shared",
+   "capture": "deferred",
+   "phases": [
+    1,
+    8
+   ]
+  },
+  {
+   "placement": 1,
+   "block": 1,
+   "kind": "control",
+   "arm": "trishul-0.7.4",
+   "case": "sustained-get500",
+   "topology": "shared",
+   "capture": "deferred",
+   "phases": [
+    1,
+    8
+   ]
+  },
+  {
+   "placement": 1,
+   "block": 0,
+   "kind": "block",
+   "arm": "trishul-0.7.3",
+   "case": "async32x20",
+   "topology": "shared",
+   "capture": "deferred",
+   "phases": [
+    1,
+    8
+   ]
+  },
+  {
+   "placement": 1,
+   "block": 0,
+   "kind": "block",
+   "arm": "trishul-0.7.4",
+   "case": "async32x20",
+   "topology": "shared",
+   "capture": "immediate",
+   "phases": [
+    1,
+    8
+   ]
+  },
+  {
+   "placement": 1,
+   "block": 0,
+   "kind": "block",
+   "arm": "trishul-0.7.4",
+   "case": "async32x20",
+   "topology": "shared",
+   "capture": "native",
+   "phases": [
+    1,
+    8
+   ]
+  },
+  {
+   "placement": 1,
+   "block": 0,
+   "kind": "block",
+   "arm": "trishul-0.7.4",
+   "case": "async32x20",
+   "topology": "shared",
+   "capture": "deferred",
+   "phases": [
+    1,
+    8
+   ]
+  },
+  {
+   "placement": 1,
+   "block": 1,
+   "kind": "block",
+   "arm": "trishul-0.7.4",
+   "case": "async32x20",
+   "topology": "shared",
+   "capture": "native",
+   "phases": [
+    1,
+    8
+   ]
+  },
+  {
+   "placement": 1,
+   "block": 1,
+   "kind": "block",
+   "arm": "trishul-0.7.3",
+   "case": "async32x20",
+   "topology": "shared",
+   "capture": "deferred",
+   "phases": [
+    1,
+    8
+   ]
+  },
+  {
+   "placement": 1,
+   "block": 1,
+   "kind": "block",
+   "arm": "trishul-0.7.4",
+   "case": "async32x20",
+   "topology": "shared",
+   "capture": "deferred",
+   "phases": [
+    1,
+    8
+   ]
+  },
+  {
+   "placement": 1,
+   "block": 1,
+   "kind": "block",
+   "arm": "trishul-0.7.4",
+   "case": "async32x20",
+   "topology": "shared",
+   "capture": "immediate",
+   "phases": [
+    1,
+    8
+   ]
+  },
+  {
+   "placement": 1,
+   "block": 2,
+   "kind": "block",
+   "arm": "trishul-0.7.4",
+   "case": "async32x20",
+   "topology": "shared",
+   "capture": "deferred",
+   "phases": [
+    1,
+    8
+   ]
+  },
+  {
+   "placement": 1,
+   "block": 2,
+   "kind": "block",
+   "arm": "trishul-0.7.4",
+   "case": "async32x20",
+   "topology": "shared",
+   "capture": "native",
+   "phases": [
+    1,
+    8
+   ]
+  },
+  {
+   "placement": 1,
+   "block": 2,
+   "kind": "block",
+   "arm": "trishul-0.7.4",
+   "case": "async32x20",
+   "topology": "shared",
+   "capture": "immediate",
+   "phases": [
+    1,
+    8
+   ]
+  },
+  {
+   "placement": 1,
+   "block": 2,
+   "kind": "block",
+   "arm": "trishul-0.7.3",
+   "case": "async32x20",
+   "topology": "shared",
+   "capture": "deferred",
+   "phases": [
+    1,
+    8
+   ]
+  },
+  {
+   "placement": 1,
+   "block": 3,
+   "kind": "block",
+   "arm": "trishul-0.7.4",
+   "case": "async32x20",
+   "topology": "shared",
+   "capture": "immediate",
+   "phases": [
+    1,
+    8
+   ]
+  },
+  {
+   "placement": 1,
+   "block": 3,
+   "kind": "block",
+   "arm": "trishul-0.7.4",
+   "case": "async32x20",
+   "topology": "shared",
+   "capture": "deferred",
+   "phases": [
+    1,
+    8
+   ]
+  },
+  {
+   "placement": 1,
+   "block": 3,
+   "kind": "block",
+   "arm": "trishul-0.7.3",
+   "case": "async32x20",
+   "topology": "shared",
+   "capture": "deferred",
+   "phases": [
+    1,
+    8
+   ]
+  },
+  {
+   "placement": 1,
+   "block": 3,
+   "kind": "block",
+   "arm": "trishul-0.7.4",
+   "case": "async32x20",
+   "topology": "shared",
+   "capture": "native",
+   "phases": [
+    1,
+    8
+   ]
+  },
+  {
+   "placement": 1,
+   "block": 0,
+   "kind": "control",
+   "arm": "trishul-0.7.4",
+   "case": "async32x20",
+   "topology": "shared",
+   "capture": "deferred",
+   "phases": [
+    1,
+    8
+   ]
+  },
+  {
+   "placement": 1,
+   "block": 0,
+   "kind": "control",
+   "arm": "trishul-0.7.4",
+   "case": "async32x20",
+   "topology": "shared",
+   "capture": "deferred",
+   "phases": [
+    1,
+    8
+   ]
+  },
+  {
+   "placement": 1,
+   "block": 1,
+   "kind": "control",
+   "arm": "trishul-0.7.4",
+   "case": "async32x20",
+   "topology": "shared",
+   "capture": "deferred",
+   "phases": [
+    1,
+    8
+   ]
+  },
+  {
+   "placement": 1,
+   "block": 1,
+   "kind": "control",
+   "arm": "trishul-0.7.4",
+   "case": "async32x20",
+   "topology": "shared",
+   "capture": "deferred",
+   "phases": [
+    1,
+    8
+   ]
+  },
+  {
+   "placement": 1,
+   "block": 0,
+   "kind": "cold",
+   "arm": "trishul-0.7.3",
+   "case": "first-get1",
+   "topology": "shared",
+   "capture": "deferred",
+   "phases": [
+    1
+   ]
+  },
+  {
+   "placement": 1,
+   "block": 0,
+   "kind": "cold",
+   "arm": "trishul-0.7.4",
+   "case": "first-get1",
+   "topology": "shared",
+   "capture": "deferred",
+   "phases": [
+    1
+   ]
+  }
+ ]
+}

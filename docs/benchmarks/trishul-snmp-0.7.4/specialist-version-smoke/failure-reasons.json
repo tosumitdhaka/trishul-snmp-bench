@@ -1,0 +1,38 @@
+[
+  {
+    "trial": "released",
+    "profile": "notification-listen",
+    "recorded_status": "failed",
+    "reason": "Frozen proof requires public SnmpNotificationListener.udp_queue_drops; absent on Trishul 0.7.3.",
+    "exception": "AttributeError",
+    "private_excerpt_bytes": 2320,
+    "private_excerpt_sha256": "c3732d483b9e8aaae1414b542796f72e7c08418ca5d0311236b1a714c173c434"
+  },
+  {
+    "trial": "released",
+    "profile": "collector",
+    "recorded_status": "failed",
+    "reason": "Frozen proof requires public SnmpNotificationListener.udp_queue_drops; absent on Trishul 0.7.3.",
+    "exception": "AttributeError",
+    "private_excerpt_bytes": 2387,
+    "private_excerpt_sha256": "020f515bebf63b12804cc42f3c1d671291c511701b3453ff6f1033e9d299c497"
+  },
+  {
+    "trial": "released",
+    "profile": "v3",
+    "recorded_status": "failed",
+    "reason": "Launcher source inventory omitted the required existing v3/manifest.json; before network traffic.",
+    "exception": "FileNotFoundError",
+    "private_excerpt_bytes": 1441,
+    "private_excerpt_sha256": "d060e7f6030d9d52cf49e22448c30cf51c22d8583b9df123dc6f77c17ed70b2c"
+  },
+  {
+    "trial": "candidate",
+    "profile": "v3",
+    "recorded_status": "failed",
+    "reason": "Launcher source inventory omitted the required existing v3/manifest.json; before network traffic.",
+    "exception": "FileNotFoundError",
+    "private_excerpt_bytes": 1446,
+    "private_excerpt_sha256": "8023cceb163b714e584713c1c3d9b224ad881e650ddbb18bed211732f3d4d46c"
+  }
+]

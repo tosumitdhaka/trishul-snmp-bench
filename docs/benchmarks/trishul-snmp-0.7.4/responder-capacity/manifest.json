@@ -1,0 +1,538 @@
+{
+  "arms": {
+    "P": "PySNMP GetCommandResponder / registered read_variables instrumentation",
+    "T": "V2cResponder/source"
+  },
+  "cases": [
+    {
+      "expected_result": {
+        "bindings_per_valid_reply": 1,
+        "ordered_value_rule": "(index*257+11) mod 2147483647",
+        "type": "INTEGER"
+      },
+      "fixture_parameters": {
+        "accessible_leaves": 128,
+        "source": "preloaded",
+        "type": "Integer32"
+      },
+      "id": "preloaded-128-c1",
+      "measurement_units": [
+        "validated requests/s",
+        "request latency ns",
+        "responder setup ns",
+        "resident KiB"
+      ],
+      "offered_work": {
+        "admission_seconds": 5,
+        "closed_loop_concurrency": 1,
+        "key_sequence": "(ordinal*16381+7)%size; ordinal=lane+j*concurrency",
+        "retries": 0,
+        "timeout_s": 2
+      },
+      "operation": "GET",
+      "protocol": "SNMPv2c"
+    },
+    {
+      "expected_result": {
+        "bindings_per_valid_reply": 1,
+        "ordered_value_rule": "(index*257+11) mod 2147483647",
+        "type": "INTEGER"
+      },
+      "fixture_parameters": {
+        "accessible_leaves": 128,
+        "source": "preloaded",
+        "type": "Integer32"
+      },
+      "id": "preloaded-128-c8",
+      "measurement_units": [
+        "validated requests/s",
+        "request latency ns",
+        "responder setup ns",
+        "resident KiB"
+      ],
+      "offered_work": {
+        "admission_seconds": 5,
+        "closed_loop_concurrency": 8,
+        "key_sequence": "(ordinal*16381+7)%size; ordinal=lane+j*concurrency",
+        "retries": 0,
+        "timeout_s": 2
+      },
+      "operation": "GET",
+      "protocol": "SNMPv2c"
+    },
+    {
+      "expected_result": {
+        "bindings_per_valid_reply": 1,
+        "ordered_value_rule": "(index*257+11) mod 2147483647",
+        "type": "INTEGER"
+      },
+      "fixture_parameters": {
+        "accessible_leaves": 128,
+        "source": "preloaded",
+        "type": "Integer32"
+      },
+      "id": "preloaded-128-c32",
+      "measurement_units": [
+        "validated requests/s",
+        "request latency ns",
+        "responder setup ns",
+        "resident KiB"
+      ],
+      "offered_work": {
+        "admission_seconds": 5,
+        "closed_loop_concurrency": 32,
+        "key_sequence": "(ordinal*16381+7)%size; ordinal=lane+j*concurrency",
+        "retries": 0,
+        "timeout_s": 2
+      },
+      "operation": "GET",
+      "protocol": "SNMPv2c"
+    },
+    {
+      "expected_result": {
+        "bindings_per_valid_reply": 1,
+        "ordered_value_rule": "(index*257+11) mod 2147483647",
+        "type": "INTEGER"
+      },
+      "fixture_parameters": {
+        "accessible_leaves": 4096,
+        "source": "preloaded",
+        "type": "Integer32"
+      },
+      "id": "preloaded-4096-c1",
+      "measurement_units": [
+        "validated requests/s",
+        "request latency ns",
+        "responder setup ns",
+        "resident KiB"
+      ],
+      "offered_work": {
+        "admission_seconds": 5,
+        "closed_loop_concurrency": 1,
+        "key_sequence": "(ordinal*16381+7)%size; ordinal=lane+j*concurrency",
+        "retries": 0,
+        "timeout_s": 2
+      },
+      "operation": "GET",
+      "protocol": "SNMPv2c"
+    },
+    {
+      "expected_result": {
+        "bindings_per_valid_reply": 1,
+        "ordered_value_rule": "(index*257+11) mod 2147483647",
+        "type": "INTEGER"
+      },
+      "fixture_parameters": {
+        "accessible_leaves": 4096,
+        "source": "preloaded",
+        "type": "Integer32"
+      },
+      "id": "preloaded-4096-c8",
+      "measurement_units": [
+        "validated requests/s",
+        "request latency ns",
+        "responder setup ns",
+        "resident KiB"
+      ],
+      "offered_work": {
+        "admission_seconds": 5,
+        "closed_loop_concurrency": 8,
+        "key_sequence": "(ordinal*16381+7)%size; ordinal=lane+j*concurrency",
+        "retries": 0,
+        "timeout_s": 2
+      },
+      "operation": "GET",
+      "protocol": "SNMPv2c"
+    },
+    {
+      "expected_result": {
+        "bindings_per_valid_reply": 1,
+        "ordered_value_rule": "(index*257+11) mod 2147483647",
+        "type": "INTEGER"
+      },
+      "fixture_parameters": {
+        "accessible_leaves": 4096,
+        "source": "preloaded",
+        "type": "Integer32"
+      },
+      "id": "preloaded-4096-c32",
+      "measurement_units": [
+        "validated requests/s",
+        "request latency ns",
+        "responder setup ns",
+        "resident KiB"
+      ],
+      "offered_work": {
+        "admission_seconds": 5,
+        "closed_loop_concurrency": 32,
+        "key_sequence": "(ordinal*16381+7)%size; ordinal=lane+j*concurrency",
+        "retries": 0,
+        "timeout_s": 2
+      },
+      "operation": "GET",
+      "protocol": "SNMPv2c"
+    },
+    {
+      "expected_result": {
+        "bindings_per_valid_reply": 1,
+        "ordered_value_rule": "(index*257+11) mod 2147483647",
+        "type": "INTEGER"
+      },
+      "fixture_parameters": {
+        "accessible_leaves": 65536,
+        "source": "preloaded",
+        "type": "Integer32"
+      },
+      "id": "preloaded-65536-c1",
+      "measurement_units": [
+        "validated requests/s",
+        "request latency ns",
+        "responder setup ns",
+        "resident KiB"
+      ],
+      "offered_work": {
+        "admission_seconds": 5,
+        "closed_loop_concurrency": 1,
+        "key_sequence": "(ordinal*16381+7)%size; ordinal=lane+j*concurrency",
+        "retries": 0,
+        "timeout_s": 2
+      },
+      "operation": "GET",
+      "protocol": "SNMPv2c"
+    },
+    {
+      "expected_result": {
+        "bindings_per_valid_reply": 1,
+        "ordered_value_rule": "(index*257+11) mod 2147483647",
+        "type": "INTEGER"
+      },
+      "fixture_parameters": {
+        "accessible_leaves": 65536,
+        "source": "preloaded",
+        "type": "Integer32"
+      },
+      "id": "preloaded-65536-c8",
+      "measurement_units": [
+        "validated requests/s",
+        "request latency ns",
+        "responder setup ns",
+        "resident KiB"
+      ],
+      "offered_work": {
+        "admission_seconds": 5,
+        "closed_loop_concurrency": 8,
+        "key_sequence": "(ordinal*16381+7)%size; ordinal=lane+j*concurrency",
+        "retries": 0,
+        "timeout_s": 2
+      },
+      "operation": "GET",
+      "protocol": "SNMPv2c"
+    },
+    {
+      "expected_result": {
+        "bindings_per_valid_reply": 1,
+        "ordered_value_rule": "(index*257+11) mod 2147483647",
+        "type": "INTEGER"
+      },
+      "fixture_parameters": {
+        "accessible_leaves": 65536,
+        "source": "preloaded",
+        "type": "Integer32"
+      },
+      "id": "preloaded-65536-c32",
+      "measurement_units": [
+        "validated requests/s",
+        "request latency ns",
+        "responder setup ns",
+        "resident KiB"
+      ],
+      "offered_work": {
+        "admission_seconds": 5,
+        "closed_loop_concurrency": 32,
+        "key_sequence": "(ordinal*16381+7)%size; ordinal=lane+j*concurrency",
+        "retries": 0,
+        "timeout_s": 2
+      },
+      "operation": "GET",
+      "protocol": "SNMPv2c"
+    },
+    {
+      "expected_result": {
+        "bindings_per_valid_reply": 1,
+        "ordered_value_rule": "(index*257+11) mod 2147483647",
+        "type": "INTEGER"
+      },
+      "fixture_parameters": {
+        "accessible_leaves": 128,
+        "source": "generated",
+        "type": "Integer32"
+      },
+      "id": "generated-128-c1",
+      "measurement_units": [
+        "validated requests/s",
+        "request latency ns",
+        "responder setup ns",
+        "resident KiB"
+      ],
+      "offered_work": {
+        "admission_seconds": 5,
+        "closed_loop_concurrency": 1,
+        "key_sequence": "(ordinal*16381+7)%size; ordinal=lane+j*concurrency",
+        "retries": 0,
+        "timeout_s": 2
+      },
+      "operation": "GET",
+      "protocol": "SNMPv2c"
+    },
+    {
+      "expected_result": {
+        "bindings_per_valid_reply": 1,
+        "ordered_value_rule": "(index*257+11) mod 2147483647",
+        "type": "INTEGER"
+      },
+      "fixture_parameters": {
+        "accessible_leaves": 128,
+        "source": "generated",
+        "type": "Integer32"
+      },
+      "id": "generated-128-c8",
+      "measurement_units": [
+        "validated requests/s",
+        "request latency ns",
+        "responder setup ns",
+        "resident KiB"
+      ],
+      "offered_work": {
+        "admission_seconds": 5,
+        "closed_loop_concurrency": 8,
+        "key_sequence": "(ordinal*16381+7)%size; ordinal=lane+j*concurrency",
+        "retries": 0,
+        "timeout_s": 2
+      },
+      "operation": "GET",
+      "protocol": "SNMPv2c"
+    },
+    {
+      "expected_result": {
+        "bindings_per_valid_reply": 1,
+        "ordered_value_rule": "(index*257+11) mod 2147483647",
+        "type": "INTEGER"
+      },
+      "fixture_parameters": {
+        "accessible_leaves": 128,
+        "source": "generated",
+        "type": "Integer32"
+      },
+      "id": "generated-128-c32",
+      "measurement_units": [
+        "validated requests/s",
+        "request latency ns",
+        "responder setup ns",
+        "resident KiB"
+      ],
+      "offered_work": {
+        "admission_seconds": 5,
+        "closed_loop_concurrency": 32,
+        "key_sequence": "(ordinal*16381+7)%size; ordinal=lane+j*concurrency",
+        "retries": 0,
+        "timeout_s": 2
+      },
+      "operation": "GET",
+      "protocol": "SNMPv2c"
+    },
+    {
+      "expected_result": {
+        "bindings_per_valid_reply": 1,
+        "ordered_value_rule": "(index*257+11) mod 2147483647",
+        "type": "INTEGER"
+      },
+      "fixture_parameters": {
+        "accessible_leaves": 4096,
+        "source": "generated",
+        "type": "Integer32"
+      },
+      "id": "generated-4096-c1",
+      "measurement_units": [
+        "validated requests/s",
+        "request latency ns",
+        "responder setup ns",
+        "resident KiB"
+      ],
+      "offered_work": {
+        "admission_seconds": 5,
+        "closed_loop_concurrency": 1,
+        "key_sequence": "(ordinal*16381+7)%size; ordinal=lane+j*concurrency",
+        "retries": 0,
+        "timeout_s": 2
+      },
+      "operation": "GET",
+      "protocol": "SNMPv2c"
+    },
+    {
+      "expected_result": {
+        "bindings_per_valid_reply": 1,
+        "ordered_value_rule": "(index*257+11) mod 2147483647",
+        "type": "INTEGER"
+      },
+      "fixture_parameters": {
+        "accessible_leaves": 4096,
+        "source": "generated",
+        "type": "Integer32"
+      },
+      "id": "generated-4096-c8",
+      "measurement_units": [
+        "validated requests/s",
+        "request latency ns",
+        "responder setup ns",
+        "resident KiB"
+      ],
+      "offered_work": {
+        "admission_seconds": 5,
+        "closed_loop_concurrency": 8,
+        "key_sequence": "(ordinal*16381+7)%size; ordinal=lane+j*concurrency",
+        "retries": 0,
+        "timeout_s": 2
+      },
+      "operation": "GET",
+      "protocol": "SNMPv2c"
+    },
+    {
+      "expected_result": {
+        "bindings_per_valid_reply": 1,
+        "ordered_value_rule": "(index*257+11) mod 2147483647",
+        "type": "INTEGER"
+      },
+      "fixture_parameters": {
+        "accessible_leaves": 4096,
+        "source": "generated",
+        "type": "Integer32"
+      },
+      "id": "generated-4096-c32",
+      "measurement_units": [
+        "validated requests/s",
+        "request latency ns",
+        "responder setup ns",
+        "resident KiB"
+      ],
+      "offered_work": {
+        "admission_seconds": 5,
+        "closed_loop_concurrency": 32,
+        "key_sequence": "(ordinal*16381+7)%size; ordinal=lane+j*concurrency",
+        "retries": 0,
+        "timeout_s": 2
+      },
+      "operation": "GET",
+      "protocol": "SNMPv2c"
+    },
+    {
+      "expected_result": {
+        "bindings_per_valid_reply": 1,
+        "ordered_value_rule": "(index*257+11) mod 2147483647",
+        "type": "INTEGER"
+      },
+      "fixture_parameters": {
+        "accessible_leaves": 65536,
+        "source": "generated",
+        "type": "Integer32"
+      },
+      "id": "generated-65536-c1",
+      "measurement_units": [
+        "validated requests/s",
+        "request latency ns",
+        "responder setup ns",
+        "resident KiB"
+      ],
+      "offered_work": {
+        "admission_seconds": 5,
+        "closed_loop_concurrency": 1,
+        "key_sequence": "(ordinal*16381+7)%size; ordinal=lane+j*concurrency",
+        "retries": 0,
+        "timeout_s": 2
+      },
+      "operation": "GET",
+      "protocol": "SNMPv2c"
+    },
+    {
+      "expected_result": {
+        "bindings_per_valid_reply": 1,
+        "ordered_value_rule": "(index*257+11) mod 2147483647",
+        "type": "INTEGER"
+      },
+      "fixture_parameters": {
+        "accessible_leaves": 65536,
+        "source": "generated",
+        "type": "Integer32"
+      },
+      "id": "generated-65536-c8",
+      "measurement_units": [
+        "validated requests/s",
+        "request latency ns",
+        "responder setup ns",
+        "resident KiB"
+      ],
+      "offered_work": {
+        "admission_seconds": 5,
+        "closed_loop_concurrency": 8,
+        "key_sequence": "(ordinal*16381+7)%size; ordinal=lane+j*concurrency",
+        "retries": 0,
+        "timeout_s": 2
+      },
+      "operation": "GET",
+      "protocol": "SNMPv2c"
+    },
+    {
+      "expected_result": {
+        "bindings_per_valid_reply": 1,
+        "ordered_value_rule": "(index*257+11) mod 2147483647",
+        "type": "INTEGER"
+      },
+      "fixture_parameters": {
+        "accessible_leaves": 65536,
+        "source": "generated",
+        "type": "Integer32"
+      },
+      "id": "generated-65536-c32",
+      "measurement_units": [
+        "validated requests/s",
+        "request latency ns",
+        "responder setup ns",
+        "resident KiB"
+      ],
+      "offered_work": {
+        "admission_seconds": 5,
+        "closed_loop_concurrency": 32,
+        "key_sequence": "(ordinal*16381+7)%size; ordinal=lane+j*concurrency",
+        "retries": 0,
+        "timeout_s": 2
+      },
+      "operation": "GET",
+      "protocol": "SNMPv2c"
+    }
+  ],
+  "contract": "trishul-benchmark-v1",
+  "fixed_poller": "Trishul V2cManager, one reused UDP4 socket and identical arguments",
+  "profile": "responder-capacity",
+  "resources": {
+    "address_space_hard_soft_bytes": 1073741824,
+    "cpu_per_process": 1,
+    "fixture_on_separate_cpu": true
+  },
+  "schedule": [
+    [
+      "TP",
+      "PT"
+    ],
+    [
+      "PT",
+      "TP"
+    ]
+  ],
+  "validations": [
+    "wheel RECORD",
+    "thread affinity",
+    "ENOMEM mapping",
+    "per-result tag/OID/value",
+    "replay all samples by lane and typed receipt",
+    "count timeouts/errors separately"
+  ]
+}

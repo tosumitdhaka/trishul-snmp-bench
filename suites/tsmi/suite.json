@@ -1,0 +1,12 @@
+{
+  "schema": "trishul-bench-suite/1",
+  "id": "tsmi",
+  "name": "TSMI compiler starter",
+  "contract": "licensed deterministic source corpus, compile result and bounded normalized IR projection",
+  "actions": {
+    "prepare": {"script": "suites/tsmi/prepare.py"},
+    "run": {"script": "suites/tsmi/run.py"},
+    "replay": {"script": "suites/tsmi/replay.py", "default_args": ["--reference"]},
+    "test": {"script": "suites/tsmi/test_replay.py"}
+  }
+}

@@ -1,0 +1,86 @@
+{
+  "schema": "trishul-bench-suite/1",
+  "id": "tsnmp",
+  "name": "TSNMP protocol benchmark",
+  "contract": "independent fixture, typed/declared public result, wire work and topology",
+  "actions": {
+    "info": {
+      "script": "docs/benchmarks/common-harness/info.py",
+      "default_args": [
+        "docs/benchmarks/common-harness/example.json"
+      ]
+    },
+    "run": {
+      "script": "docs/benchmarks/common-harness/v2/guarded.py",
+      "prefix_args": [
+        "live",
+        "run"
+      ]
+    },
+    "v2": {
+      "script": "docs/benchmarks/common-harness/v2/guarded.py",
+      "prefix_args": [
+        "live"
+      ]
+    },
+    "legacy-run": {
+      "script": "docs/benchmarks/common-harness/v2/guarded.py",
+      "prefix_args": [
+        "legacy-run"
+      ]
+    },
+    "legacy-replay": {
+      "script": "docs/benchmarks/common-harness/v2/integrity.py"
+    },
+    "specialist": {
+      "script": "docs/benchmarks/common-harness/v2/integrity.py",
+      "prefix_args": [
+        "specialists"
+      ]
+    },
+    "gate": {
+      "script": "docs/benchmarks/common-harness/v2/gate.py",
+      "default_args": [
+        "docs/benchmarks/trishul-snmp-0.7.4/neutral-v2",
+        "--historical-study",
+        "docs/benchmarks/trishul-snmp-0.7.4"
+      ]
+    },
+    "legacy-report": {
+      "script": "docs/benchmarks/common-harness/v2/guarded.py",
+      "prefix_args": [
+        "legacy-report"
+      ]
+    },
+    "summary": {
+      "script": "docs/benchmarks/common-harness/v2/guarded.py",
+      "prefix_args": [
+        "summary"
+      ]
+    },
+    "matched": {
+      "script": "docs/benchmarks/common-harness/v2/guarded.py",
+      "prefix_args": [
+        "matched"
+      ]
+    },
+    "extended-replay": {
+      "script": "docs/benchmarks/common-harness/v2/guarded.py",
+      "prefix_args": [
+        "extended-replay"
+      ]
+    },
+    "restore": {
+      "script": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/compact.py"
+    },
+    "calibrate": {
+      "script": "docs/benchmarks/common-harness/v2/guarded.py",
+      "prefix_args": [
+        "calibrate"
+      ]
+    },
+    "fresh-replay": {
+      "script": "docs/benchmarks/common-harness/v2/fresh_replay.py"
+    }
+  }
+}

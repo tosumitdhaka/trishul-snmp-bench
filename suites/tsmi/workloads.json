@@ -1,0 +1,77 @@
+{
+  "contract": "trishul-benchmark-v1",
+  "suite": "tsmi",
+  "profile": "synthetic-smiv2-functional-starter",
+  "arms": {
+    "python": "trishul-smi 0.6.3 installed Python public MibCompiler API",
+    "rust": "trishul-smi-rust 0.1.2 installed Rust-backed PyO3 public compile_modules API"
+  },
+  "case": {
+    "id": "dependent-leaf-compile",
+    "protocol": "SMIv2 local source to JSON IR",
+    "operation": "compile BENCH-LEAF-MIB and local transitive BENCH-ROOT-MIB dependency",
+    "fixture_parameters": {
+      "files": [
+        "BENCH-ROOT-MIB.mib",
+        "BENCH-LEAF-MIB.mib"
+      ],
+      "license": "MIT",
+      "standard_symbols": "compiler-provided SNMPv2-SMI bootstrap, no redistributed standard source",
+      "network": false
+    },
+    "offered_work": {
+      "fresh_processes_per_arm": 2,
+      "root_compile_target": "BENCH-LEAF-MIB",
+      "json_outputs": true,
+      "emit_manifest": true,
+      "emit_oid_index": true,
+      "reproducible": true,
+      "permissive": false,
+      "cache_disabled": true
+    },
+    "expected_result": {
+      "modules": [
+        "BENCH-LEAF-MIB",
+        "BENCH-ROOT-MIB"
+      ],
+      "schema_version": "1.1",
+      "named_nodes": 6,
+      "scalar_types": [
+        "Integer32",
+        "Gauge32",
+        "OCTET STRING"
+      ],
+      "within_arm_reproducible_output": true,
+      "common_semantics_only": true
+    },
+    "measurement_units": [
+      "stage_wall_ns (functional diagnostic only)",
+      "stage_process_cpu_ns (functional diagnostic only)",
+      "peak_rss_kib"
+    ]
+  },
+  "schedule": [
+    [
+      "python",
+      "rust"
+    ],
+    [
+      "rust",
+      "python"
+    ]
+  ],
+  "resources": {
+    "per_process_logical_cpu": 1,
+    "hard_soft_RLIMIT_AS_bytes": 1073741824,
+    "workers_serial": true,
+    "controller_distinct_cpu": true
+  },
+  "validations": [
+    "official pinned wheel/dependency hashes and installed payload identity",
+    "actual public compile result statuses/files",
+    "exact schema and expected named OIDs/types/import closure/manifest/oid_index",
+    "byte-repeat comparison within each arm without erasing genuine differences",
+    "common typed semantic projection cross arms",
+    "no performance ranking"
+  ]
+}

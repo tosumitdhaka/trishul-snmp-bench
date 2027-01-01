@@ -1,0 +1,18 @@
+{
+ "expanded_bytes": 468330856,
+ "target": "x86_64-unknown-linux-gnu",
+ "version": "1.85.1",
+ "xz_sha256": {
+  "rust-std": "0aaeffba85359503f874315cd08e0ae8490275d14b41470d36d4fa57fd085916",
+  "rustc": "92a5c532b9e87912190128704e0d65825912e3b08a6ee9203c4068d6d1df62c4"
+ },
+ "binary_sha256": "26550b21519afecd8be245a035f3333ab80308447b9bd431ba2186ac545bec17",
+ "source_sha256": "abad158ab2df33cdb148b3de1fa4bf0b3d81a44759f28e355e3ecb3d6acca922",
+ "version_verbose": "rustc 1.85.1 (4eb161250 2025-03-15)",
+ "flags": "--edition=2021 -C opt-level=1 -C codegen-units=1 -C debuginfo=0 --crate-name neutral_fixture",
+ "offline_queued_extra_negative_rejected": {
+  "window_ms": 25,
+  "extra": 1,
+  "limited": false
+ }
+}

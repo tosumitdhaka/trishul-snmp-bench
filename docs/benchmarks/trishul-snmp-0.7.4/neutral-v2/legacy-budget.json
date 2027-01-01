@@ -1,0 +1,19 @@
+{
+ "actual_six_arm": {
+  "jobs": 48,
+  "cells": 480,
+  "potential_samples": 55776,
+  "conservative_bytes": 540934144,
+  "policy_ceiling_bytes": 805306368,
+  "admitted": true
+ },
+ "max_32_arm": {
+  "jobs": 2176,
+  "cells": 6528,
+  "potential_samples": 2482816,
+  "conservative_bytes": 11436294144,
+  "policy_ceiling_bytes": 805306368,
+  "admitted": false
+ },
+ "two_batches_only_potential_samples": 2480640
+}

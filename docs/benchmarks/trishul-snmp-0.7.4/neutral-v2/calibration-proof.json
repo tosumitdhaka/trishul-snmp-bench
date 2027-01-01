@@ -1,0 +1,20 @@
+{
+ "single_batch_wall_ns": {
+  "sustained-get500": {
+   "trishul-0.7.4/immediate": 299109078,
+   "trishul-0.7.4/deferred": 416194212,
+   "trishul-0.7.4/native": 184625438,
+   "trishul-0.7.3/deferred": 122730314
+  },
+  "async32x20": {
+   "trishul-0.7.4/immediate": 153624317,
+   "trishul-0.7.4/deferred": 143092984,
+   "trishul-0.7.4/native": 115019814,
+   "trishul-0.7.3/deferred": 99696771
+  }
+ },
+ "fixed_repeats": {
+  "sustained-get500": 8,
+  "async32x20": 8
+ }
+}

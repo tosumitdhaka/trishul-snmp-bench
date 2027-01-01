@@ -1,0 +1,271 @@
+{
+  "archives": [
+    {
+      "file": "annotated_doc-0.0.7-py3-none-any.whl",
+      "license": "MIT",
+      "name": "annotated-doc",
+      "payload_files": 3,
+      "payload_sha256": "9ec77b84b79b8c1b9f365ad252b50a305b941450683a9ad003b018ac170f7e02",
+      "role": "python",
+      "sha256": "6bc31bbbec6dfaaedc1676dbc11dbda96fe22a2b5c400e9ebad113fec44a9dc6",
+      "url": "https://files.pythonhosted.org/packages/5e/b1/9530d6bee606979d54501adcc767d958a38929827f11a524b0d93429d2ad/annotated_doc-0.0.7-py3-none-any.whl",
+      "version": "0.0.7"
+    },
+    {
+      "file": "annotated_types-0.9.0-py3-none-any.whl",
+      "license": "MIT",
+      "name": "annotated-types",
+      "payload_files": 3,
+      "payload_sha256": "d80eef429b1279bc00d732f117263c640507b7bfcdaf4795d1671b061eae99c9",
+      "role": "python",
+      "sha256": "aaec44242fa1ca64010f6ee8b9f5c19108ad9d0ffed1bdf51a6676c639261ed0",
+      "url": "https://files.pythonhosted.org/packages/55/0d/2169574afa94e34f477ceba1e739ae508ddc920b8a54c9e8fa6427054fda/annotated_types-0.9.0-py3-none-any.whl",
+      "version": "0.9.0"
+    },
+    {
+      "file": "anyio-4.17.0-py3-none-any.whl",
+      "license": "MIT",
+      "name": "anyio",
+      "payload_files": 47,
+      "payload_sha256": "53b85eb0c68c5621e02c52e8bd8b8c8f96559bc2862911243444866feaeb2b9e",
+      "role": "python",
+      "sha256": "211f4001d0faeb9c51acbb0555f063aa074a1b19f93ae577af258c1a4b6db765",
+      "url": "https://files.pythonhosted.org/packages/7f/91/e3093099b1b5fc519da2d0a3c08068408f0e9693481ae7bce5ccfd444280/anyio-4.17.0-py3-none-any.whl",
+      "version": "4.17.0"
+    },
+    {
+      "file": "certifi-2026.11.20-py3-none-any.whl",
+      "license": "MPL-2.0",
+      "name": "certifi",
+      "payload_files": 7,
+      "payload_sha256": "876319733b9ba004c124c0b9c45533a5a3deab3416e23973007e67785041f9ef",
+      "role": "python",
+      "sha256": "7422df25243767b9877031a2248cb14d09ddac9beee846f4cef3d5c9191d488f",
+      "url": "https://files.pythonhosted.org/packages/6d/39/5eec3296860b94ac20bb8ed807725b88f6adfab3f343df592afd975f5f86/certifi-2026.11.20-py3-none-any.whl",
+      "version": "2026.11.20"
+    },
+    {
+      "file": "h11-0.16.0-py3-none-any.whl",
+      "license": "MIT",
+      "name": "h11",
+      "payload_files": 12,
+      "payload_sha256": "ec5cdd971483586131ce089b0edd87dd6df74e673a931b7216b8d73080a8a8a5",
+      "role": "python",
+      "sha256": "63cf8bbe7522de3bf65932fda1d9c2772064ffb3dae62d55932da54b31cb6c86",
+      "url": "https://files.pythonhosted.org/packages/04/4b/29cac41a4d98d144bf5f6d33995617b185d14b22401f75ca86f384e87ff1/h11-0.16.0-py3-none-any.whl",
+      "version": "0.16.0"
+    },
+    {
+      "file": "httpcore-1.0.9-py3-none-any.whl",
+      "license": "BSD-3-Clause",
+      "name": "httpcore",
+      "payload_files": 32,
+      "payload_sha256": "6ed24030d5f3e7abda4c6ce72cb0a22795adecefcfeb5194ad481aa61cc6120e",
+      "role": "python",
+      "sha256": "2d400746a40668fc9dec9810239072b40b4484b640a8c38fd654a024c7a1bf55",
+      "url": "https://files.pythonhosted.org/packages/7e/f5/f66802a942d491edb555dd61e3a9961140fd64c90bce1eafd741609d334d/httpcore-1.0.9-py3-none-any.whl",
+      "version": "1.0.9"
+    },
+    {
+      "file": "httpx-0.29.0-py3-none-any.whl",
+      "license": "BSD-3-Clause",
+      "name": "httpx",
+      "payload_files": 24,
+      "payload_sha256": "e49a5d3bbfd3d2b5f4540d7e4d490cf9ef23569e032e9663beb7bbc0bdcb3c84",
+      "role": "python",
+      "sha256": "6734dcf742ced6e8018e45d3f9f7728975b6b3e1085a24f3e2c056069d858bd1",
+      "url": "https://files.pythonhosted.org/packages/82/c6/dddba524648da23345e446e6413530474e19e44122dba752d34ae7c4ae57/httpx-0.29.0-py3-none-any.whl",
+      "version": "0.29.0"
+    },
+    {
+      "file": "idna-3.22-py3-none-any.whl",
+      "license": "BSD-3-Clause",
+      "name": "idna",
+      "payload_files": 11,
+      "payload_sha256": "0627f9368dedd797b74729674c3a14c3ca73a9226260744568432b8f1d68d914",
+      "role": "python",
+      "sha256": "31a31af1332d71003834bba75d6ace36b5c68932a27e803d745d3fb0e78988e4",
+      "url": "https://files.pythonhosted.org/packages/30/a7/caf58945e4b58d65a2e1600a58874c054186ed409c4ea39de423a0862dcb/idna-3.22-py3-none-any.whl",
+      "version": "3.22"
+    },
+    {
+      "file": "lark-1.3.1-py3-none-any.whl",
+      "license": "MIT",
+      "name": "lark",
+      "payload_files": 40,
+      "payload_sha256": "106845c1663d63473beca592f28458f7b776d5e1089d24e62858fb2ed4c63a94",
+      "role": "python",
+      "sha256": "c629b661023a014c37da873b4ff58a817398d12635d3bbb2c5a03be7fe5d1e12",
+      "url": "https://files.pythonhosted.org/packages/82/3d/14ce75ef66813643812f3093ab17e46d3a206942ce7376d31ec2d36229e7/lark-1.3.1-py3-none-any.whl",
+      "version": "1.3.1"
+    },
+    {
+      "file": "markdown_it_py-4.4.0-py3-none-any.whl",
+      "license": "",
+      "name": "markdown-it-py",
+      "payload_files": 68,
+      "payload_sha256": "3c41f71b06f31dabb04253558f6d21fb9d10a43ab56bb0634ae319a87e83a3a2",
+      "role": "python",
+      "sha256": "54aabf22be5c222fb6267aa11bed4c616658c7cee1ba0dc9bd87a1e3258395ad",
+      "url": "https://files.pythonhosted.org/packages/18/9e/fe8e0e95757f448e97099819bdfcd0efeea28b85abb4944c13fa9165fe16/markdown_it_py-4.4.0-py3-none-any.whl",
+      "version": "4.4.0"
+    },
+    {
+      "file": "mdurl-0.1.2-py3-none-any.whl",
+      "license": "",
+      "name": "mdurl",
+      "payload_files": 7,
+      "payload_sha256": "7ada6d723f8d9ad616d68ffd15911b90f5d340505130d1bd8091c56bd8198a6d",
+      "role": "python",
+      "sha256": "84008a41e51615a49fc9966191ff91509e3c40b939176e643fd50a5c2196b8f8",
+      "url": "https://files.pythonhosted.org/packages/b3/38/89ba8ad64ae25be8de66a6d463314cf1eb366222074cfda9ee839c56a4b4/mdurl-0.1.2-py3-none-any.whl",
+      "version": "0.1.2"
+    },
+    {
+      "file": "orjson-3.13.0-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+      "license": "MPL-2.0 AND (Apache-2.0 OR MIT)",
+      "name": "orjson",
+      "payload_files": 4,
+      "payload_sha256": "3674ac3332968cf249cbb1cdfdd1467a503945ecaa15591933416798e5ad0424",
+      "role": "python",
+      "sha256": "bceadfd314bd238f584fc229a4bbaf0e573597e7a026dec5429fbf29fd66c641",
+      "url": "https://files.pythonhosted.org/packages/ea/8c/bb07c368abbf4021c4cd01c12edb526e00090f7f750ff1b88da6e6b6c7a6/orjson-3.13.0-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+      "version": "3.13.0"
+    },
+    {
+      "file": "pip-26.3-py3-none-any.whl",
+      "license": "MIT",
+      "name": "pip",
+      "payload_files": 487,
+      "payload_sha256": "bb6bbfefb7aa439f9aa8ba6f2eaea1f02697b8d95eca560281132fb04d06629d",
+      "role": "installer",
+      "sha256": "f3b60b20ffaadd4415ed7957212a38ac63fa4c5fa375bd0f4a797777940fad13",
+      "url": "https://files.pythonhosted.org/packages/07/25/ee8c38ae72d66b844ce8eb9711ba905dba21ca1a8a0c960057c41cd23337/pip-26.3-py3-none-any.whl",
+      "version": "26.3"
+    },
+    {
+      "file": "pydantic-2.14.4-py3-none-any.whl",
+      "license": "MIT",
+      "name": "pydantic",
+      "payload_files": 108,
+      "payload_sha256": "f03920bec43da67a2d4015781b93b109deb7bf8a73c59f91763e1f26176234c7",
+      "role": "python",
+      "sha256": "653a2ad9f6d8858529c77c72717d0ea991d6c6837fe683246b2f4b2bbfc3fadc",
+      "url": "https://files.pythonhosted.org/packages/8a/8c/824a686c4ba815ddb0722f9e66272088bccd4e1ae1d2f7015375e4a4fc7f/pydantic-2.14.4-py3-none-any.whl",
+      "version": "2.14.4"
+    },
+    {
+      "file": "pydantic_core-2.50.5-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+      "license": "MIT",
+      "name": "pydantic-core",
+      "payload_files": 6,
+      "payload_sha256": "68a38af8ce52246a69fc8a7e6a82a7d5d3cd92a6c9a969d4b49ad926a8db5dc1",
+      "role": "python",
+      "sha256": "470bbc2495367f60d3ca849a8039e4c164701d10637e7743f4427d92651bdb6d",
+      "url": "https://files.pythonhosted.org/packages/be/5b/897bf2e3cc5f65dc01507d90323c13cab659c0432cc3c70b353e5be40f2f/pydantic_core-2.50.5-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+      "version": "2.50.5"
+    },
+    {
+      "file": "pygments-2.21.1-py3-none-any.whl",
+      "license": "BSD-2-Clause",
+      "name": "pygments",
+      "payload_files": 343,
+      "payload_sha256": "d1a1f34af1b08243a0af85e51046dacfa0322e0d01a990f3b664acb901639a46",
+      "role": "python",
+      "sha256": "25abec17e464ad42ce80606a0f2f9d9097c59868e168ec41f28620c1d74f15e6",
+      "url": "https://files.pythonhosted.org/packages/1e/69/7571ad1e4f4bc84a53d917d18e4cf0b75c2c71b2ee5baeb44637a91c47f6/pygments-2.21.1-py3-none-any.whl",
+      "version": "2.21.1"
+    },
+    {
+      "file": "rich-15.0.0-py3-none-any.whl",
+      "license": "MIT",
+      "name": "rich",
+      "payload_files": 101,
+      "payload_sha256": "fbb8828f4ee7a84027eab61cc62ffe2d9badbe32ac1d46d148634f548aa54e50",
+      "role": "python",
+      "sha256": "33bd4ef74232fb73fe9279a257718407f169c09b78a87ad3d296f548e27de0bb",
+      "url": "https://files.pythonhosted.org/packages/82/3b/64d4899d73f91ba49a8c18a8ff3f0ea8f1c1d75481760df8c68ef5235bf5/rich-15.0.0-py3-none-any.whl",
+      "version": "15.0.0"
+    },
+    {
+      "file": "shellingham-1.5.4-py2.py3-none-any.whl",
+      "license": "ISC License",
+      "name": "shellingham",
+      "payload_files": 7,
+      "payload_sha256": "ae223c2f436abb7b43c67a0a5d2adb100cf6c78f35d0ba8701545def016de42c",
+      "role": "python",
+      "sha256": "7ecfff8f2fd72616f7481040475a65b2bf8af90a56c89140852d1120324e8686",
+      "url": "https://files.pythonhosted.org/packages/e0/f9/0595336914c5619e5f28a1fb793285925a8cd4b432c9da0a987836c7f822/shellingham-1.5.4-py2.py3-none-any.whl",
+      "version": "1.5.4"
+    },
+    {
+      "file": "tenacity-9.2.1-py3-none-any.whl",
+      "license": "Apache-2.0",
+      "name": "tenacity",
+      "payload_files": 14,
+      "payload_sha256": "c13d819f39a9ef71920bba2a17b44e4f9896bbcd0d38647971487e6cc320eac9",
+      "role": "python",
+      "sha256": "9e56f17539296baab7beabb08b92f6ee3d7be92d8be72d763360677c2ad6580e",
+      "url": "https://files.pythonhosted.org/packages/d6/26/1ff2b0721ac66a3ec5b1402b333110b352ab0a8724052ac279a7b82d40c4/tenacity-9.2.1-py3-none-any.whl",
+      "version": "9.2.1"
+    },
+    {
+      "file": "trishul_smi-0.6.3-py3-none-any.whl",
+      "license": "MIT",
+      "name": "trishul-smi",
+      "payload_files": 45,
+      "payload_sha256": "27d3e75db04f10420415d64521588277643227b9c7f35c6acdda9a1918c9135a",
+      "role": "python",
+      "sha256": "9b29a03dcbafd3c2ba6e968a83bd6620abffaefff256b611eb75b33b56f8a8c4",
+      "url": "https://files.pythonhosted.org/packages/c5/a0/558ff8737784dab6a97513add2a120219ca488a6d924050bc08a7fa90dcd/trishul_smi-0.6.3-py3-none-any.whl",
+      "version": "0.6.3"
+    },
+    {
+      "file": "trishul_smi_rust-0.1.2-cp310-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+      "license": "MIT",
+      "name": "trishul-smi-rust",
+      "payload_files": 2,
+      "payload_sha256": "b0aa6181b094249cc5bc9e82dfadedea2101144b525a0a3563763255942b6089",
+      "role": "rust",
+      "sha256": "6233819d8ffcd88c4d0c47361dd5060fb43d64ef3579e81a14b6211fe01f9f86",
+      "url": "https://files.pythonhosted.org/packages/e2/19/7dcee7a37d120d1936cedb93f2297ac95de2523c0e703d9efe472fdef20a/trishul_smi_rust-0.1.2-cp310-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+      "version": "0.1.2"
+    },
+    {
+      "file": "typer-0.35.0-py3-none-any.whl",
+      "license": "MIT",
+      "name": "typer",
+      "payload_files": 39,
+      "payload_sha256": "3310c4aaf5bdb90903da29095dcf7be2d05940bdbbf99c30647002632bb2edf8",
+      "role": "python",
+      "sha256": "4c7dfb45d9c21c77873d92bbe2f43d0f13d32a5ecfe4c4ba9fa54c287ecd640e",
+      "url": "https://files.pythonhosted.org/packages/44/b5/7049c6c34a47875a6d5860ed395a4750f1ca8bbacb9b95b9eb1cc184e236/typer-0.35.0-py3-none-any.whl",
+      "version": "0.35.0"
+    },
+    {
+      "file": "typing_extensions-4.16.0-py3-none-any.whl",
+      "license": "PSF-2.0",
+      "name": "typing-extensions",
+      "payload_files": 1,
+      "payload_sha256": "d1b7961121366a969e4ac2e5056c71a0d9a16b574fe64cf1e0b68780a9ca4362",
+      "role": "python",
+      "sha256": "481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8",
+      "url": "https://files.pythonhosted.org/packages/49/d3/b8441a820a491ddfc024b0b0cf0393375b75ea13866d9c66727e54c2fc80/typing_extensions-4.16.0-py3-none-any.whl",
+      "version": "4.16.0"
+    },
+    {
+      "file": "typing_inspection-0.4.5-py3-none-any.whl",
+      "license": "MIT",
+      "name": "typing-inspection",
+      "payload_files": 5,
+      "payload_sha256": "48c3e5ee2e3fe822634eb1fdc3c6e4a053f2f44e430e8e96dd57f8ceb276a05f",
+      "role": "python",
+      "sha256": "bc210535442b39e1bf2805e0c7a17dfd6a4ace760c84c7f7d16245d23a6b1c39",
+      "url": "https://files.pythonhosted.org/packages/de/0c/ea2544850a7c135e15033a5c7a8e7211136184b7ae63e2239d557c2b3019/typing_inspection-0.4.5-py3-none-any.whl",
+      "version": "0.4.5"
+    }
+  ],
+  "platform": "Linux x86_64",
+  "python": "3.12",
+  "schema": 1
+}

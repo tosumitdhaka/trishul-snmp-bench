@@ -1,0 +1,1 @@
+{"actual": {"admitted": 984, "cells": 36, "valid": 984}, "functional_gate": "rejected mutant", "mutant_base_replay": {"admitted": 984, "cells": 36, "valid": 982}, "mutant_invalid": 2}

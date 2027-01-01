@@ -1,0 +1,25 @@
+{
+  "schema": "neutral-specialist-smoke/1",
+  "participants": "participants.json",
+  "fixtures": {
+    "python": "trishul-0.7.4"
+  },
+  "trials": [
+    {
+      "id": "released",
+      "trishul": "trishul-0.7.3",
+      "pysnmp": "pysnmp-v3arch",
+      "profiles": [
+        "v3"
+      ]
+    },
+    {
+      "id": "candidate",
+      "trishul": "trishul-0.7.4",
+      "pysnmp": "pysnmp-7.1.37",
+      "profiles": [
+        "v3"
+      ]
+    }
+  ]
+}

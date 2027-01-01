@@ -1,0 +1,198 @@
+{
+  "common_projection": {
+    "modules": {
+      "BENCH-LEAF-MIB": {
+        "imports": {
+          "BENCH-ROOT-MIB": [
+            "benchObjects"
+          ],
+          "SNMPv2-SMI": [
+            "Gauge32",
+            "MODULE-IDENTITY",
+            "OBJECT-TYPE"
+          ]
+        },
+        "objects": {
+          "benchLabel": [
+            "1.3.6.1.4.1.32473.42.2.2",
+            "OBJECT-TYPE",
+            "OCTET STRING",
+            "scalar",
+            "read-only",
+            "current"
+          ],
+          "benchLeaf": [
+            "1.3.6.1.4.1.32473.42.2",
+            "MODULE-IDENTITY",
+            null,
+            null,
+            null,
+            null
+          ],
+          "benchLevel": [
+            "1.3.6.1.4.1.32473.42.2.1",
+            "OBJECT-TYPE",
+            "Gauge32",
+            "scalar",
+            "read-only",
+            "current"
+          ]
+        }
+      },
+      "BENCH-ROOT-MIB": {
+        "imports": {
+          "SNMPv2-SMI": [
+            "Integer32",
+            "MODULE-IDENTITY",
+            "OBJECT-TYPE",
+            "enterprises"
+          ]
+        },
+        "objects": {
+          "benchObjects": [
+            "1.3.6.1.4.1.32473.42",
+            "OBJECT IDENTIFIER",
+            null,
+            null,
+            null,
+            null
+          ],
+          "benchRoot": [
+            "1.3.6.1.4.1.32473",
+            "MODULE-IDENTITY",
+            null,
+            null,
+            null,
+            null
+          ],
+          "benchState": [
+            "1.3.6.1.4.1.32473.42.1",
+            "OBJECT-TYPE",
+            "Integer32",
+            "scalar",
+            "read-only",
+            "current"
+          ]
+        }
+      }
+    },
+    "oid_index": {
+      "1.3.6.1.4.1.32473": [
+        "BENCH-ROOT-MIB",
+        "benchRoot"
+      ],
+      "1.3.6.1.4.1.32473.42": [
+        "BENCH-ROOT-MIB",
+        "benchObjects"
+      ],
+      "1.3.6.1.4.1.32473.42.1": [
+        "BENCH-ROOT-MIB",
+        "benchState"
+      ],
+      "1.3.6.1.4.1.32473.42.2": [
+        "BENCH-LEAF-MIB",
+        "benchLeaf"
+      ],
+      "1.3.6.1.4.1.32473.42.2.1": [
+        "BENCH-LEAF-MIB",
+        "benchLevel"
+      ],
+      "1.3.6.1.4.1.32473.42.2.2": [
+        "BENCH-LEAF-MIB",
+        "benchLabel"
+      ]
+    }
+  },
+  "common_projection_sha256": "dedc4aceebf3d208bdb3441e13088bd50881787ca27fb361aa8512dd16ab51fb",
+  "compiled_module_results": 8,
+  "cross_arm_original_byte_equal": {
+    "BENCH-LEAF-MIB.json": false,
+    "BENCH-ROOT-MIB.json": false,
+    "manifest.json": false,
+    "oid_index.json": false
+  },
+  "cross_arm_structural_differences": {
+    "BENCH-LEAF-MIB.json": [
+      {
+        "path": "/imports/SNMPv2-SMI",
+        "python": [
+          "MODULE-IDENTITY",
+          "OBJECT-TYPE",
+          "Gauge32"
+        ],
+        "rust": [
+          "Gauge32",
+          "MODULE-IDENTITY",
+          "OBJECT-TYPE"
+        ]
+      },
+      {
+        "path": "/producer_version",
+        "python": "0.6.3",
+        "rust": "trishul-smi/0.1.2"
+      }
+    ],
+    "BENCH-ROOT-MIB.json": [
+      {
+        "path": "/imports/SNMPv2-SMI",
+        "python": [
+          "MODULE-IDENTITY",
+          "OBJECT-TYPE",
+          "Integer32",
+          "enterprises"
+        ],
+        "rust": [
+          "Integer32",
+          "MODULE-IDENTITY",
+          "OBJECT-TYPE",
+          "enterprises"
+        ]
+      },
+      {
+        "path": "/objects/benchObjects/description",
+        "python": null,
+        "python_present": true,
+        "rust": null,
+        "rust_present": false
+      },
+      {
+        "path": "/producer_version",
+        "python": "0.6.3",
+        "rust": "trishul-smi/0.1.2"
+      }
+    ],
+    "manifest.json": [
+      {
+        "path": "/producer_version",
+        "python": "0.6.3",
+        "rust": "trishul-smi/0.1.2"
+      }
+    ],
+    "oid_index.json": [
+      {
+        "path": "/producer_version",
+        "python": "0.6.3",
+        "rust": "trishul-smi/0.1.2"
+      }
+    ]
+  },
+  "named_objects_per_compile": 6,
+  "profile": "synthetic-smiv2-functional-starter",
+  "schema_version": "1.1",
+  "scope": "Functional common semantic projection only; not full IR or compiler parity and not a performance ranking.",
+  "within_arm_original_byte_equal": {
+    "python": {
+      "BENCH-LEAF-MIB.json": true,
+      "BENCH-ROOT-MIB.json": true,
+      "manifest.json": true,
+      "oid_index.json": true
+    },
+    "rust": {
+      "BENCH-LEAF-MIB.json": true,
+      "BENCH-ROOT-MIB.json": true,
+      "manifest.json": true,
+      "oid_index.json": true
+    }
+  },
+  "workers": 4
+}

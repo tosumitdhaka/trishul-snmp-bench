@@ -1,0 +1,210 @@
+{
+ "study": "neutral-v2/functional",
+ "native_binary_sha256": "26550b21519afecd8be245a035f3333ab80308447b9bd431ba2186ac545bec17",
+ "slots": [
+  {
+   "placement": 0,
+   "block": 0,
+   "kind": "functional",
+   "arm": "puresnmp-stock",
+   "case": "stock-values4",
+   "topology": "per-exchange",
+   "capture": "deferred",
+   "phases": [
+    1
+   ]
+  },
+  {
+   "placement": 0,
+   "block": 0,
+   "kind": "functional",
+   "arm": "native-binding",
+   "case": "bulkwalk",
+   "topology": "shared",
+   "capture": "deferred",
+   "phases": [
+    1
+   ]
+  },
+  {
+   "placement": 0,
+   "block": 0,
+   "kind": "functional",
+   "arm": "native-binding",
+   "case": "sparse-bulkwalk",
+   "topology": "shared",
+   "capture": "deferred",
+   "phases": [
+    1
+   ]
+  },
+  {
+   "placement": 0,
+   "block": 0,
+   "kind": "functional",
+   "arm": "native-binding",
+   "case": "scaled-bulkwalk",
+   "topology": "shared",
+   "capture": "deferred",
+   "phases": [
+    1
+   ]
+  },
+  {
+   "placement": 0,
+   "block": 0,
+   "kind": "functional",
+   "arm": "trishul-0.7.4",
+   "case": "mixed-rep25",
+   "topology": "shared",
+   "capture": "deferred",
+   "phases": [
+    1
+   ]
+  },
+  {
+   "placement": 0,
+   "block": 0,
+   "kind": "functional",
+   "arm": "trishul-0.7.4",
+   "case": "topology-4x4",
+   "topology": "shared",
+   "capture": "deferred",
+   "phases": [
+    1
+   ]
+  },
+  {
+   "placement": 0,
+   "block": 0,
+   "kind": "functional",
+   "arm": "trishul-0.7.4",
+   "case": "topology-4x4",
+   "topology": "per-task",
+   "capture": "deferred",
+   "phases": [
+    1
+   ]
+  },
+  {
+   "placement": 0,
+   "block": 0,
+   "kind": "functional",
+   "arm": "pysnmp-v1arch",
+   "case": "mixed-rep25",
+   "topology": "shared",
+   "capture": "deferred",
+   "phases": [
+    1
+   ]
+  },
+  {
+   "placement": 0,
+   "block": 0,
+   "kind": "functional",
+   "arm": "pysnmp-v1arch",
+   "case": "topology-4x4",
+   "topology": "shared",
+   "capture": "deferred",
+   "phases": [
+    1
+   ]
+  },
+  {
+   "placement": 0,
+   "block": 0,
+   "kind": "functional",
+   "arm": "pysnmp-v1arch",
+   "case": "topology-4x4",
+   "topology": "per-task",
+   "capture": "deferred",
+   "phases": [
+    1
+   ]
+  },
+  {
+   "placement": 0,
+   "block": 0,
+   "kind": "functional",
+   "arm": "trishul-0.7.4",
+   "case": "bulkwalk",
+   "topology": "shared",
+   "capture": "native",
+   "phases": [
+    1
+   ]
+  },
+  {
+   "placement": 0,
+   "block": 0,
+   "kind": "functional",
+   "arm": "trishul-0.7.4",
+   "case": "sustained-get500",
+   "topology": "shared",
+   "capture": "immediate",
+   "phases": [
+    1
+   ]
+  },
+  {
+   "placement": 0,
+   "block": 0,
+   "kind": "functional",
+   "arm": "trishul-0.7.4",
+   "case": "async32x20",
+   "topology": "shared",
+   "capture": "immediate",
+   "phases": [
+    1
+   ]
+  },
+  {
+   "placement": 0,
+   "block": 0,
+   "kind": "functional",
+   "arm": "trishul-0.7.4",
+   "case": "sustained-get500",
+   "topology": "shared",
+   "capture": "deferred",
+   "phases": [
+    1
+   ]
+  },
+  {
+   "placement": 0,
+   "block": 0,
+   "kind": "functional",
+   "arm": "trishul-0.7.4",
+   "case": "async32x20",
+   "topology": "shared",
+   "capture": "deferred",
+   "phases": [
+    1
+   ]
+  },
+  {
+   "placement": 0,
+   "block": 0,
+   "kind": "functional",
+   "arm": "trishul-0.7.4",
+   "case": "sustained-get500",
+   "topology": "shared",
+   "capture": "native",
+   "phases": [
+    1
+   ]
+  },
+  {
+   "placement": 0,
+   "block": 0,
+   "kind": "functional",
+   "arm": "trishul-0.7.4",
+   "case": "async32x20",
+   "topology": "shared",
+   "capture": "native",
+   "phases": [
+    1
+   ]
+  }
+ ]
+}

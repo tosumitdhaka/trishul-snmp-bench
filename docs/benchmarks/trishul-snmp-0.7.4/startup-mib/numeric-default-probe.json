@@ -1,0 +1,296 @@
+{
+  "caps": [
+    0,
+    1,
+    2
+  ],
+  "client": {
+    "default_bundle_argument": "omitted",
+    "end_guard": {
+      "as_bytes": [
+        1073741824,
+        1073741824
+      ],
+      "cpu": 0,
+      "threads": 2
+    },
+    "fixture": {
+      "compiled": {
+        "files": {
+          "BENCH-00-MIB.py": {
+            "bytes": 297,
+            "sha256": "6460aed9005ef0713493316b7adfe345e72844034352b158c48290a64e8c55e8"
+          },
+          "BENCH-01-MIB.py": {
+            "bytes": 297,
+            "sha256": "760e9656af01db4a603e2d3feb0d7c32c7c7a83f079e3957484a339dea302834"
+          },
+          "BENCH-02-MIB.py": {
+            "bytes": 297,
+            "sha256": "b5a2f1208b76822cfd27bdda86df26126c9c813c072cb9882f9d11dca5ff3f17"
+          },
+          "BENCH-03-MIB.py": {
+            "bytes": 297,
+            "sha256": "869afc74dde0605cb9b6a65ac770f1a10f4706763f1c9f66778803593c1c884f"
+          },
+          "BENCH-04-MIB.py": {
+            "bytes": 297,
+            "sha256": "668ec23a3ca281666cfe60caf184572809b5d2e61ab20f35cd5cbd751eb73583"
+          },
+          "BENCH-05-MIB.py": {
+            "bytes": 297,
+            "sha256": "dab6afc56249a9b61bd123a7bbdf80f6140bce1953f27b0b561ecba32de4f110"
+          },
+          "BENCH-06-MIB.py": {
+            "bytes": 297,
+            "sha256": "26c471d5609010313f92106e4fcdaa88d6ae6767bfbd00d88a85a303519aa263"
+          },
+          "BENCH-07-MIB.py": {
+            "bytes": 297,
+            "sha256": "59633d9c15a6fe211d499eac20c28555f8e50a6b548102f57aad5f8a1f74e71e"
+          }
+        },
+        "total_bytes": 2376
+      },
+      "json": {
+        "files": {
+          "BENCH-00-MIB.json": {
+            "bytes": 67291,
+            "sha256": "8fc98950325735a0b902a139db5f97dbcf73c4c06f0d9e85490d1cda162f2395"
+          },
+          "BENCH-01-MIB.json": {
+            "bytes": 67291,
+            "sha256": "621a031a89e314e1cae7eeeb7d890eda78e54126893dd093c4e44f122f1dad92"
+          },
+          "BENCH-02-MIB.json": {
+            "bytes": 67291,
+            "sha256": "3a46807e8684f890e4175ab6682d71c738a7256b4ebdce68b234aae4edd2fbf2"
+          },
+          "BENCH-03-MIB.json": {
+            "bytes": 67291,
+            "sha256": "ab59349c3b373c7b94d95a56cf63840b4b0c3a558c7da9dd65b120ebabff6121"
+          },
+          "BENCH-04-MIB.json": {
+            "bytes": 67291,
+            "sha256": "4f37fa5589bc96fe0427862c3a6622814121fb106cfc01d8c84dbc17e02d2207"
+          },
+          "BENCH-05-MIB.json": {
+            "bytes": 67291,
+            "sha256": "9ffa07141b444f02cf6054c29245a1df4f8ddb6e63a7e22b965b13725e2df6b7"
+          },
+          "BENCH-06-MIB.json": {
+            "bytes": 67291,
+            "sha256": "68163fcd6de3737c6a9a2cf0d119628cdd4a7f8df6cef34ecdedc5b03a715421"
+          },
+          "BENCH-07-MIB.json": {
+            "bytes": 67291,
+            "sha256": "15f5fb4fc02032fcbba2d90a8d544f42f516fa3f754d02bd096ac26fc9d12df2"
+          },
+          "manifest.json": {
+            "bytes": 488,
+            "sha256": "681de2ef0fd02df7e7fa5ba1cfcd7f682b357604133dee0b0520d548d22a937b"
+          },
+          "oid_index.json": {
+            "bytes": 148674,
+            "sha256": "01a9f02b84024df5b3566818d27bbb39aa6c5ab457e65440b7bc782fbca7eb79"
+          }
+        },
+        "total_bytes": 687490
+      }
+    },
+    "guard": {
+      "as_bytes": [
+        1073741824,
+        1073741824
+      ],
+      "cpu": 0,
+      "threads": 1
+    },
+    "negative_cap": "ENOMEM",
+    "packages": {
+      "trishul-snmp": [
+        "0.7.4",
+        53,
+        "d6b03f0e72288358d7ef2a9662ac634d946ec09d893a27db4bb710d0f24d76bf"
+      ]
+    },
+    "phases": {
+      "default_construct": [],
+      "first_numeric_get": [],
+      "open": [],
+      "positive_cold_symbolic": [
+        {
+          "artifact": "fixture:BENCH-00-MIB.json",
+          "count": 1,
+          "mechanism": "audit-open",
+          "thread": "loop"
+        },
+        {
+          "artifact": "fixture:BENCH-00-MIB.json",
+          "count": 1,
+          "mechanism": "path-read_bytes-success",
+          "thread": "loop"
+        }
+      ],
+      "positive_lazy_catalog_setup": [
+        {
+          "artifact": "fixture:manifest.json",
+          "count": 1,
+          "mechanism": "audit-open",
+          "thread": "loop"
+        },
+        {
+          "artifact": "fixture:oid_index.json",
+          "count": 1,
+          "mechanism": "audit-open",
+          "thread": "loop"
+        },
+        {
+          "artifact": "fixture:manifest.json",
+          "count": 1,
+          "mechanism": "path-read_bytes-success",
+          "thread": "loop"
+        },
+        {
+          "artifact": "fixture:oid_index.json",
+          "count": 1,
+          "mechanism": "path-read_bytes-success",
+          "thread": "loop"
+        }
+      ],
+      "public_api_import": [
+        {
+          "artifact": "trishul-mib-code:__init__.cpython-312.pyc",
+          "count": 1,
+          "mechanism": "audit-open",
+          "thread": "loop"
+        },
+        {
+          "artifact": "trishul-mib-code:bundle.cpython-312.pyc",
+          "count": 1,
+          "mechanism": "audit-open",
+          "thread": "loop"
+        },
+        {
+          "artifact": "trishul-mib-code:loader.cpython-312.pyc",
+          "count": 1,
+          "mechanism": "audit-open",
+          "thread": "loop"
+        },
+        {
+          "artifact": "trishul-mib-code:models.cpython-312.pyc",
+          "count": 1,
+          "mechanism": "audit-open",
+          "thread": "loop"
+        },
+        {
+          "artifact": "trishul-mib-code:registry.cpython-312.pyc",
+          "count": 1,
+          "mechanism": "audit-open",
+          "thread": "loop"
+        },
+        {
+          "artifact": "trishul-mib-code:render.cpython-312.pyc",
+          "count": 1,
+          "mechanism": "audit-open",
+          "thread": "loop"
+        },
+        {
+          "artifact": "trishul-mib-code:schema.cpython-312.pyc",
+          "count": 1,
+          "mechanism": "audit-open",
+          "thread": "loop"
+        }
+      ]
+    },
+    "positive_oid": [
+      1,
+      3,
+      6,
+      1,
+      4,
+      1,
+      32473,
+      6,
+      1,
+      138,
+      0
+    ],
+    "typed_numeric_reply": [
+      [
+        1,
+        3,
+        6,
+        1,
+        4,
+        1,
+        32473,
+        7,
+        1,
+        0
+      ],
+      "integer",
+      42017
+    ]
+  },
+  "controller": {
+    "end_guard": {
+      "as_bytes": [
+        1073741824,
+        1073741824
+      ],
+      "cpu": 2,
+      "threads": 1
+    },
+    "guard": {
+      "as_bytes": [
+        1073741824,
+        1073741824
+      ],
+      "cpu": 2,
+      "threads": 1
+    },
+    "negative_cap": "ENOMEM"
+  },
+  "files": {
+    "../protocol.py": "a5094450fb596f518c347b81a24fb199644e4161d84aacc7bf96870b5f495c83",
+    "../wheels.lock": "1cc36a152792da3a88a02a69bd609246e3013eb9a026eb1d2038b8a33b018124",
+    "fixture.py": "8dc8e3f86e2c5a31fcf3052f2af25ef77ef8ad9dcd78755fdd0c507c9cedf7e7",
+    "mib.py": "5daea9eca8a2f42f6d606866dee561637fe0600f943edac157986c1882ee6c7d",
+    "run.py": "23432eba6e84df1eec8bd578df4731ecb93bf2b033f3054b4603aeed16e9afa8",
+    "spec.py": "d9aa6c9a00dbf771e96e79d7bf26f3a12591665a3bbd21091cad47f95082a39d",
+    "worker.py": "2a8867f95a4f829df62e0a83801d338540779796e46af952bdd4884a99c5cd49"
+  },
+  "peer": {
+    "final": {
+      "guard": {
+        "as_bytes": [
+          1073741824,
+          1073741824
+        ],
+        "cpu": 1,
+        "threads": 1
+      },
+      "handled": 1,
+      "packages": {
+        "trishul-snmp": [
+          "0.7.4",
+          53,
+          "d6b03f0e72288358d7ef2a9662ac634d946ec09d893a27db4bb710d0f24d76bf"
+        ]
+      }
+    },
+    "initial": {
+      "guard": {
+        "as_bytes": [
+          1073741824,
+          1073741824
+        ],
+        "cpu": 1,
+        "threads": 1
+      },
+      "negative_cap": "ENOMEM"
+    }
+  },
+  "profile": "untimed-default-numeric-census"
+}

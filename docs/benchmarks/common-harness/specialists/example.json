@@ -1,0 +1,51 @@
+{
+  "schema": "neutral-specialist-smoke/1",
+  "participants": "participants.json",
+  "fixtures": {
+    "python": "trishul-0.7.4"
+  },
+  "trials": [
+    {
+      "id": "released",
+      "trishul": "trishul-0.7.3",
+      "pysnmp": "pysnmp-v3arch",
+      "profiles": [
+        "heavy",
+        "notification-send",
+        "notification-listen",
+        "collector",
+        "v3",
+        "wide",
+        "capacity"
+      ]
+    },
+    {
+      "id": "candidate",
+      "trishul": "trishul-0.7.4",
+      "pysnmp": "pysnmp-7.1.37",
+      "profiles": [
+        "heavy",
+        "notification-send",
+        "notification-listen",
+        "collector",
+        "v3",
+        "wide",
+        "capacity"
+      ]
+    },
+    {
+      "id": "native-ineligible",
+      "trishul": "native-binding",
+      "pysnmp": "pysnmp-v3arch",
+      "profiles": [
+        "heavy",
+        "notification-send",
+        "notification-listen",
+        "collector",
+        "v3",
+        "wide",
+        "capacity"
+      ]
+    }
+  ]
+}

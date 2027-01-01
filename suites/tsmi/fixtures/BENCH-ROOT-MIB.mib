@@ -1,0 +1,27 @@
+-- SPDX-License-Identifier: MIT
+-- Original synthetic documentation-only benchmark fixture.
+BENCH-ROOT-MIB DEFINITIONS ::= BEGIN
+
+IMPORTS
+    MODULE-IDENTITY, OBJECT-TYPE, Integer32, enterprises
+        FROM SNMPv2-SMI;
+
+benchRoot MODULE-IDENTITY
+    LAST-UPDATED "202701010000Z"
+    ORGANIZATION "Synthetic benchmark"
+    CONTACT-INFO "Documentation fixture only."
+    DESCRIPTION "An original, hypothetical benchmark namespace."
+    REVISION "202701010000Z"
+    DESCRIPTION "Initial synthetic revision."
+    ::= { enterprises 32473 }
+
+benchObjects OBJECT IDENTIFIER ::= { benchRoot 42 }
+
+benchState OBJECT-TYPE
+    SYNTAX Integer32
+    MAX-ACCESS read-only
+    STATUS current
+    DESCRIPTION "A synthetic integer state."
+    ::= { benchObjects 1 }
+
+END
