@@ -1,5 +1,6 @@
 """Resolve explicit trusted descriptors only; no auto-discovery or network."""
 from pathlib import Path
+from .cohort import infer_cohort, validate_cohort
 from .common import digest, filehash, need, read
 from .identity import keys, public, resolved, shape
 
@@ -11,11 +12,14 @@ def strings(items):
 def descriptor(path, suite):
     data = read(path)
     fields = ["id", "protocol", "capabilities"] + (["entry"] if suite else ["argv", "interface"])
-    keys(data, fields, ["files"])
+    optional = ["files"] if suite else ["files", "cohort"]
+    keys(data, fields, optional)
     need(type(data["protocol"]) is int and data["protocol"] == 1, "unknown descriptor protocol")
     caps = data["capabilities"]
     need(isinstance(data["id"], str) and data["id"] and strings(caps) and len(caps)==len(set(caps)),
          "invalid descriptor/capability declaration")
+    if "cohort" in data:
+        validate_cohort(data["cohort"])
     files = data.get("files", [])
     need(strings(files), "invalid files list")
     if suite:
@@ -73,21 +77,28 @@ def load(source):
     need(isinstance(data["arms"], list) and data["arms"], "no arms")
     slots, arms, ids = [], [], set()
     for a in data["arms"]:
-        keys(a, ["id","adapter","identity"])
+        keys(a, ["id","adapter","identity"], ["cohort"])
         label = a["id"]
         need(isinstance(label, str) and label and label not in ids, "duplicate/empty arm id")
         ids.add(label)
         desc, lock = descriptor(resolved(base, a["adapter"]), False)
+        if "cohort" in a:
+            cohort = validate_cohort(a["cohort"])
+        elif "cohort" in desc:
+            cohort = desc["cohort"]
+        else:
+            cohort = infer_cohort(suite["id"], desc["interface"], profile["id"])
         shape(a["identity"])
         need(("executable" in a["identity"]) == (desc["interface"] == "native-executable"),
              "execution boundary differs from identity lock")
         ident = public(a["identity"], desc["interface"])
         slots.append({"id":label,"arm":label,"identity":ident,"adapter":lock,
-                      "eligible":profile["id"] in desc["capabilities"]})
+                      "eligible":profile["id"] in desc["capabilities"],"cohort":cohort})
         arms.append((a, desc, ident))
     core = Path(__file__).resolve().parent
-    sources = [core.parent/"bench.py", *(core/f"{f}.py" for f in
-               ("attest","common","manifest","identity","driver","controls","proof"))]
+    core_files = sorted(p for p in core.glob("*.py") if p.is_file())
+    need(core_files, "core directory has no Python modules")
+    sources = [core.parent/"bench.py", *core_files]
     code = {p.name:filehash(p) for p in sources if p.is_file()}
     info = {"schema":1,"controller":code,"manifest_sha256":filehash(path),"suite":suite_pin,
             "oracle_sha256":filehash(oracle),"inputs":pins,"slots":slots}
