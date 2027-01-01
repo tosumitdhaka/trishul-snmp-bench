@@ -121,6 +121,36 @@ class SnmpWorkloadsBerTests(unittest.TestCase):
         self.assertEqual(vtag, ber.TAG_INTEGER)
         self.assertEqual(ber.decode_int(vraw), 3)
 
+    def test_ber_strict_rejections(self):
+        with self.assertRaises(ValueError):
+            ber.encode_oid("1.-2")
+        with self.assertRaises(ValueError):
+            ber.encode_oid("-1.2")
+        with self.assertRaisesRegex(ValueError, "0x80"):
+            ber.decode_oid(b"\x80\x2b")
+        for tag in (ber.TAG_NULL, ber.TAG_NO_SUCH_OBJECT, ber.TAG_NO_SUCH_INSTANCE, ber.TAG_END_OF_MIB_VIEW):
+            with self.subTest(tag=tag), self.assertRaises(ValueError):
+                ber.decode_value(ber.encode_tlv(tag, b"\x00"), 0)
+        for bad_ip in (b"", b"\x01\x02\x03", b"\x01\x02\x03\x04\x05"):
+            with self.subTest(ip=bad_ip), self.assertRaises(ValueError):
+                ber.decode_value(ber.encode_tlv(ber.TAG_IPADDRESS, bad_ip), 0)
+
+    def test_responder_survives_malformed_and_clamps_getbulk(self):
+        fixture = workloads.build_batch20_fixture()
+        target_oid = "1.3.6.1.4.1.99999.10.1"
+        with workloads.LocalSnmpResponder(fixture) as srv:
+            with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+                s.sendto(b"\x30\xff\x01\x02", (srv.host, srv.port))
+            good_req = ber.encode_message(1, "public", ber.PDU_GET, 55, 0, 0, [(target_oid, (ber.TAG_NULL, None))])
+            resp = _udp_exchange(srv.host, srv.port, good_req)
+            self.assertEqual(resp["req_id"], 55)
+            self.assertEqual(resp["varbinds"], [(target_oid, fixture[target_oid])])
+
+            bulk_neg = ber.encode_message(1, "public", ber.PDU_GETBULK, 56, -2, -5, [(target_oid, (ber.TAG_NULL, None))])
+            bulk_resp = _udp_exchange(srv.host, srv.port, bulk_neg)
+            self.assertEqual(bulk_resp["req_id"], 56)
+            self.assertEqual(bulk_resp["varbinds"], [])
+
 
 if __name__ == "__main__":
     unittest.main()

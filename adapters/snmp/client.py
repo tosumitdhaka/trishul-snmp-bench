@@ -18,10 +18,11 @@ async def manager(c):
     m = V2cManager(host=c["host"], port=c["port"], community=c["community"],
                    retries=0, timeout=1)
     replies = []
+    oids = [tuple(map(int, s.split("."))) for s in c["oids"]]
     await m.open()
     try:
         for _ in range(c["count"]):
-            result = await m.get(*[tuple(map(int, s.split("."))) for s in c["oids"]])
+            result = await m.get(*oids)
             if int(result.error_status) or int(result.error_index):
                 raise ValueError("SNMP status/index")
             rows = []

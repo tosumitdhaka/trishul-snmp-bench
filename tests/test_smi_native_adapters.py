@@ -20,8 +20,10 @@ DESCRIPTORS = [
 class SmiNativeAdapterTests(unittest.TestCase):
     def test_cargo_manifest_edition_msrv_and_features(self):
         data = tomllib.loads(CARGO_TOML.read_text(encoding="utf-8"))
+        pyproject = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
         pkg = data["package"]
-        self.assertEqual(pkg["version"], "0.1.3")
+        self.assertRegex(pkg["version"], r"^\d+\.\d+\.\d+$")
+        self.assertEqual(pkg["version"], pyproject["project"]["version"])
         self.assertEqual(pkg["edition"], "2024")
         self.assertEqual(pkg["rust-version"], "1.88")
         feats = data["features"]
@@ -71,17 +73,75 @@ class SmiNativeAdapterTests(unittest.TestCase):
             captured["extra_env"] = extra_env
             return 0, b"ok-output", b""
 
+        def fake_ver(argv, payload=b"", extra_env=None):
+            return 0, b"smidump 0.5.0\n", b""
+
         res = native_smi_cli.serve(
             "smidump",
             {"protocol": 1, "op": "run", "profile": {"id": "smi.v2.load"},
              "context": {"mib_path": "TEST-MIB.txt"}},
             which=lambda _: "/usr/bin/smidump",
             runner=fake_run,
+            version_runner=fake_ver,
         )
         self.assertEqual(res["status"], "ok")
+        self.assertEqual(res["identity"]["version"], "0.5.0")
         self.assertEqual(res["observed"]["stage"], "load")
         self.assertEqual(res["observed"]["output_bytes"], len(b"ok-output"))
         self.assertEqual(captured["extra_env"], {"SMIPATH": ""})
+        self.assertIn("--", captured["argv"])
+
+    def test_native_smi_cli_suite_context_keys_and_dash_guard(self):
+        sys.path.insert(0, str(SMI_ADAPTER_DIR))
+        try:
+            import native_smi_cli
+        finally:
+            sys.path.remove(str(SMI_ADAPTER_DIR))
+
+        captured = {}
+
+        def fake_run(argv, payload=b"", extra_env=None):
+            captured["argv"] = argv
+            return 0, b"{}", b""
+
+        res = native_smi_cli.serve(
+            "trishul-smi",
+            {
+                "protocol": 1,
+                "op": "run",
+                "profile": {"id": "smi.v2.compile.local-dependency"},
+                "context": {
+                    "source": "/tmp/in",
+                    "output": "/tmp/out",
+                    "target": "COUNTER-READOUT",
+                    "subjects": ["COUNTER-BASE", "COUNTER-READOUT"],
+                },
+            },
+            which=lambda _: "/usr/bin/trishul-smi",
+            runner=fake_run,
+        )
+        self.assertEqual(res["status"], "ok")
+        argv = captured["argv"]
+        self.assertIn("--mib-dir", argv)
+        self.assertIn("/tmp/in", argv)
+        self.assertIn("--output-dir", argv)
+        self.assertIn("/tmp/out", argv)
+        self.assertIn("--", argv)
+        self.assertEqual(argv[argv.index("--") + 1:], ["COUNTER-BASE", "COUNTER-READOUT"])
+
+        bad_arg = native_smi_cli.serve(
+            "smidump",
+            {
+                "protocol": 1,
+                "op": "run",
+                "profile": {"id": "smi.v2.load"},
+                "context": {"source": "-evil"},
+            },
+            which=lambda _: "/usr/bin/smidump",
+            runner=fake_run,
+        )
+        self.assertEqual(bad_arg["status"], "error")
+        self.assertIn("unsafe", bad_arg["reason"])
 
 
 if __name__ == "__main__":

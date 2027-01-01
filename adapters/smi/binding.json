@@ -1,6 +1,7 @@
 {
   "id": "binding",
   "protocol": 1,
+  "cohort": "python-smi",
   "capabilities": [
     "smi.v2.compile.local-dependency"
   ],

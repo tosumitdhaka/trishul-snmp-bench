@@ -131,6 +131,60 @@ class SnmpNativeAdaptersTests(unittest.TestCase):
         self.assertIn("-On", argv)
         self.assertIn("-r", argv)
         self.assertEqual(argv[argv.index("-r") + 1], "0")
+        self.assertIn("--", argv)
+
+    def test_netsnmp_cli_version_detection_dash_guard_and_error_boundary(self):
+        def fake_ver(argv, timeout=10, extra_env=None):
+            return 0, b"", b"NET-SNMP version: 5.9.4\n"
+
+        def bad_runner(argv, timeout=25, extra_env=None):
+            raise OSError("exec failed")
+
+        probe = netsnmp_cli.serve(
+            {"protocol": 1, "op": "probe", "profile": {"id": "snmp.v2c.get.integer"}},
+            which=lambda _: "/usr/bin/snmpget",
+            version_runner=fake_ver,
+        )
+        self.assertEqual(probe["status"], "ok")
+        self.assertEqual(probe["identity"]["version"], "5.9.4")
+
+        bad_oid = netsnmp_cli.serve(
+            {
+                "protocol": 1,
+                "op": "run",
+                "profile": {"id": "snmp.v2c.get.integer"},
+                "context": {
+                    "host": "127.0.0.1",
+                    "port": 16100,
+                    "community": "public",
+                    "oids": ["-c"],
+                    "count": 1,
+                },
+            },
+            which=lambda _: "/usr/bin/snmpget",
+            runner=bad_runner,
+        )
+        self.assertEqual(bad_oid["status"], "error")
+        self.assertIn("unsafe", bad_oid["reason"])
+
+        exec_err = netsnmp_cli.serve(
+            {
+                "protocol": 1,
+                "op": "run",
+                "profile": {"id": "snmp.v2c.get.integer"},
+                "context": {
+                    "host": "127.0.0.1",
+                    "port": 16100,
+                    "community": "public",
+                    "oids": ["1.3.6.1.2.1.1.7.0"],
+                    "count": 1,
+                },
+            },
+            which=lambda _: "/usr/bin/snmpget",
+            runner=bad_runner,
+        )
+        self.assertEqual(exec_err["status"], "error")
+        self.assertIn("OSError", exec_err["reason"])
 
 
 if __name__ == "__main__":

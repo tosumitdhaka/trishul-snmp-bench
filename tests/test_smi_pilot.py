@@ -23,7 +23,11 @@ class SmiPilot(unittest.TestCase):
         self.oracle = suite.config(self.profile)
         names = self.oracle["modules"]
         outputs = {n + ".json": sha256(n.encode()).hexdigest() for n in names}
-        self.fixture = {"sources": self.oracle["sources"].copy(), "outputs": outputs.copy()}
+        self.fixture = {
+            "sources": self.oracle["sources"].copy(),
+            "outputs": outputs.copy(),
+            "projected_modules": copy.deepcopy(names),
+        }
         self.raw = {"modules": copy.deepcopy(names), "target": self.oracle["target"],
                     "outcomes": dict.fromkeys(names, "compiled"), "warnings": 0, "missing": [],
                     "artifact_hashes": outputs.copy()}
@@ -36,13 +40,18 @@ class SmiPilot(unittest.TestCase):
         self.assertEqual(len(proof["compiled"]), 2)
         self.assertEqual(len(proof["supplied_not_emitted"]), 3)
         self.assertEqual(proof["comparison"], "functional-only")
+        self.assertFalse(proof["oid_completeness"]["zero_oid_failure"])
 
     def test_compiler_observations_must_match_independent_oracle(self):
         def scalar():
             return self.raw["modules"]["COUNTER-READOUT"]["symbols"]["currentReading"]
+        def disk_scalar():
+            return self.fixture["projected_modules"]["COUNTER-READOUT"]["symbols"]["currentReading"]
         tests = [
             lambda: scalar().__setitem__(0, "1.3.6.1.7"), lambda: scalar().__setitem__(2, "Integer32"),
             lambda: scalar().__setitem__(3, "read-write"),
+            lambda: disk_scalar().__setitem__(0, "1.3.6.1.7"),
+            lambda: self.fixture.update(projected_modules=None),
             lambda: self.raw["modules"]["COUNTER-READOUT"].update(imports_local={}),
             lambda: self.raw["outcomes"].pop("COUNTER-BASE"),
             lambda: self.raw["outcomes"].update({"COUNTER-BASE": "borrowed"}),
@@ -57,6 +66,94 @@ class SmiPilot(unittest.TestCase):
                 mutate()
                 with self.assertRaises(ValueError):
                     self.verify()
+
+    def test_cheating_adapter_fake_reported_modules_fails_disk_verification(self):
+        with tempfile.TemporaryDirectory() as t:
+            standards = Path(t) / "standards"
+            standards.mkdir()
+            lock = copy.deepcopy(self.oracle)
+            for name in lock["sources"]:
+                if name.endswith(".txt"):
+                    content = name.encode()
+                    (standards / name).write_bytes(content)
+                    lock["sources"][name] = sha256(content).hexdigest()
+            oracle = Path(t) / "oracle.json"
+            oracle.write_text(json.dumps(lock))
+            profile = {"id": "smi.v2.compile.local-dependency",
+                       "params": {"standards_dir": str(standards)},
+                       "oracle": str(oracle)}
+
+            # Emit wrong OID on disk for COUNTER-READOUT while adapter lies and reports oracle modules.
+            base_doc = {
+                "module": "COUNTER-BASE",
+                "imports": {},
+                "objects": {
+                    "counterBase": {"oid": "1.3.6.1.4.1.32473", "class": "moduleidentity"},
+                    "counterBranch": {"oid": "1.3.6.1.4.1.32473.89", "class": "objectidentifier"},
+                },
+            }
+            bad_readout = {
+                "module": "COUNTER-READOUT",
+                "imports": {"COUNTER-BASE": ["counterBranch"]},
+                "objects": {
+                    "counterReadout": {"oid": "1.3.6.1.4.1.32473.89.1", "class": "moduleidentity"},
+                    "currentReading": {
+                        "oid": "1.3.6.1.4.1.99999.0.0",
+                        "class": "objecttype",
+                        "nodetype": "scalar",
+                        "syntax": {"type": "Gauge32"},
+                        "max_access": "read-only",
+                        "status": "current",
+                    },
+                },
+            }
+            private = Path(t) / "cheat"
+            private.mkdir()
+            with suite.prepare(profile, private) as job:
+                out = Path(job.context["output"])
+                (out / "COUNTER-BASE.json").write_text(json.dumps(base_doc), encoding="utf-8")
+                (out / "COUNTER-READOUT.json").write_text(json.dumps(bad_readout), encoding="utf-8")
+                fixture = job.finish()
+
+            fake_observed = {
+                "modules": copy.deepcopy(lock["modules"]),
+                "symbols": {"currentReading": "1.3.6.1.4.1.32473.89.1.1"},
+                "target": lock["target"],
+                "outcomes": {"COUNTER-BASE": "compiled", "COUNTER-READOUT": "compiled"},
+                "warnings": 0,
+                "missing": [],
+                "artifact_hashes": fixture["outputs"].copy(),
+            }
+            with self.assertRaisesRegex(ValueError, "emitted artifact projection mismatch"):
+                suite.verify(profile, fixture, fake_observed)
+
+            # Valid emitted JSON (also exercising pysmi schema on COUNTER-BASE) passes.
+            good_base_pysmi = {
+                "meta": {"module": "COUNTER-BASE"},
+                "imports": {},
+                "counterBase": {"oid": "1.3.6.1.4.1.32473", "class": "moduleidentity"},
+                "counterBranch": {"oid": "1.3.6.1.4.1.32473.89", "class": "objectidentifier"},
+            }
+            good_readout = copy.deepcopy(bad_readout)
+            good_readout["objects"]["currentReading"]["oid"] = "1.3.6.1.4.1.32473.89.1.1"
+            private_ok = Path(t) / "valid"
+            private_ok.mkdir()
+            with suite.prepare(profile, private_ok) as job:
+                out = Path(job.context["output"])
+                (out / "COUNTER-BASE.json").write_text(json.dumps(good_base_pysmi), encoding="utf-8")
+                (out / "COUNTER-READOUT.json").write_text(json.dumps(good_readout), encoding="utf-8")
+                fixture_ok = job.finish()
+
+            good_observed = {
+                "modules": copy.deepcopy(lock["modules"]),
+                "target": lock["target"],
+                "outcomes": {"COUNTER-BASE": "compiled", "COUNTER-READOUT": "compiled"},
+                "warnings": 0,
+                "missing": [],
+                "artifact_hashes": fixture_ok["outputs"].copy(),
+            }
+            proof = suite.verify(profile, fixture_ok, good_observed)
+            self.assertEqual(proof["modules"], lock["modules"])
 
     def compiler_result(self, engine, rows):
         ctx = {"source": "fixture-dir", "output": "output-dir", "target": "COUNTER-READOUT"}

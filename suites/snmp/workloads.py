@@ -96,7 +96,11 @@ class LocalSnmpResponder:
         family = socket.AF_INET6 if ipv6 else socket.AF_INET
         bind_host = "::1" if ipv6 else "127.0.0.1"
         self.sock = socket.socket(family, socket.SOCK_DGRAM)
-        self.sock.bind((bind_host, 0))
+        try:
+            self.sock.bind((bind_host, 0))
+        except OSError:
+            self.sock.close()
+            raise
         self.sock.settimeout(0.05)
         self.host, self.port = self.sock.getsockname()[:2]
         self._thread = threading.Thread(target=self._serve, daemon=True)
@@ -132,8 +136,8 @@ class LocalSnmpResponder:
                     self.store[oid] = val
                     out_vbs.append((oid, val))
             elif pdu == ber.PDU_GETBULK:
-                non_rep = msg["err_or_non_rep"]
-                max_rep = msg["err_idx_or_max_rep"]
+                non_rep = max(0, msg["err_or_non_rep"])
+                max_rep = max(0, msg["err_idx_or_max_rep"])
                 ordered = self._sorted_oids()
                 ordered_keys = [oid_key(o) for o in ordered]
                 for oid, _ in vbs[:non_rep]:
@@ -166,5 +170,11 @@ class LocalSnmpResponder:
                 continue
             except OSError:
                 break
-            resp = self._handle(data)
-            self.sock.sendto(resp, addr)
+            try:
+                resp = self._handle(data)
+            except (ValueError, KeyError, IndexError):
+                continue
+            try:
+                self.sock.sendto(resp, addr)
+            except OSError:
+                break
