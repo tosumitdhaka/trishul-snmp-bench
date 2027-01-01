@@ -118,7 +118,7 @@ def _detect_version(tool_path: str, runner=common.run_process) -> str:
     m = _NETSNMP_VERSION_RE.search(text)
     if m:
         return m.group("version")
-    return "unknown" if code != 0 else "unknown"
+    return "unknown"
 
 
 def _response(status: str, reason: str = "", identity: dict | None = None, **obs) -> dict:

@@ -72,5 +72,18 @@ class WorkflowContractTests(unittest.TestCase):
         self.assertIn("smidump", text)
 
 
+    def test_all_workflow_actions_are_sha_pinned(self) -> None:
+        import re
+        for wf in sorted((ROOT / ".github" / "workflows").glob("*.yml")):
+            for line in wf.read_text(encoding="utf-8").splitlines():
+                m = re.search(r"\buses:\s*([^\s#]+)", line)
+                if m:
+                    ref = m.group(1)
+                    self.assertRegex(
+                        ref,
+                        r"^[^@]+@[0-9a-f]{40}$",
+                        f"Unpinned GitHub Action in {wf.name}: {ref}",
+                    )
+
 if __name__ == "__main__":
     unittest.main()

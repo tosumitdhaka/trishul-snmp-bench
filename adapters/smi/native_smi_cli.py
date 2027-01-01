@@ -81,8 +81,6 @@ def _detect_version(binary: str, runner=common.run_process) -> str:
         return "unknown"
     text = (stdout + b"\n" + stderr).decode("utf-8", errors="replace")
     m = _VERSION_RE.search(text)
-    if code == 0 and m:
-        return m.group(1)
     if m:
         return m.group(1)
     return "unknown"

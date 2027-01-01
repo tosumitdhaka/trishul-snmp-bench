@@ -49,8 +49,8 @@ class ReusableBenchWorkflowTests(unittest.TestCase):
         self.assertIn("if: ${{ !cancelled() }}", self.text)
         self.assertIn("hashlib.sha256", self.text)
         self.assertNotIn("sha256sum", self.text)
-        self.assertIn("actions/upload-artifact@v4", self.text)
-        self.assertIn("actions/download-artifact@v4", self.text)
+        self.assertRegex(self.text, r"actions/upload-artifact@[0-9a-f]{40}\s+#\s+v4")
+        self.assertRegex(self.text, r"actions/download-artifact@[0-9a-f]{40}\s+#\s+v4")
         self.assertIn("allow-prereleases: true", self.text)
 
     def test_no_expression_injection_inside_run_blocks(self):
