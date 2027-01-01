@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from types import SimpleNamespace
 
 ROOT = Path(__file__).resolve().parents[1]
 SUITE = ROOT / "suites" / "smi"
@@ -56,6 +57,58 @@ class SmiPilot(unittest.TestCase):
                 mutate()
                 with self.assertRaises(ValueError):
                     self.verify()
+
+    def compiler_result(self, engine, rows):
+        ctx = {"source": "fixture-dir", "output": "output-dir", "target": "COUNTER-READOUT"}
+        if engine == "binding":
+            package = SimpleNamespace(compile_modules=lambda *a, **k: rows)
+        else:
+            # Same result shape as the public Python compiler API, no extra
+            # compiler dependency required in the unit-test environment.
+            class Compiler:
+                def __init__(self, config):
+                    pass
+
+                def add_reader(self, reader):
+                    return self
+
+                async def compile(self, target):
+                    return [SimpleNamespace(**{"error": None, "missing_dependencies": None, **row})
+                            for row in rows]
+
+            package = SimpleNamespace(MibCompiler=Compiler, CompilerConfig=lambda **k: k,
+                                      FileReader=lambda source: source)
+        return adapter.compile_local(engine, package, ctx)
+
+    def test_explicit_missing_dependencies_survive_unknown_siblings(self):
+        def row(name, **fields):
+            return {"name": name, "status": "compiled", "warnings": [], **fields}
+        base, leaf = self.oracle["modules"]
+        known = row(base, missing_dependencies=["DECLARED-MISSING-MIB"])
+        known_empty = row(base, missing_dependencies=[])
+        unknown = row(leaf)
+        for engine in ("binding", "tsmi"):
+            for rows in ([known, unknown], [unknown, known]):
+                with self.subTest(engine=engine, rows=rows):
+                    self.setUp()
+                    outcomes, missing, warnings = self.compiler_result(engine, rows)
+                    self.assertEqual(missing, ["DECLARED-MISSING-MIB"])
+                    self.raw.update(outcomes=outcomes, missing=missing, warnings=warnings)
+                    with self.assertRaisesRegex(ValueError, "incomplete"):
+                        self.verify()
+            for rows, expected in (([known_empty, unknown], None),
+                                   ([row(leaf, missing_dependencies=[]), known_empty], [])):
+                with self.subTest(engine=engine, rows=rows):
+                    self.assertEqual(self.compiler_result(engine, rows)[1], expected)
+
+    def test_duplicate_compiler_module_results_are_never_overwritten(self):
+        for engine in ("binding", "tsmi"):
+            good = {"name": "COUNTER-BASE", "status": "compiled", "warnings": []}
+            failed = {**good, "status": "failed", "error": "explicit compiler error"}
+            for rows in ([failed, good], [good, failed], [good, good]):
+                with self.subTest(engine=engine, rows=rows):
+                    with self.assertRaisesRegex(ValueError, "duplicate compiler module result"):
+                        self.compiler_result(engine, rows)
 
     def test_native_json_rejects_duplicate_or_nonfinite_fields(self):
         native = '{"meta":{"module":"CASE"},"reading":{"oid":"1.9.9.9"},"reading":{"oid":"1.3.6"}}'

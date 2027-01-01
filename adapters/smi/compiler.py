@@ -39,8 +39,20 @@ def compile_local(engine, package, ctx):
                                           reproducible=True, permissive=False, cache_dir=None, jobs=1)
         clean = [(r["name"], r["status"], r.get("missing_dependencies"), r["warnings"],
                   r.get("error")) for r in results]
-    return {k: status if not err else "failed" for k, status, _, _, err in clean}, (None if any(row[2] is None for row in clean) else sorted(
-        {item for _, _, missing, _, _ in clean for item in missing})), sum(len(w) for _, _, _, w, _ in clean)
+    outcomes, missing = {}, set()
+    unknown_missing = False
+    warnings = 0
+    for name, status, dependencies, row_warnings, error in clean:
+        if name in outcomes:
+            raise ValueError("duplicate compiler module result")
+        outcomes[name] = status if not error else "failed"
+        if dependencies is None:
+            unknown_missing = True
+        else:
+            missing.update(dependencies)
+        warnings += len(row_warnings)
+    # An absent field in one row cannot erase an explicit failure in another.
+    return outcomes, (None if unknown_missing and not missing else sorted(missing)), warnings
 
 
 def decode_native(raw):
