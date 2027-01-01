@@ -1,6 +1,6 @@
 # Using `trishul-snmp-bench` with Python, Rust, and Native CLI Tools
 
-This guide covers configuring, locking, running, replaying, and comparing Python libraries, PyO3 bindings, native Rust runner binaries, and native CLI tools using the real descriptors and commands in this repository (`v0.1.2`).
+This guide covers configuring, locking, running, replaying, and comparing Python libraries, PyO3 bindings, native Rust runner binaries, and native CLI tools using the real descriptors and commands in this repository (`v0.1.3`).
 
 ---
 
@@ -259,3 +259,86 @@ Adding a **new tool**:
 2. For Python adapters, `argv` must include `-I` before the `.py` script path (`core/manifest.py` enforces `-I`/`-B` flags before the script).
 3. Implement `probe` and `run` on stdin/stdout using protocol `1`, returning `{"protocol": 1, "status": "ok"|"unsupported"|"unavailable"|"error", "reason": "...", "identity": {...}, "observed": {...}}`.
 4. Reference the new descriptor in your manifest alongside existing arms of the same cohort, then run `plan`, `run --warmup 1 --repeats 5 --order balanced-serial`, `replay`, and `compare`.
+
+---
+
+## Automating in Other Repos (`workflow_call`)
+
+Repositories such as `trishul-snmp`, `trishul-snmp-rust`, `trishul-smi`, and
+`trishul-smi-rust` can reuse
+`tosumitdhaka/trishul-snmp-bench/.github/workflows/reusable-bench.yml@v0.1.3`
+via GitHub Actions `workflow_call`.
+
+Use a two-job pattern:
+
+1. **`prepare`**: Build the PR wheel or native binary alongside your baseline
+   in isolated venvs/paths, run `bench.py inspect` to produce verified locks,
+   stage the manifest and fixtures, and upload them as `inputs-artifact`.
+2. **`benchmark`**: Invoke `reusable-bench.yml@v0.1.3` to run `plan`, `run`,
+   `replay`, `compare`, and upload the resulting receipts and summary.
+
+```yaml
+name: Benchmark
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: tosumitdhaka/trishul-snmp-bench
+          ref: v0.1.3
+          path: .bench
+
+      - name: Build isolated participants and stage manifest
+        run: |
+          # Build PR wheel/binary and baseline into separate venvs/paths,
+          # generate locks with `python3 -B .bench/bench.py inspect <draft.json>`,
+          # and write the staged manifest + inputs under bench-inputs/.
+          mkdir -p bench-inputs
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bench-inputs
+          path: bench-inputs
+
+  benchmark:
+    needs: prepare
+    uses: tosumitdhaka/trishul-snmp-bench/.github/workflows/reusable-bench.yml@v0.1.3
+    with:
+      manifest-path: bench-inputs/manifest.json
+      inputs-artifact: bench-inputs
+      bench-ref: v0.1.3
+      python-version: "3.12"
+      warmup: 1
+      repeats: 5
+      order: balanced-serial
+      runs-on: ubuntu-latest
+      artifact-name: bench-receipt
+```
+
+### Rendering Markdown Summaries (`tools/render_summary.py`)
+
+`tools/render_summary.py` converts `bench.py compare` JSON output into
+per-cohort Markdown tables suitable for `$GITHUB_STEP_SUMMARY` or local reports:
+
+```sh
+python3 -B bench.py compare "$RUN/manifest.json" "$RUN/receipt.json" > "$RUN/compare.json"
+python3 -B tools/render_summary.py "$RUN/compare.json" >> "$GITHUB_STEP_SUMMARY"
+```
+
+### Shared Hosted vs. Self-Hosted Linux Runners
+
+- **Shared GitHub-hosted runners (`ubuntu-latest`)**: Use for functional
+  oracle checks, replay verification, and coarse regression smoke checks.
+  Expect noisy neighbor jitter; do not treat hosted-runner timing ratios as
+  authoritative performance claims.
+- **Self-hosted Linux runners**: Use dedicated, low-noise hardware with
+  `controls: {"mode": "controlled", "cpu": 0}` (per-process CPU affinity and
+  1 GiB `RLIMIT_AS`) plus balanced AB/BA repeats (`--order balanced-serial`)
+  for reproducible latency distributions and cross-version timing comparisons.

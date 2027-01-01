@@ -21,7 +21,7 @@ class SmiNativeAdapterTests(unittest.TestCase):
     def test_cargo_manifest_edition_msrv_and_features(self):
         data = tomllib.loads(CARGO_TOML.read_text(encoding="utf-8"))
         pkg = data["package"]
-        self.assertEqual(pkg["version"], "0.1.2")
+        self.assertEqual(pkg["version"], "0.1.3")
         self.assertEqual(pkg["edition"], "2024")
         self.assertEqual(pkg["rust-version"], "1.88")
         feats = data["features"]
