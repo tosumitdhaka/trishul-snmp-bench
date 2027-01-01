@@ -12,6 +12,45 @@ except ImportError:  # Functional checks remain usable elsewhere.
     resource = None
 
 GIB = 1 << 30
+TIMING_SCOPES = ("startup-inclusive", "steady-state")
+_CONTROLLED_OPTIONAL_KEYS = frozenset({"memory_limit_bytes", "cpu_set", "timing_scope"})
+
+
+def _nonnegative(value):
+    return type(value) is int and value >= 0
+
+
+def _positive(value):
+    return type(value) is int and value > 0
+
+
+def _normalize_cpu_set(policy):
+    if "cpu_set" not in policy:
+        return [policy["cpu"]]
+    cpu_set = policy["cpu_set"]
+    if (not isinstance(cpu_set, list) or not cpu_set
+            or not all(_nonnegative(c) for c in cpu_set)
+            or len(set(cpu_set)) != len(cpu_set)):
+        raise ValueError("cpu_set must be a non-empty list of unique nonnegative ints")
+    return sorted(cpu_set)
+
+
+def _memory_limit(policy):
+    if "memory_limit_bytes" not in policy:
+        return GIB
+    limit = policy["memory_limit_bytes"]
+    if not _positive(limit):
+        raise ValueError("memory_limit_bytes must be a positive int")
+    return limit
+
+
+def _timing_scope(policy):
+    if "timing_scope" not in policy:
+        return "startup-inclusive"
+    scope = policy["timing_scope"]
+    if not isinstance(scope, str) or scope not in TIMING_SCOPES:
+        raise ValueError(f"timing_scope must be one of {TIMING_SCOPES}")
+    return scope
 
 
 def policy_mode(policy):
@@ -20,9 +59,15 @@ def policy_mode(policy):
     mode = policy.get("mode")
     if mode == "functional" and set(policy) == {"mode"}:
         return mode
-    if (mode == "controlled" and set(policy) == {"mode", "cpu"}
-            and type(policy["cpu"]) is int and policy["cpu"] >= 0):
-        return mode
+    if mode == "controlled":
+        keys = set(policy)
+        required = {"mode", "cpu"}
+        if (required <= keys <= (required | _CONTROLLED_OPTIONAL_KEYS)
+                and _nonnegative(policy["cpu"])):
+            _normalize_cpu_set(policy)
+            _memory_limit(policy)
+            _timing_scope(policy)
+            return mode
     raise ValueError("expected functional or controlled with one nonnegative CPU id")
 
 
@@ -36,17 +81,19 @@ def _reading():
 
 
 def _pin(policy, *, participant=False):
-    cpu = policy["cpu"]
+    cpu_set = _normalize_cpu_set(policy)
+    memory_limit = _memory_limit(policy)
     if (not hasattr(os, "sched_setaffinity") or resource is None
             or not hasattr(resource, "RLIMIT_AS")):
         raise ValueError("affinity/RLIMIT_AS unsupported")
     soft, hard = resource.getrlimit(resource.RLIMIT_AS)
-    if cpu not in os.sched_getaffinity(0):
+    allowed = os.sched_getaffinity(0)
+    if not all(cpu in allowed for cpu in cpu_set):
         raise ValueError("requested CPU is not currently allowed")
-    if any(n != resource.RLIM_INFINITY and n < GIB for n in (soft, hard)):
-        raise ValueError("pre-existing address-space limit tighter than 1 GiB")
-    os.sched_setaffinity(0, {cpu})
-    resource.setrlimit(resource.RLIMIT_AS, (GIB, GIB if participant else hard))
+    if any(n != resource.RLIM_INFINITY and n < memory_limit for n in (soft, hard)):
+        raise ValueError("pre-existing address-space limit tighter than requested limit")
+    os.sched_setaffinity(0, set(cpu_set))
+    resource.setrlimit(resource.RLIMIT_AS, (memory_limit, memory_limit if participant else hard))
 
 
 def _cpu_children():
@@ -119,10 +166,12 @@ def slot(policy):
     cpus = os.sched_getaffinity(0)
     limits = resource.getrlimit(resource.RLIMIT_AS)
     try:
-        _pin(policy)
-        yield _Slot(policy)
+        try:
+            _pin(policy)
+            yield _Slot(policy)
+        finally:
+            resource.setrlimit(resource.RLIMIT_AS, limits)
     finally:
-        resource.setrlimit(resource.RLIMIT_AS, limits)
         os.sched_setaffinity(0, cpus)
 
 
@@ -135,12 +184,10 @@ def wrap(argv, policy, observation_path):
             str(Path(observation_path).absolute()), *argv]
 
 
-def _nonnegative(value):
-    return type(value) is int and value >= 0
-
-
 def validate_controls(obs, policy):
     mode = policy_mode(policy)
+    expected_cpus = _normalize_cpu_set(policy) if mode == "controlled" else None
+    expected_mem = _memory_limit(policy) if mode == "controlled" else None
     roles = ("fixture_host_start", "fixture_host_end", "participant_pre_exec")
     if not isinstance(obs, dict) or set(obs) != {*roles, "process_tree_cap"} or obs["process_tree_cap"] != "not-verified":
         raise ValueError("invalid control evidence or unsupported aggregate claim")
@@ -159,8 +206,8 @@ def validate_controls(obs, policy):
                                   or not all(n is None or _nonnegative(n) for n in limits)
                                   or (limits[1] is not None and (limits[0] is None or limits[0] > limits[1]))):
             raise ValueError("invalid observed RLIMIT_AS")
-        if mode == "controlled" and (cpus != [policy["cpu"]] or not limits or limits[0] != GIB
-                                     or (role == roles[2] and limits[1] != GIB)):
+        if mode == "controlled" and (cpus != expected_cpus or not limits or limits[0] != expected_mem
+                                     or (role == roles[2] and limits[1] != expected_mem)):
             raise ValueError("per-process controls not observed")
     if obs[roles[0]]["pid"] != obs[roles[1]]["pid"] or obs[roles[0]]["pid"] == obs[roles[2]]["pid"]:
         raise ValueError("invalid fixture/participant process roles")
