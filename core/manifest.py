@@ -46,8 +46,8 @@ def load(source):
     data = read(path)
     keys(data, ["schema", "profile", "controls", "arms"], ["inputs"])
     need(type(data["schema"]) is int and data["schema"] == 1, "unknown manifest schema")
+    keys(data["profile"], ["suite", "id", "params", "oracle"])
     profile = dict(data["profile"])
-    keys(profile, ["suite", "id", "params", "oracle"])
     need(isinstance(profile["id"], str) and profile["id"] and isinstance(profile["params"], dict),
          "invalid profile")
     controls = data["controls"]
@@ -63,8 +63,10 @@ def load(source):
     need(profile["id"] in suite["capabilities"], "unknown suite capability")
     oracle = resolved(base, profile["oracle"])
     profile.update(suite=str(suite_path), oracle=str(oracle))
+    inputs = data.get("inputs", [])
+    need(isinstance(inputs, list), "inputs must be an array")
     pins = []
-    for i in data.get("inputs", []):
+    for i in inputs:
         keys(i, ["path","sha256"])
         need(filehash(resolved(base, i["path"])) == i["sha256"], "input hash mismatch")
         pins.append(i)
@@ -80,7 +82,8 @@ def load(source):
         need(("executable" in a["identity"]) == (desc["interface"] == "native-executable"),
              "execution boundary differs from identity lock")
         ident = public(a["identity"], desc["interface"])
-        slots.append({"id":label,"arm":label,"identity":ident,"adapter":lock})
+        slots.append({"id":label,"arm":label,"identity":ident,"adapter":lock,
+                      "eligible":profile["id"] in desc["capabilities"]})
         arms.append((a, desc, ident))
     core = Path(__file__).resolve().parent
     sources = [core.parent/"bench.py", *(core/f"{f}.py" for f in

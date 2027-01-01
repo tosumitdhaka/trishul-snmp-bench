@@ -71,6 +71,8 @@ def protocol(argv, payload, timeout=25):
                             need(len(buf[key.fileobj]) <= LIMIT, "participant output limit")
                 need(proc.wait(max(0, end-time.monotonic())) == 0, "participant exited unsuccessfully")
                 return parse(bytes(buf[proc.stdout]))
+            except subprocess.TimeoutExpired as exc:
+                raise ValueError("participant timed out") from exc
             finally:
                 try:
                     os.killpg(proc.pid, signal.SIGKILL)

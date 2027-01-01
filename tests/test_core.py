@@ -130,6 +130,48 @@ class Controller(unittest.TestCase):
             self.manifest.write_text(bad)
             cli("plan",self.manifest,code=1)
 
+    def test_invalid_object_and_array_shapes(self):
+        original = self.plan["profile"]
+        pair_list = list(original.items())
+        for bad in (pair_list, [*pair_list, ["id", original["id"]]], [], None, ""):
+            self.plan["profile"] = bad
+            dump(self.manifest, self.plan)
+            cli("plan", self.manifest, code=1)
+        self.plan["profile"] = original
+        for bad in ({}, "", None, 0):
+            self.plan["inputs"] = bad
+            dump(self.manifest, self.plan)
+            cli("plan", self.manifest, code=1)
+
+    def test_finalization_timeout_is_excluded_without_losing_other_slots(self):
+        # Exercise the entire driver with a deliberately short process timeout.
+        # Do not add a configurable timeout seam to the production CLI for tests.
+        bridge = self.d/"bridge.py"
+        bridge.write_text(ADAPTER + """
+if r["op"] == "run" and ident["version"] == "9.0":
+    import os, time
+    sys.stdout.flush(); sys.stderr.flush()
+    os.close(1); os.close(2)
+    time.sleep(35)
+""")
+        code = """
+from unittest.mock import patch
+import sys
+from core import driver, common, identity
+original = common.protocol
+def fast(*args):
+    return original(*args, timeout=2)
+import bench
+with patch.object(driver, 'protocol', fast), patch.object(identity, 'protocol', fast):
+    bench.main()
+"""
+        proc = subprocess.run([sys.executable, "-B", "-c", code, "run", str(self.manifest),
+                        "--out", str(self.trace)], cwd=ROOT, capture_output=True,text=True,timeout=20)
+        self.assertEqual(proc.returncode, 1, proc.stderr)
+        rows=json.loads(self.trace.read_text())["slots"]
+        self.assertEqual([r["status"] for r in rows], ["functional_ok","mismatch"])
+        self.assertFalse(rows[1]["proof"])
+
     def test_incorrect_adapter_identity_and_failed_verification(self):
         p=self.d/"bridge.py"
         p.write_text(ADAPTER.replace('md.version("quadrant")','"invented"'))
@@ -145,6 +187,8 @@ class Controller(unittest.TestCase):
         obj=json.loads(path.read_text())
         obj["capabilities"]=[]
         dump(path,obj)
+        plan = cli("plan",self.manifest)
+        self.assertEqual([s["eligible"] for s in plan["slots"]], [False,False])
         cli("run",self.manifest,"--out",self.trace,code=1)
         for row in json.loads(self.trace.read_text())["slots"]:
             self.assertEqual("unsupported",row["status"])
