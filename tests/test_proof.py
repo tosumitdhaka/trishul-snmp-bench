@@ -113,6 +113,61 @@ class EvidenceTests(unittest.TestCase):
 
 @unittest.skipUnless(sys.platform.startswith("linux"), "Linux per-process resource controls")
 class LinuxControlsTests(unittest.TestCase):
+    def test_cli_wraps_only_required_roles_without_skipping_preflight(self):
+        import os
+        import test_core
+        # Reuse the real isolated package and neutral oracle from the core CLI tests.
+        case = test_core.Controller()
+        self.addCleanup(case.doCleanups)
+        case.setUp()
+        case.plan["arms"] = case.plan["arms"][:1]
+        excluded = copy.deepcopy(case.plan["arms"][0])
+        excluded.update(id="excluded", adapter="excluded.json")
+        test_core.dump(case.d/"excluded.json", {
+            **json.loads((case.d/"bridge.json").read_text()), "capabilities":[]})
+        case.plan["arms"].append(excluded)
+        code = """
+from pathlib import Path
+from unittest.mock import patch
+import json
+from core import controls, driver
+import bench
+calls, wraps = [], []
+original_wrap, original_inspect, original_response = controls.wrap, driver.inspect, driver.response
+def track_wrap(argv, policy, path):
+    wraps.append(Path(path).name)
+    return original_wrap(argv, policy, path)
+def track_inspect(*args):
+    calls.append("inspection")
+    return original_inspect(*args)
+def track_response(argv, op, *args):
+    calls.append(op)
+    return original_response(argv, op, *args)
+with patch.object(controls, "wrap", track_wrap), patch.object(driver, "inspect", track_inspect), patch.object(driver, "response", track_response):
+    bench.main()
+print(json.dumps({"calls":calls, "wraps":wraps}))
+"""
+        for mode, policy in (("functional", {"mode":"functional"}),
+                             ("controlled", {"mode":"controlled","cpu":min(os.sched_getaffinity(0))})):
+            with self.subTest(mode=mode):
+                case.plan["controls"] = policy
+                test_core.dump(case.manifest, case.plan)
+                dest = case.d/(mode+".json")
+                proc = subprocess.run([sys.executable,"-B","-c",code,"run",str(case.manifest),
+                                       "--out",str(dest)], cwd=test_core.ROOT,
+                                      capture_output=True,text=True,timeout=35)
+                self.assertEqual(proc.returncode,0,proc.stderr)
+                census = json.loads(proc.stdout.splitlines()[-1])
+                all_roles = ["inspection","probe","run"]
+                self.assertEqual(census["calls"],all_roles)
+                self.assertEqual(census["wraps"],all_roles if mode=="controlled" else ["run"])
+                rows = json.loads(dest.read_text())["slots"]
+                self.assertEqual([row["status"] for row in rows],[mode+"_ok","unsupported"])
+                self.assertEqual(rows[0]["proof"],{"checked":{"value":42}})
+                controls.validate_controls(rows[0]["controls"],policy)
+                result = test_core.cli("replay",case.manifest,dest)
+                self.assertEqual(result,{"valid":True,"slots":2,"successful":1,"excluded":1})
+
     def test_controlled_requires_all_phase_markers(self):
         import os
         policy = {"mode":"controlled","cpu":min(os.sched_getaffinity(0))}

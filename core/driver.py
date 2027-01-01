@@ -56,7 +56,11 @@ def execute(a, adapter, ident, base, suite, profile, policy, controls):
         with tempfile.TemporaryDirectory() as tmp:
             wd = Path(tmp)
             ctx = lambda: controls.slot(policy) if controls else nullcontext()
-            wrap = lambda argv, role: controls.wrap(argv,policy,wd/role) if controls else argv
+            def wrap(argv, role):
+                # Ordinary functional preflight has no consumed control observations.
+                if controls and (policy["mode"] == "controlled" or role == "run"):
+                    return controls.wrap(argv, policy, wd/role)
+                return argv
             with ctx():
                 lock, origin = inspect(a["identity"],base,lambda argv:wrap(argv,"inspection"))
                 argv = [str(resolved(base, lock["runtime"])), *adapter["argv"][1:]]
