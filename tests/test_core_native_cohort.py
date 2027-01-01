@@ -65,6 +65,14 @@ class CohortTests(unittest.TestCase):
             cohort.infer_cohort("third", "native-executable"),
             cohort.CLI_SNMP,
         )
+        self.assertEqual(
+            cohort.infer_cohort("snmp-pilot", "python-api", "snmp.v2c.get.mixed"),
+            cohort.PYTHON_SNMP_TYPED,
+        )
+        self.assertEqual(
+            cohort.infer_cohort("snmp-pilot", "python-native-binding", "snmp.v2c.get.mixed"),
+            cohort.PYTHON_SNMP_VALUES,
+        )
         with self.assertRaises(ValueError):
             cohort.infer_cohort("third", "unknown-abi")
 
@@ -218,6 +226,29 @@ class IdentityNativeTests(unittest.TestCase):
             target.write_bytes(b"modified-binary-content")
             with self.assertRaisesRegex(ValueError, "target_sha256"):
                 identity.inspect(locked, d)
+
+
+    def test_public_strips_host_paths_from_target_and_linked_libs(self):
+        h1, h2 = "a" * 64, "b" * 64
+        lock_a = {
+            "runtime": "/opt/host-a/bin/wrap",
+            "runtime_sha256": h1,
+            "executable": {
+                "name": "tool", "version": "1.0", "version_args": ["--version-json"],
+                "version_mode": "wrapper", "target": "/opt/host-a/libexec/tool-bin",
+                "target_sha256": h2, "build": {"linked_libs": {"/opt/host-a/lib/libfoo.so": h2}},
+            },
+        }
+        lock_b = {
+            "runtime": "/home/other/bin/wrap",
+            "runtime_sha256": h1,
+            "executable": {
+                "name": "tool", "version": "1.0", "version_args": ["--version-json"],
+                "version_mode": "wrapper", "target": "/home/other/libexec/tool-bin",
+                "target_sha256": h2, "build": {"linked_libs": {"/home/other/lib/libfoo.so": h2}},
+            },
+        }
+        self.assertEqual(identity.public(lock_a, "native-executable"), identity.public(lock_b, "native-executable"))
 
 
 class ManifestCohortTests(unittest.TestCase):

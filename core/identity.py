@@ -3,8 +3,11 @@ from copy import deepcopy
 import os
 from pathlib import Path
 import re
+import selectors
+import signal
 import subprocess
-from .common import digest, filehash, need, protocol
+import time
+from .common import LIMIT, digest, filehash, need, protocol
 
 HERE = Path(__file__).resolve().parent
 HEX = re.compile(r"[0-9a-f]{64}\Z")
@@ -109,11 +112,32 @@ def shape(data, complete=True):
 
 def _check_regex_version(argv, pattern, expected, timeout=25):
     env = {k: os.environ[k] for k in ("PATH", "LANG", "LC_ALL", "SYSTEMROOT") if k in os.environ}
-    try:
-        proc = subprocess.run(argv, capture_output=True, text=True, timeout=timeout, env=env)
-    except subprocess.TimeoutExpired as exc:
-        raise ValueError("participant timed out") from exc
-    combined = (proc.stdout or "") + (proc.stderr or "")
+    with subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                          stderr=subprocess.PIPE, env=env, start_new_session=True) as proc:
+        try:
+            end = time.monotonic() + timeout
+            buf = {proc.stdout: bytearray(), proc.stderr: bytearray()}
+            with selectors.DefaultSelector() as sel:
+                for stream in buf:
+                    sel.register(stream, selectors.EVENT_READ)
+                while sel.get_map():
+                    remaining = end - time.monotonic()
+                    need(remaining > 0, "participant timed out")
+                    for key, _ in sel.select(remaining):
+                        part = os.read(key.fd, 65536)
+                        if not part:
+                            sel.unregister(key.fileobj)
+                        buf[key.fileobj].extend(part)
+                        need(len(buf[key.fileobj]) <= LIMIT, "participant output limit")
+            proc.wait(max(0, end - time.monotonic()))
+        except subprocess.TimeoutExpired as exc:
+            raise ValueError("participant timed out") from exc
+        finally:
+            try:
+                os.killpg(proc.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+    combined = buf[proc.stdout].decode("utf-8", errors="replace") + buf[proc.stderr].decode("utf-8", errors="replace")
     match = re.search(pattern, combined)
     need(match is not None and match.group("version") == expected, "executable version mismatch")
 
@@ -168,6 +192,15 @@ def inspect(lock, base, wrap=lambda x: x):
 def public(lock, interface):
     slim = deepcopy(lock)
     slim.pop("runtime")
+    exe = slim.get("executable")
+    if isinstance(exe, dict):
+        if "target" in exe:
+            exe["target"] = Path(exe["target"]).name
+        build = exe.get("build")
+        if isinstance(build, dict) and "linked_libs" in build:
+            build["linked_libs"] = {
+                Path(k).name: v for k, v in sorted(build["linked_libs"].items())
+            }
     for p in slim.get("packages", []):
         if "wheel" in p:
             p["wheel"].pop("path")

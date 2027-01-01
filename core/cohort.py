@@ -41,7 +41,9 @@ def infer_cohort(suite_name: str, interface: str, capability: str | None = None)
     if "snmp" in suite:
         if iface == "native-executable":
             return CLI_SNMP
-        if "typed" in cap:
+        if iface == "python-native-binding" or "values" in cap:
+            return PYTHON_SNMP_VALUES
+        if iface == "python-api" or "typed" in cap:
             return PYTHON_SNMP_TYPED
         return PYTHON_SNMP_VALUES
     if iface == "native-executable":
