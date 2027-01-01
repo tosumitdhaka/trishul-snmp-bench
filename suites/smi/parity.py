@@ -23,12 +23,70 @@ PARITY_FIXTURES = {
         "module": "SYNTH-AUGMENTS-MIB",
         "mib": (
             "SYNTH-AUGMENTS-MIB DEFINITIONS ::= BEGIN\n"
-            "IMPORTS MODULE-IDENTITY, OBJECT-TYPE, Integer32 FROM SNMPv2-SMI;\n"
-            "synthBaseTable OBJECT-TYPE SYNTAX SEQUENCE OF SynthBaseEntry INDEX { synthIdx }\n"
-            "synthExtEntry OBJECT-TYPE AUGMENTS { synthBaseEntry }\n"
+            "IMPORTS\n"
+            "    MODULE-IDENTITY, OBJECT-TYPE, Integer32, enterprises\n"
+            "        FROM SNMPv2-SMI;\n\n"
+            "synthAugmentsMib MODULE-IDENTITY\n"
+            '    LAST-UPDATED "202701010000Z"\n'
+            '    ORGANIZATION "Synthetic Benchmark Org"\n'
+            '    CONTACT-INFO "bench@example.invalid"\n'
+            '    DESCRIPTION  "Minimal RFC 2578 INDEX and AUGMENTS fixture."\n'
+            "    ::= { enterprises 99998 }\n\n"
+            "synthBaseTable OBJECT-TYPE\n"
+            "    SYNTAX      SEQUENCE OF SynthBaseEntry\n"
+            "    MAX-ACCESS  not-accessible\n"
+            "    STATUS      current\n"
+            '    DESCRIPTION "Base table for AUGMENTS parity test."\n'
+            "    ::= { synthAugmentsMib 1 }\n\n"
+            "synthBaseEntry OBJECT-TYPE\n"
+            "    SYNTAX      SynthBaseEntry\n"
+            "    MAX-ACCESS  not-accessible\n"
+            "    STATUS      current\n"
+            '    DESCRIPTION "Base table row entry."\n'
+            "    INDEX       { synthIdx }\n"
+            "    ::= { synthBaseTable 1 }\n\n"
+            "SynthBaseEntry ::= SEQUENCE {\n"
+            "    synthIdx Integer32\n"
+            "}\n\n"
+            "synthIdx OBJECT-TYPE\n"
+            "    SYNTAX      Integer32 (1..100)\n"
+            "    MAX-ACCESS  not-accessible\n"
+            "    STATUS      current\n"
+            '    DESCRIPTION "Row index for base table."\n'
+            "    ::= { synthBaseEntry 1 }\n\n"
+            "synthExtTable OBJECT-TYPE\n"
+            "    SYNTAX      SEQUENCE OF SynthExtEntry\n"
+            "    MAX-ACCESS  not-accessible\n"
+            "    STATUS      current\n"
+            '    DESCRIPTION "Extension table augmenting synthBaseTable."\n'
+            "    ::= { synthAugmentsMib 2 }\n\n"
+            "synthExtEntry OBJECT-TYPE\n"
+            "    SYNTAX      SynthExtEntry\n"
+            "    MAX-ACCESS  not-accessible\n"
+            "    STATUS      current\n"
+            '    DESCRIPTION "Extension row entry augmenting synthBaseEntry."\n'
+            "    AUGMENTS    { synthBaseEntry }\n"
+            "    ::= { synthExtTable 1 }\n\n"
+            "SynthExtEntry ::= SEQUENCE {\n"
+            "    synthExtVal Integer32\n"
+            "}\n\n"
+            "synthExtVal OBJECT-TYPE\n"
+            "    SYNTAX      Integer32\n"
+            "    MAX-ACCESS  read-only\n"
+            "    STATUS      current\n"
+            '    DESCRIPTION "Augmented integer column value."\n'
+            "    ::= { synthExtEntry 1 }\n"
             "END\n"
         ),
-        "expects_symbols": ["synthBaseTable", "synthExtEntry"],
+        "expects_symbols": [
+            "synthAugmentsMib",
+            "synthBaseTable",
+            "synthBaseEntry",
+            "synthIdx",
+            "synthExtTable",
+            "synthExtEntry",
+            "synthExtVal",
+        ],
     },
     "textual_convention": {
         "dialect": "SMIv2",
@@ -36,11 +94,25 @@ PARITY_FIXTURES = {
         "module": "SYNTH-TC-MIB",
         "mib": (
             "SYNTH-TC-MIB DEFINITIONS ::= BEGIN\n"
-            "IMPORTS TEXTUAL-CONVENTION FROM SNMPv2-TC;\n"
-            'SynthLabel ::= TEXTUAL-CONVENTION DISPLAY-HINT "64a" STATUS current SYNTAX OCTET STRING\n'
+            "IMPORTS\n"
+            "    MODULE-IDENTITY, enterprises\n"
+            "        FROM SNMPv2-SMI\n"
+            "    TEXTUAL-CONVENTION\n"
+            "        FROM SNMPv2-TC;\n\n"
+            "synthTcMib MODULE-IDENTITY\n"
+            '    LAST-UPDATED "202701010000Z"\n'
+            '    ORGANIZATION "Synthetic Benchmark Org"\n'
+            '    CONTACT-INFO "bench@example.invalid"\n'
+            '    DESCRIPTION  "Minimal RFC 2579 TEXTUAL-CONVENTION fixture."\n'
+            "    ::= { enterprises 99997 }\n\n"
+            "SynthLabel ::= TEXTUAL-CONVENTION\n"
+            '    DISPLAY-HINT "64a"\n'
+            "    STATUS       current\n"
+            '    DESCRIPTION  "Human-readable synthetic label up to 64 octets."\n'
+            "    SYNTAX       OCTET STRING (SIZE (0..64))\n"
             "END\n"
         ),
-        "expects_symbols": ["SynthLabel"],
+        "expects_symbols": ["synthTcMib", "SynthLabel"],
     },
     "malformed_strict_edge": {
         "dialect": "SMIv2",
@@ -56,24 +128,39 @@ PARITY_FIXTURES = {
 }
 
 
+def _has_nonempty_diagnostic(diags: list) -> bool:
+    for item in diags:
+        if isinstance(item, str) and item.strip():
+            return True
+        if isinstance(item, dict) and item:
+            return True
+    return False
+
+
 def check_strict_permissive_parity(strict_obs: dict, permissive_obs: dict) -> dict:
     """Verify strict mode rejects malformed input while permissive records diagnostics honestly."""
     if not isinstance(strict_obs, dict) or not isinstance(permissive_obs, dict):
         raise ValueError("observations must be dicts")
 
     strict_diags = strict_obs.get("diagnostics", [])
-    strict_rejected = strict_obs.get("status") == "error" or bool(strict_diags)
-    if not strict_rejected:
+    if not isinstance(strict_diags, list):
+        raise ValueError("strict diagnostics must be a list")
+    if strict_obs.get("status") != "error":
         raise ValueError("strict mode failed to reject malformed construct")
 
-    perm_diags = permissive_obs.get("diagnostics", [])
-    if not isinstance(perm_diags, list) or not perm_diags:
-        raise ValueError("permissive mode must record diagnostics for malformed construct")
+    perm_diags = permissive_obs.get("diagnostics")
+    if not isinstance(perm_diags, list) or not _has_nonempty_diagnostic(perm_diags):
+        raise ValueError("permissive mode must record at least one non-empty diagnostic")
 
-    total = permissive_obs.get("total_symbols", 0)
-    resolved = permissive_obs.get("resolved_oids", 0)
+    if "total_symbols" not in permissive_obs or "resolved_oids" not in permissive_obs:
+        raise ValueError("permissive_obs must explicitly include total_symbols and resolved_oids")
+
+    total = permissive_obs["total_symbols"]
+    resolved = permissive_obs["resolved_oids"]
     if type(total) is not int or type(resolved) is not int or total < 0 or resolved < 0:
         raise ValueError("total_symbols and resolved_oids must be non-negative ints")
+    if resolved > total:
+        raise ValueError("resolved_oids cannot exceed total_symbols")
     if total > 0 and resolved == 0:
         raise ValueError("permissive mode silently returned 0 resolved OIDs")
 
