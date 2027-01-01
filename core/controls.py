@@ -32,6 +32,8 @@ def _normalize_cpu_set(policy):
             or not all(_nonnegative(c) for c in cpu_set)
             or len(set(cpu_set)) != len(cpu_set)):
         raise ValueError("cpu_set must be a non-empty list of unique nonnegative ints")
+    if policy["cpu"] not in cpu_set:
+        raise ValueError("cpu must be included in cpu_set")
     return sorted(cpu_set)
 
 

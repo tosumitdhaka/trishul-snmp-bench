@@ -157,6 +157,8 @@ def compare_by_cohort(entries: list[dict]) -> dict[str, dict]:
         median_ns = _require_int(entry["median_ns"], "median_ns", minimum=1)
         p95_ns = _require_int(entry["p95_ns"], "p95_ns", minimum=1)
         p99_ns = _require_int(entry["p99_ns"], "p99_ns", minimum=1)
+        if not (median_ns <= p95_ns <= p99_ns):
+            raise ValueError("median_ns <= p95_ns <= p99_ns invariant violated")
         ops = entry["median_ops_per_sec"]
         if type(ops) not in (int, float) or not math.isfinite(ops) or ops <= 0:
             raise ValueError("median_ops_per_sec must be a finite positive number")

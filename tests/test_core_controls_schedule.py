@@ -329,3 +329,39 @@ class ScheduleTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestCriticHardening(unittest.TestCase):
+    def test_cpu_must_be_in_cpu_set(self):
+        with self.assertRaises(ValueError):
+            controls.policy_mode({"mode": "controlled", "cpu": 0, "cpu_set": [1, 2]})
+        self.assertEqual(
+            controls.policy_mode({"mode": "controlled", "cpu": 1, "cpu_set": [1, 2]}),
+            "controlled",
+        )
+
+    def test_compare_by_cohort_rejects_inverted_quantiles(self):
+        with self.assertRaises(ValueError):
+            schedule.compare_by_cohort([
+                {
+                    "arm_id": "bad",
+                    "cohort": "python.snmp.typed",
+                    "timing_scope": "steady-state",
+                    "median_ns": 200,
+                    "p95_ns": 150,
+                    "p99_ns": 300,
+                    "median_ops_per_sec": 5_000_000.0,
+                }
+            ])
+        with self.assertRaises(ValueError):
+            schedule.compare_by_cohort([
+                {
+                    "arm_id": "bad2",
+                    "cohort": "python.snmp.typed",
+                    "timing_scope": "steady-state",
+                    "median_ns": 100,
+                    "p95_ns": 300,
+                    "p99_ns": 250,
+                    "median_ops_per_sec": 10_000_000.0,
+                }
+            ])
