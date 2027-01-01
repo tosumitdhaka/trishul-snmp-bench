@@ -1,0 +1,145 @@
+name: Reusable Benchmark
+"on":
+  workflow_call:
+    inputs:
+      manifest-path:
+        description: Path to the benchmark manifest JSON inside the caller workspace or downloaded inputs artifact
+        required: true
+        type: string
+      inputs-artifact:
+        description: Optional artifact name uploaded by a caller build job containing staged wheels, binaries, and manifest
+        required: false
+        type: string
+        default: ""
+      bench-ref:
+        description: Tag, branch, or commit SHA of tosumitdhaka/trishul-snmp-bench to check out
+        required: false
+        type: string
+        default: "v0.1.3"
+      python-version:
+        description: Python version for the pure-stdlib benchmark controller, 3.11-3.15
+        required: false
+        type: string
+        default: "3.13"
+      warmup:
+        description: Number of warmup runs per arm before measured repeats
+        required: false
+        type: number
+        default: 1
+      repeats:
+        description: Number of measured repeat runs per arm
+        required: false
+        type: number
+        default: 5
+      order:
+        description: Schedule order (balanced-serial or serial)
+        required: false
+        type: string
+        default: "balanced-serial"
+      runs-on:
+        description: GitHub Actions runner label
+        required: false
+        type: string
+        default: "ubuntu-latest"
+      artifact-name:
+        description: Name of the uploaded benchmark evidence artifact
+        required: false
+        type: string
+        default: "trishul-bench-evidence"
+    outputs:
+      receipt-sha256:
+        description: SHA-256 digest of receipt.json
+        value: ${{ jobs.benchmark.outputs.receipt-sha256 }}
+      artifact-name:
+        description: Name of the uploaded benchmark evidence artifact
+        value: ${{ jobs.benchmark.outputs.artifact-name }}
+permissions:
+  contents: read
+
+jobs:
+  benchmark:
+    runs-on: ${{ inputs.runs-on }}
+    timeout-minutes: 30
+    outputs:
+      receipt-sha256: ${{ steps.run_bench.outputs.receipt-sha256 }}
+      artifact-name: ${{ inputs.artifact-name }}
+    steps:
+      - name: Checkout caller repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Checkout trishul-snmp-bench controller
+        uses: actions/checkout@v4
+        with:
+          repository: tosumitdhaka/trishul-snmp-bench
+          ref: ${{ inputs.bench-ref }}
+          path: .bench
+          persist-credentials: false
+      - name: Download staged benchmark inputs artifact
+        if: inputs.inputs-artifact != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ inputs.inputs-artifact }}
+          path: ${{ runner.temp }}/bench-inputs
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ inputs.python-version }}
+          allow-prereleases: true
+      - name: Plan, run, replay, and compare benchmark
+        id: run_bench
+        env:
+          MANIFEST_PATH: ${{ inputs.manifest-path }}
+          WARMUP: ${{ inputs.warmup }}
+          REPEATS: ${{ inputs.repeats }}
+          ORDER: ${{ inputs.order }}
+        run: |
+          set -euo pipefail
+          case "$ORDER" in
+            balanced-serial|serial) ;;
+            *)
+              echo "invalid ORDER: $ORDER (expected balanced-serial or serial)" >&2
+              exit 1
+              ;;
+          esac
+          if ! [[ "$WARMUP" =~ ^[0-9]+$ ]]; then
+            echo "invalid WARMUP: $WARMUP (expected integer >= 0)" >&2
+            exit 1
+          fi
+          if ! [[ "$REPEATS" =~ ^[1-9][0-9]*$ ]]; then
+            echo "invalid REPEATS: $REPEATS (expected integer >= 1)" >&2
+            exit 1
+          fi
+          if [ -f "$RUNNER_TEMP/bench-inputs/$MANIFEST_PATH" ]; then
+            MANIFEST="$RUNNER_TEMP/bench-inputs/$MANIFEST_PATH"
+          elif [ -f "$MANIFEST_PATH" ]; then
+            MANIFEST="$MANIFEST_PATH"
+          else
+            echo "manifest not found: $MANIFEST_PATH" >&2
+            exit 1
+          fi
+          OUT_DIR="$RUNNER_TEMP/bench-out"
+          mkdir -p "$OUT_DIR"
+          python -B .bench/bench.py plan "$MANIFEST"
+          python -B .bench/bench.py run "$MANIFEST" --out "$OUT_DIR/receipt.json" --warmup "$WARMUP" --repeats "$REPEATS" --order "$ORDER"
+          python -B .bench/bench.py replay "$MANIFEST" "$OUT_DIR/receipt.json"
+          python -B .bench/bench.py compare "$MANIFEST" "$OUT_DIR/receipt.json" > "$OUT_DIR/compare.json"
+          SHA="$(sha256sum "$OUT_DIR/receipt.json" | awk '{print $1}')"
+          printf '%s  receipt.json\n' "$SHA" > "$OUT_DIR/receipt.sha256"
+          printf 'receipt-sha256=%s\n' "$SHA" >> "$GITHUB_OUTPUT"
+          if [ -f .bench/tools/render_summary.py ]; then
+            python -B .bench/tools/render_summary.py "$OUT_DIR/compare.json" >> "$GITHUB_STEP_SUMMARY"
+          else
+            {
+              echo "### Benchmark Evidence"
+              echo ""
+              echo "- Receipt SHA-256: \`$SHA\`"
+              echo "- Order: \`$ORDER\` (warmup \`$WARMUP\`, repeats \`$REPEATS\`)"
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Upload benchmark evidence artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.artifact-name }}
+          path: ${{ runner.temp }}/bench-out
+          retention-days: 30
