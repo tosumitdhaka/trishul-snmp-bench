@@ -1,8 +1,19 @@
 """Trusted offline two-module SMIv2 semantic profile. No participant imports."""
 from contextlib import contextmanager
 from hashlib import sha256
+import importlib.util
 import json
 from pathlib import Path
+
+try:
+    from .accounting import compute_bootstrap_accounting, compute_oid_completeness
+except ImportError:
+    _accounting_path = Path(__file__).resolve().parent / "accounting.py"
+    _spec = importlib.util.spec_from_file_location("_smi_accounting", _accounting_path)
+    _accounting = importlib.util.module_from_spec(_spec)
+    _spec.loader.exec_module(_accounting)
+    compute_bootstrap_accounting = _accounting.compute_bootstrap_accounting
+    compute_oid_completeness = _accounting.compute_oid_completeness
 
 
 def digest(path):
@@ -50,6 +61,20 @@ def prepare(profile, workdir):
     yield Session()
 
 
+def verify_accounting(lock, observed):
+    """Compute bootstrap and OID completeness accounting for an SMI run."""
+    sources = sorted(lock["sources"])
+    standards = sorted(Path(n).stem for n in sources if n.endswith(".txt"))
+    bootstrap = compute_bootstrap_accounting(
+        all_sources=sources,
+        target_modules=sorted(lock["modules"]),
+        compiled_modules=sorted(observed.get("outcomes", {})),
+        standard_modules=standards,
+    )
+    oid_completeness = compute_oid_completeness(observed.get("symbols", {}))
+    return {"bootstrap": bootstrap, "oid_completeness": oid_completeness}
+
+
 def verify(profile, fixture, observed):
     """Functional projection only. Never combine cross-engine elapsed times here."""
     lock = config(profile)
@@ -68,6 +93,11 @@ def verify(profile, fixture, observed):
     require(all(len(v) == 64 and set(v) <= set("0123456789abcdef")
                 for v in fixture["outputs"].values()), "invalid native artifact fingerprint")
     require(observed["artifact_hashes"] == fixture["outputs"], "artifact evidence mismatch")
-    return {"modules": observed["modules"], "target": lock["target"],
-            "compiled": sorted(outcomes), "supplied_not_emitted": sorted(names - set(outcomes)),
-            "warnings": observed["warnings"], "reported_missing": observed["missing"], "comparison": "functional-only"}
+    proof = {"modules": observed["modules"], "target": lock["target"],
+             "compiled": sorted(outcomes), "supplied_not_emitted": sorted(names - set(outcomes)),
+             "warnings": observed["warnings"], "reported_missing": observed["missing"], "comparison": "functional-only"}
+    if "symbols" in observed:
+        oid_report = compute_oid_completeness(observed["symbols"])
+        require(not oid_report["zero_oid_failure"], "zero resolved numeric OIDs")
+        proof["oid_completeness"] = oid_report
+    return proof
