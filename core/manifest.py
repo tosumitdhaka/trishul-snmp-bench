@@ -1,0 +1,91 @@
+"""Resolve explicit trusted descriptors only; no auto-discovery or network."""
+from pathlib import Path
+from .common import digest, filehash, need, read
+from .identity import keys, public, resolved, shape
+
+
+def strings(items):
+    return isinstance(items, list) and all(isinstance(s, str) and s for s in items)
+
+
+def descriptor(path, suite):
+    data = read(path)
+    fields = ["id", "protocol", "capabilities"] + (["entry"] if suite else ["argv", "interface"])
+    keys(data, fields, ["files"])
+    need(type(data["protocol"]) is int and data["protocol"] == 1, "unknown descriptor protocol")
+    caps = data["capabilities"]
+    need(isinstance(data["id"], str) and data["id"] and strings(caps) and len(caps)==len(set(caps)),
+         "invalid descriptor/capability declaration")
+    files = data.get("files", [])
+    need(strings(files), "invalid files list")
+    if suite:
+        paths = [data["entry"], *files]
+        data["entry"] = str(resolved(path.parent, data["entry"]))
+    else:
+        argv = data["argv"]
+        need(strings(argv) and argv and argv[0] == "{runtime}" and argv.count("{runtime}") == 1,
+             "invalid participant argv")
+        if data["interface"] == "native-executable":
+            paths = files
+            return data, {"descriptor":filehash(path), "files":
+                          [(p,filehash(resolved(path.parent,p))) for p in paths]}
+        need(data["interface"] in ("python-api", "python-native-binding"), "unsupported adapter ABI")
+        # This runner owns the Python/FFI launch boundary; other ABIs require a driver.
+        i = next((i for i,t in enumerate(argv[1:], 1) if t.endswith(".py")), None)
+        need(i is not None and all(t in ("-I", "-B") for t in argv[1:i])
+             and "-I" in argv[1:i], "require isolated Python adapter file")
+        paths = [argv[i], *files]
+        argv[i] = str(resolved(path.parent, argv[i]))
+    return data, {"descriptor": filehash(path), "files":
+                  [(p, filehash(resolved(path.parent, p))) for p in paths]}
+
+
+def load(source):
+    path = Path(source).absolute()
+    base = path.parent
+    data = read(path)
+    keys(data, ["schema", "profile", "controls", "arms"], ["inputs"])
+    need(type(data["schema"]) is int and data["schema"] == 1, "unknown manifest schema")
+    profile = dict(data["profile"])
+    keys(profile, ["suite", "id", "params", "oracle"])
+    need(isinstance(profile["id"], str) and profile["id"] and isinstance(profile["params"], dict),
+         "invalid profile")
+    controls = data["controls"]
+    need(isinstance(controls, dict) and controls.get("mode") in {"functional","controlled"},
+         "unknown control mode")
+    if controls["mode"] == "functional":
+        keys(controls, ["mode"])
+    else:
+        keys(controls, ["mode","cpu"])
+        need(type(controls["cpu"]) is int and controls["cpu"] >= 0, "invalid CPU")
+    suite_path = resolved(base, profile["suite"])
+    suite, suite_pin = descriptor(suite_path, True)
+    need(profile["id"] in suite["capabilities"], "unknown suite capability")
+    oracle = resolved(base, profile["oracle"])
+    profile.update(suite=str(suite_path), oracle=str(oracle))
+    pins = []
+    for i in data.get("inputs", []):
+        keys(i, ["path","sha256"])
+        need(filehash(resolved(base, i["path"])) == i["sha256"], "input hash mismatch")
+        pins.append(i)
+    need(isinstance(data["arms"], list) and data["arms"], "no arms")
+    slots, arms, ids = [], [], set()
+    for a in data["arms"]:
+        keys(a, ["id","adapter","identity"])
+        label = a["id"]
+        need(isinstance(label, str) and label and label not in ids, "duplicate/empty arm id")
+        ids.add(label)
+        desc, lock = descriptor(resolved(base, a["adapter"]), False)
+        shape(a["identity"])
+        need(("executable" in a["identity"]) == (desc["interface"] == "native-executable"),
+             "execution boundary differs from identity lock")
+        ident = public(a["identity"], desc["interface"])
+        slots.append({"id":label,"arm":label,"identity":ident,"adapter":lock})
+        arms.append((a, desc, ident))
+    core = Path(__file__).resolve().parent
+    sources = [core.parent/"bench.py", *(core/f"{f}.py" for f in
+               ("attest","common","manifest","identity","driver","controls","proof"))]
+    code = {p.name:filehash(p) for p in sources if p.is_file()}
+    info = {"schema":1,"controller":code,"manifest_sha256":filehash(path),"suite":suite_pin,
+            "oracle_sha256":filehash(oracle),"inputs":pins,"slots":slots}
+    return info, base, profile, suite, controls, arms
