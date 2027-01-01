@@ -11,13 +11,19 @@ from core.manifest import load
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     subs = ap.add_subparsers(dest="cmd", required=True)
-    for name in ("inspect","plan","run","replay"):
+    for name in ("inspect", "plan", "run", "replay", "compare"):
         p = subs.add_parser(name)
         p.add_argument("file", type=Path)
         if name == "run":
             p.add_argument("--out", type=Path, required=True)
-        if name == "replay":
+            p.add_argument("--warmup", type=int, default=0)
+            p.add_argument("--repeats", type=int, default=1)
+            p.add_argument("--order", choices=("balanced-serial", "serial"), default="balanced-serial")
+        if name in ("replay", "compare"):
             p.add_argument("receipt", type=Path)
+        if name == "compare":
+            p.add_argument("--pair", nargs=2, type=Path, action="append",
+                           metavar=("MANIFEST", "RECEIPT"), default=[])
     args = ap.parse_args()
     if args.cmd == "inspect":
         result, _ = inspect(read(args.file), args.file.absolute().parent)
@@ -30,7 +36,7 @@ def main():
     if args.cmd == "run":
         statuses = [status for _, status in result["status"]]
         if not any(s.endswith("_ok") for s in statuses) or any(
-                s in {"mismatch","error","blocked"} for s in statuses):
+                s in {"mismatch", "error", "blocked"} for s in statuses):
             sys.exit(1)
 
 

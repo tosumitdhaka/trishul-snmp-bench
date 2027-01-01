@@ -1,5 +1,6 @@
-"""Execute plans serially. Trusted suite code is selected only by the manifest."""
+"""Execute plans serially or on a balanced schedule; compare receipts per cohort."""
 from contextlib import nullcontext
+import hashlib
 import importlib.util
 from pathlib import Path
 import tempfile
@@ -30,11 +31,11 @@ def suite_module(desc):
 
 
 def response(argv, op, profile, context, subject, origin):
-    r = protocol(argv, {"protocol":1, "op":op, "profile":profile, "context":context})
-    keys(r, ["protocol","status","identity","observed","reason"])
+    r = protocol(argv, {"protocol": 1, "op": op, "profile": profile, "context": context})
+    keys(r, ["protocol", "status", "identity", "observed", "reason"])
     need(type(r["protocol"]) is int and r["protocol"] == 1 and
          isinstance(r["reason"], str) and isinstance(r["observed"], dict), "invalid participant reply")
-    if r["status"] in {"unsupported","unavailable","error"}:
+    if r["status"] in {"unsupported", "unavailable", "error"}:
         raise Exclusion(r["status"], "adapter reported " + r["status"] + " during " + op)
     need(r["status"] == "ok" and not r["reason"], "invalid success reply")
     actual = r["identity"]
@@ -46,8 +47,8 @@ def response(argv, op, profile, context, subject, origin):
 
 
 def execute(a, adapter, ident, base, suite, profile, policy, controls):
-    empty = {k:{} for k in ("raw","proof","fixture","metrics","controls")}
-    slot = {"id":a["id"],"arm":a["id"],"identity":ident}
+    empty = {k: {} for k in ("raw", "proof", "fixture", "metrics", "controls")}
+    slot = {"id": a["id"], "arm": a["id"], "identity": ident}
     try:
         if profile["id"] not in adapter["capabilities"]:
             raise Exclusion("unsupported", "profile absent from this adapter descriptor")
@@ -56,48 +57,90 @@ def execute(a, adapter, ident, base, suite, profile, policy, controls):
         with tempfile.TemporaryDirectory() as tmp:
             wd = Path(tmp)
             ctx = lambda: controls.slot(policy) if controls else nullcontext()
+
             def wrap(argv, role):
-                # Ordinary functional preflight has no consumed control observations.
                 if controls and (policy["mode"] == "controlled" or role == "run"):
-                    return controls.wrap(argv, policy, wd/role)
+                    return controls.wrap(argv, policy, wd / role)
                 return argv
+
             with ctx():
-                lock, origin = inspect(a["identity"],base,lambda argv:wrap(argv,"inspection"))
+                lock, origin = inspect(a["identity"], base, lambda argv: wrap(argv, "inspection"))
                 argv = [str(resolved(base, lock["runtime"])), *adapter["argv"][1:]]
                 if "packages" in lock:
-                    subj = {k:lock["packages"][0][k] for k in ("distribution","version","module")}
+                    subj = {k: lock["packages"][0][k] for k in ("distribution", "version", "module")}
                 else:
-                    subj = {k:lock["executable"][k] for k in ("name","version")}
+                    subj = {k: lock["executable"][k] for k in ("name", "version")}
                 if adapter["interface"] == "python-native-binding":
-                    need(Path(origin).suffix in (".so",".pyd",".dylib"), "native module lock required")
-                response(wrap(argv,"probe"), "probe", profile, {}, subj, origin)
+                    need(Path(origin).suffix in (".so", ".pyd", ".dylib"), "native module lock required")
+                response(wrap(argv, "probe"), "probe", profile, {}, subj, origin)
             with ctx() as obs:
-                with suite.prepare(profile,wd) as session:
-                    if obs and hasattr(obs,"mark"):
+                with suite.prepare(profile, wd) as session:
+                    if obs and hasattr(obs, "mark"):
                         obs.mark("fixture_ready")
-                    raw = response(wrap(argv,"run"),"run",profile,session.context,subj,origin)
-                    if obs and hasattr(obs,"mark"):
+                    raw = response(wrap(argv, "run"), "run", profile, session.context, subj, origin)
+                    if obs and hasattr(obs, "mark"):
                         obs.mark("participant_returned")
                     fixture = session.finish()
                 metrics = obs.metrics() if obs else {}
-                observed = obs.observations([wd/"run"]) if obs else {}
+                observed = obs.observations([wd / "run"]) if obs else {}
             normalized = suite.verify(profile, fixture, raw)
-            need(isinstance(normalized,dict) and normalized, "missing independent suite proof")
-            return dict(slot,status=policy["mode"]+"_ok",reason="",raw=raw,fixture=fixture,
-                        proof=normalized,metrics=metrics,controls=observed)
+            need(isinstance(normalized, dict) and normalized, "missing independent suite proof")
+            return dict(slot, status=policy["mode"] + "_ok", reason="", raw=raw, fixture=fixture,
+                        proof=normalized, metrics=metrics, controls=observed)
     except Exclusion as ex:
-        return dict(slot,**empty,status=ex.status,reason=str(ex))
+        return dict(slot, **empty, status=ex.status, reason=str(ex))
     except FileNotFoundError:
-        return dict(slot,**empty,status="unavailable",reason="required local material missing")
+        return dict(slot, **empty, status="unavailable", reason="required local material missing")
     except (ValueError, OSError, KeyError, RuntimeError, TypeError) as ex:
-        # Do not put potentially sensitive third-party stdout/errors/paths in receipts.
         msg = str(ex)
         ctrl = "limit" in msg or "CPU" in msg or "controlled mode" in msg
-        return dict(slot,**empty,status="blocked" if ctrl else "mismatch",
+        return dict(slot, **empty, status="blocked" if ctrl else "mismatch",
                     reason="control not verified" if ctrl else "material, result or fixture verification failed")
 
 
+def compare(pairs):
+    """Strictly replay each (manifest, receipt) pair and compare arms strictly within cohort."""
+    need(isinstance(pairs, (list, tuple)) and pairs, "no manifest/receipt pairs provided")
+    from .schedule import compare_by_cohort, summarize_ns
+    entries, excluded = [], []
+    for manifest_path, receipt_path in pairs:
+        data, _base, profile, d, policy, _arms = load(manifest_path)
+        plan_hash = digest(data)
+        suite = suite_module(d)
+        _, proof = hooks()
+        need(proof, "compare requires evidence module")
+        rec = read(receipt_path)
+        proof.replay(rec, plan_hash, data["slots"],
+                     lambda row: suite.verify(profile, row["fixture"], row["raw"]), policy)
+        timing_scope = policy.get("timing_scope", "startup-inclusive")
+        slot_meta = {s["id"]: s for s in data["slots"]}
+        for row in rec["slots"]:
+            cohort = slot_meta[row["id"]]["cohort"]
+            if row["status"] in proof.OK:
+                dist = row.get("timing_distribution") or summarize_ns([row["metrics"]["wall_ns"]])
+                entries.append({
+                    "arm_id": row["id"],
+                    "cohort": cohort,
+                    "timing_scope": timing_scope,
+                    "median_ns": dist["p50_ns"],
+                    "p95_ns": dist["p95_ns"],
+                    "p99_ns": dist["p99_ns"],
+                    "median_ops_per_sec": dist["median_ops_per_sec"],
+                })
+            else:
+                excluded.append({
+                    "arm_id": row["id"],
+                    "cohort": cohort,
+                    "status": row["status"],
+                    "reason": row["reason"],
+                })
+    return {"valid": True, "cohorts": compare_by_cohort(entries), "excluded": excluded}
+
+
 def dispatch(args):
+    if args.cmd == "compare":
+        pairs = [(args.file, args.receipt), *[(m, r) for m, r in (args.pair or [])]]
+        return compare(pairs)
     data, base, profile, d, policy, arms = load(args.file)
     plan_hash = digest(data)
     suite = suite_module(d)
@@ -105,14 +148,48 @@ def dispatch(args):
     if args.cmd == "replay":
         need(proof, "strict replay requires evidence module")
         return proof.replay(read(args.receipt), plan_hash, data["slots"],
-                            lambda row:suite.verify(profile,row["fixture"],row["raw"]),policy)
+                            lambda row: suite.verify(profile, row["fixture"], row["raw"]), policy)
     need(not args.out.exists(), "receipt destination already exists")
-    slots = [execute(a,adapter,ident,base,suite,profile,policy,controls) for a,adapter,ident in arms]
-    result = (proof.receipt(plan_hash, slots) if proof else
-              {"schema":"functional-preview","plan_sha256":plan_hash,"slots":slots})
+    warmup = getattr(args, "warmup", 0)
+    repeats = getattr(args, "repeats", 1)
+    order = getattr(args, "order", "balanced-serial")
+    need(type(warmup) is int and warmup >= 0, "invalid warmup count")
+    need(type(repeats) is int and repeats >= 1, "invalid repeat count")
+    need(order in ("balanced-serial", "serial"), "invalid schedule order")
+
+    if repeats == 1 and warmup == 0:
+        slots = [execute(a, adapter, ident, base, suite, profile, policy, controls)
+                 for a, adapter, ident in arms]
+        result = (proof.receipt(plan_hash, slots) if proof else
+                  {"schema": "functional-preview", "plan_sha256": plan_hash, "slots": slots})
+    else:
+        need(proof, "scheduled repeats require evidence module")
+        from .schedule import build_schedule, summarize_ns
+        arm_map = {a["id"]: (a, adapter, ident) for a, adapter, ident in arms}
+        arm_ids = [a["id"] for a, _, _ in arms]
+        sched = build_schedule(arm_ids, warmup_runs=warmup, measured_repeats=repeats, order=order)
+        samples = {arm_id: [] for arm_id in arm_ids}
+        latest = {}
+        for step in sched:
+            arm_id = step["arm_id"]
+            a, adapter, ident = arm_map[arm_id]
+            row = execute(a, adapter, ident, base, suite, profile, policy, controls)
+            if step.get("phase") == "warmup":
+                continue
+            latest[arm_id] = row
+            if row["status"].endswith("_ok") and "wall_ns" in row["metrics"]:
+                samples[arm_id].append(row["metrics"]["wall_ns"])
+        slots = []
+        for arm_id in arm_ids:
+            row = latest[arm_id]
+            if row["status"].endswith("_ok") and samples[arm_id]:
+                row["timing_distribution"] = summarize_ns(samples[arm_id])
+            slots.append(row)
+        result = proof.receipt_v2(plan_hash, slots, schedule=sched)
+
     payload = encode(result) + b"\n"
     need(len(payload) <= LIMIT, "receipt exceeds supported replay limit")
     with args.out.open("xb") as output:
         output.write(payload)
-    return {"slots":len(slots), "status":[[r["id"],r["status"]] for r in slots],
-            "receipt_sha256":__import__("hashlib").sha256(payload).hexdigest()}
+    return {"slots": len(slots), "status": [[r["id"], r["status"]] for r in slots],
+            "receipt_sha256": hashlib.sha256(payload).hexdigest()}
