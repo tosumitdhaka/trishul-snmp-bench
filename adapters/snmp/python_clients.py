@@ -114,7 +114,9 @@ def _run_trishul_rust_py(profile: str, c: dict) -> list:
                 rows.append([oid.strip("."), tag, decoded])
             replies.append(rows)
     finally:
-        client.close()
+        close = getattr(client, "close", None)
+        if callable(close):
+            close()
     return replies
 
 
@@ -179,8 +181,8 @@ async def _run_pysnmp_v1arch(profile: str, c: dict) -> list:
 
 
 async def _run_puresnmp(profile: str, c: dict) -> list:
-    from puresnmp import Client, V2C
-    client = Client(c["host"], V2C(c.get("community", "public")), port=c["port"])
+    from puresnmp import Client, PyWrapper, V2C
+    client = PyWrapper(Client(c["host"], V2C(c.get("community", "public")), port=c["port"]))
     count = c.get("count", 1)
     if profile == V2C_GET_CONCURRENT32:
         batches = await asyncio.gather(*[client.multiget(c["oids"]) for _ in range(count)])

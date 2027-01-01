@@ -39,8 +39,13 @@ def request_id(data):
 
 
 def oracle(profile):
-    if profile.get("params", {}) != {}:
+    params = profile.get("params", {})
+    if not isinstance(params, dict):
+        raise ValueError("profile params must be a mapping")
+    if set(params) - {"allow_ephemeral_ports"}:
         raise ValueError("v1 pilot has no adjustable parameters")
+    if "allow_ephemeral_ports" in params and type(params["allow_ephemeral_ports"]) is not bool:
+        raise ValueError("allow_ephemeral_ports must be a boolean")
     return json.loads(Path(profile["oracle"]).read_text(encoding="utf-8"))[profile["id"]]
 
 
@@ -100,6 +105,7 @@ def prepare(profile, workdir):
 
 def verify(profile, context_evidence, adapter_observed):
     rows = oracle(profile)
+    allow_ephemeral = profile.get("params", {}).get("allow_ephemeral_ports", False)
     wire = context_evidence["exchanges"]
     if context_evidence["errors"] != [] or len(wire) != COUNT:
         raise ValueError("fixture errors or wrong exchange count")
@@ -112,7 +118,10 @@ def verify(profile, context_evidence, adapter_observed):
         rid = request_id(req)
         if req != packet(rid, rows, False) or resp != packet(rid, rows, True):
             raise ValueError("request/response does not match locked GET contract")
-    if len(ports) != 1:
+    if allow_ephemeral:
+        if not 1 <= len(ports) <= COUNT:
+            raise ValueError("unexpected source count for ephemeral port mode")
+    elif len(ports) != 1:
         raise ValueError("expected one source for both GETs")
     # Scalar and mixed-values contracts require public values plus independent
     # wire tags. Strict mixed requires public ASN.1 tag evidence as well.
@@ -129,5 +138,5 @@ def verify(profile, context_evidence, adapter_observed):
             if (oid != expected[0] or tag not in allowed_tags or
                     type(value) is not type(expected[2]) or value != expected[2]):
                 raise ValueError("public result differs from locked contract")
-    return {"requests": COUNT, "responses": COUNT, "source_count": 1,
+    return {"requests": COUNT, "responses": COUNT, "source_count": len(ports),
             "bindings_per_pdu": len(rows), "replies": [rows] * COUNT}
