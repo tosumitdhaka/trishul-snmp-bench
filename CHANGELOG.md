@@ -1,0 +1,58 @@
+# Changelog
+
+All notable changes to `trishul-snmp-bench` are documented in this file.
+Versions identify the **benchmark harness**, not any participant library or CLI.
+
+## [0.1.4] - 2027-01-02
+
+Audit-driven hotfix release addressing issues identified in the `v0.1.3` full-repository audit.
+
+### Fixed
+- **Reusable `workflow_call` docs (`docs/usage-python-and-rust.md`):** Fixed `manifest-path` in the `workflow_call` example from `bench-inputs/manifest.json` to `manifest.json` (matching `actions/upload-artifact@v4` artifact-root layout), updated stale `v0.1.2`/`Python 3.11–3.13` references to `v0.1.4`/`Python 3.11–3.15`, and standardized `python3 -B` invocations.
+- **Evidence & schema-2 documentation (`docs/evidence.md`):** Documented `schema: 1` vs `schema: 2` receipts, `timing_distribution` / `samples_ns` verification, `aux_proofs` with `--artifact-dir`, and cross-profile/oracle/controls validation in `bench.py compare`.
+- **README sync (`README.md`):** Updated version/tag references to `v0.1.4`, standardized `python3 -B` invocations, deduplicated repeated `docs/coverage.md` and `docs/history.md` links, and added a link to `CHANGELOG.md`.
+- **Hotfix tracks bundled in `v0.1.4`:** Companion PR lanes harden native CLI wrapper execution and `--version-json`, parameterized `controls` validation in `core/manifest.py`, fail-closed repeat handling and `timing_distribution` replay verification, independent SMI artifact verification in `suites/smi/suite.py`, `purelib`/`platlib` attestation and `stderr` checks, `aux_proofs` `--artifact-dir` wiring, cross-profile `compare` validation, cohort labeling, `tools/render_summary.py` guards/escaping, pinned GitHub Actions SHAs, and multi-file release version checks.
+
+## [0.1.3] - 2027-01-02
+
+Merged via PR #11 (`integration/bench-v0.1.3` @ `4af97c7`).
+
+### Added
+- Reusable GitHub Actions `workflow_call` template (`.github/workflows/reusable-bench.yml`) for cross-repository benchmarking (`plan`, `run`, `replay`, `compare`, and summary upload).
+- Pure-stdlib GFM cohort summary renderer (`tools/render_summary.py`) and unit tests.
+- Documentation for `workflow_call` integration in `docs/usage-python-and-rust.md` and `README.md`.
+
+## [0.1.2] - 2027-01-02
+
+Merged via PR #10 (`integration/bench-v0.1.2`).
+
+### Added
+- Comprehensive Python, Rust, and native CLI usage guide (`docs/usage-python-and-rust.md`).
+- Python 3.11–3.15 test matrix in CI (`.github/workflows/check.yml`).
+- Tag-push automated release workflow (`.github/workflows/release.yml`).
+
+### Fixed
+- Corrected `snmp-native` runner status documentation, README paths, and `v0.1.2` version references.
+
+## [0.1.1] - 2027-01-02
+
+Merged via PR #9 (`modular N-way SNMP/SMI cohort benchmark harness`).
+
+### Added
+- Apples-to-apples cohort guard (`core/cohort.py`) and native binary build provenance (`executable.build`).
+- Content-addressed artifact store (`core/artifacts.py`), parameterized controls, and balanced AB/BA repeat scheduler (`core/schedule.py`).
+- `schema: 2` receipts with `timing_distribution` and per-cohort `bench.py compare`.
+- Modular N-way Python SNMP adapters (`adapters/snmp/python_clients.py` covering `trishul-snmp`, `trishul-snmp-rust` PyO3, `pysnmp` `v3arch`/`v1arch`, `puresnmp`), Net-SNMP CLI wrapper (`adapters/snmp/netsnmp_cli.py`), and `runners/snmp-native` Rust crate.
+- Pure-stdlib long-form BER codec (`suites/snmp/ber.py`) and extended SNMP workload module (`suites/snmp/workloads.py`).
+- SHA-256 SMI corpus hashing, canonical IR validator, SMIv1/SMIv2 parity fixtures, SARIF 2.1.0 validator, determinism and OID-lookup verifiers, OID-completeness/case-collision accounting, `runners/smi-native` Rust crate, and `SMIPATH`-isolated CLI wrapper (`adapters/smi/native_smi_cli.py`).
+- `.github/workflows/native-smoke.yml` and updated `.github/workflows/check.yml`.
+
+## [0.1.0] - 2027-01-01
+
+Initial neutral version-selectable SNMP/SMI benchmark harness (`v0.1.0`).
+
+### Added
+- Manifest-driven neutral controller (`bench.py`, `core/manifest.py`, `core/identity.py`) with isolated Python runtime checks (`-I -B`).
+- Per-process telemetry, controlled-mode CPU affinity and 1 GiB `RLIMIT_AS` enforcement, and strict offline `replay` (`core/controls.py`, `core/proof.py`).
+- Neutral SNMPv2c loopback GET pilot (`suites/snmp/suite.py`, `profiles/snmp/`) and neutral SMIv2 compile pilot (`suites/smi/suite.py`, `profiles/smi/`).
+- Documentation for capability boundaries (`docs/coverage.md`), controls and replay (`docs/evidence.md`), and historical archive pointers (`docs/history.md`).
