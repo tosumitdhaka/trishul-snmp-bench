@@ -1,0 +1,1 @@
+{"id":"binding","protocol":1,"interface":"python-native-binding","argv":["{runtime}","-I","-B","client.py","binding"],"capabilities":["snmp.v2c.get.integer","snmp.v2c.get.mixed-values"]}
