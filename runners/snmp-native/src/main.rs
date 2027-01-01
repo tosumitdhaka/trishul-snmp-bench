@@ -6,6 +6,7 @@ use std::io::{self, Read, Write};
 
 const NAME: &str = "snmp-native";
 const VERSION: &str = env!("CARGO_PKG_VERSION");
+const MAX_STDIN_BYTES: u64 = 16 * 1024 * 1024;
 
 const CAPABILITIES: &[&str] = &[
     "snmp.v2c.get.integer",
@@ -102,19 +103,10 @@ fn run_arm(profile_id: &str, _context: &Value) -> (&'static str, String, Value) 
             json!({}),
         );
     };
-    #[cfg(feature = "arm-trishul-v2c")]
-    let _ = profile_id;
-    #[cfg(feature = "arm-trishul-v3")]
-    let _ = profile_id;
-    #[cfg(feature = "arm-snmp2")]
-    let _ = profile_id;
-    #[cfg(feature = "arm-async-snmp")]
-    let _ = profile_id;
-
     (
-        "ok",
-        String::new(),
-        json!({ "arm": arm, "profile": profile_id, "replies": [] }),
+        "unsupported",
+        format!("{arm} run execution for {profile_id} requires native transport wiring"),
+        json!({ "arm": arm, "profile": profile_id }),
     )
 }
 
@@ -141,8 +133,8 @@ fn handle(req: Request) -> Response {
         return match active_arm() {
             Some(arm) => Response {
                 protocol: 1,
-                status: "ok",
-                reason: String::new(),
+                status: "unsupported",
+                reason: format!("{arm} run execution not yet wired"),
                 identity: identity(),
                 observed: json!({ "arm": arm }),
             },
@@ -172,7 +164,7 @@ fn main() -> io::Result<()> {
         return Ok(());
     }
     let mut input = String::new();
-    io::stdin().read_to_string(&mut input)?;
+    io::stdin().take(MAX_STDIN_BYTES).read_to_string(&mut input)?;
     let resp = match serde_json::from_str::<Request>(&input) {
         Ok(req) => handle(req),
         Err(err) => Response {
