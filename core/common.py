@@ -30,8 +30,9 @@ def _build_env(extra_env: dict[str, str] | None = None) -> dict[str, str]:
         for key, value in extra_env.items():
             need(isinstance(key, str) and key and "\x00" not in key and "=" not in key,
                  "invalid extra_env key")
-            need(isinstance(value, str) and value and "\x00" not in value,
+            need(isinstance(value, str) and "\x00" not in value,
                  "invalid extra_env value")
+            need(key != "PATH" or value != "", "invalid extra_env value")
             env[key] = value
     return env
 

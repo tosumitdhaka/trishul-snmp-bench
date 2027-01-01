@@ -1,4 +1,5 @@
 """Content-addressed artifact store for large benchmark payloads."""
+import errno
 import hashlib
 import os
 from pathlib import Path
@@ -49,42 +50,60 @@ def put_artifact(directory: Path, name: str, data: bytes, max_bytes: int = DEFAU
     }
 
 
+def _open_regular_readonly(path: Path):
+    """Open a regular non-symlink file once without blocking on FIFOs."""
+    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+    try:
+        fd = os.open(path, flags)
+    except OSError as exc:
+        if exc.errno == errno.ELOOP:
+            raise ValueError("artifact path must not be a symlink") from exc
+        raise
+    try:
+        st = os.fstat(fd)
+        need(stat.S_ISREG(st.st_mode), "artifact path must be a regular file")
+        stream = os.fdopen(fd, "rb")
+    except Exception:
+        os.close(fd)
+        raise
+    return stream, st
+
+
 def put_artifact_file(directory: Path, name: str, source: Path,
                       max_bytes: int = DEFAULT_MAX_BYTES) -> dict:
     """Stream-copy a regular non-symlink file atomically and return its record."""
     safe_name = safe_artifact_name(name)
     _check_max_bytes(max_bytes)
 
-    src = Path(source)
-    need(not src.is_symlink(), "artifact source must not be a symlink")
-    src_stat = os.lstat(src)
-    need(stat.S_ISREG(src_stat.st_mode), "artifact source must be a regular file")
-    need(src_stat.st_size <= max_bytes, "artifact exceeds max_bytes limit")
+    src_stream, src_stat = _open_regular_readonly(Path(source))
+    with src_stream:
+        need(src_stat.st_size <= max_bytes, "artifact exceeds max_bytes limit")
 
-    out_dir = Path(directory)
-    out_dir.mkdir(parents=True, exist_ok=True)
-    target = out_dir / safe_name
-    if target.exists() or target.is_symlink():
-        raise FileExistsError(f"artifact already exists: {safe_name}")
+        out_dir = Path(directory)
+        out_dir.mkdir(parents=True, exist_ok=True)
+        target = out_dir / safe_name
+        if target.exists() or target.is_symlink():
+            raise FileExistsError(f"artifact already exists: {safe_name}")
 
-    fd, tmp_name = tempfile.mkstemp(prefix=f".{safe_name}.", dir=out_dir)
-    tmp_path = Path(tmp_name)
-    try:
-        total = 0
-        with os.fdopen(fd, "w+b") as dst_stream, src.open("rb") as src_stream:
-            while True:
-                chunk = src_stream.read(_CHUNK_SIZE)
-                if not chunk:
-                    break
-                total += len(chunk)
-                need(total <= max_bytes, "artifact exceeds max_bytes limit")
-                dst_stream.write(chunk)
-            dst_stream.flush()
-            dst_stream.seek(0)
-            digest_hex = hashlib.file_digest(dst_stream, "sha256").hexdigest()
-        os.link(tmp_path, target)
-    finally:
-        tmp_path.unlink(missing_ok=True)
+        fd, tmp_name = tempfile.mkstemp(prefix=f".{safe_name}.", dir=out_dir)
+        tmp_path = Path(tmp_name)
+        try:
+            total = 0
+            hasher = hashlib.sha256()
+            with os.fdopen(fd, "wb") as dst_stream:
+                while True:
+                    chunk = src_stream.read(_CHUNK_SIZE)
+                    if not chunk:
+                        break
+                    total += len(chunk)
+                    need(total <= max_bytes, "artifact exceeds max_bytes limit")
+                    hasher.update(chunk)
+                    dst_stream.write(chunk)
+                dst_stream.flush()
+            digest_hex = hasher.hexdigest()
+            os.link(tmp_path, target)
+        finally:
+            tmp_path.unlink(missing_ok=True)
 
     return {
         "name": safe_name,
@@ -111,16 +130,21 @@ def verify_artifact(directory: Path, record: dict) -> bool:
 
     target = Path(directory) / safe_name
     try:
-        st = os.lstat(target)
-    except OSError:
+        stream, st = _open_regular_readonly(target)
+    except (OSError, ValueError):
         return False
-    if not stat.S_ISREG(st.st_mode):
-        return False
-    if st.st_size != size:
-        return False
-    try:
-        with target.open("rb") as stream:
-            actual_sha256 = hashlib.file_digest(stream, "sha256").hexdigest()
-    except OSError:
-        return False
-    return actual_sha256 == expected_sha256
+    with stream:
+        if st.st_size != size:
+            return False
+        total = 0
+        hasher = hashlib.sha256()
+        try:
+            while True:
+                chunk = stream.read(_CHUNK_SIZE)
+                if not chunk:
+                    break
+                total += len(chunk)
+                hasher.update(chunk)
+        except OSError:
+            return False
+    return total == size and hasher.hexdigest() == expected_sha256

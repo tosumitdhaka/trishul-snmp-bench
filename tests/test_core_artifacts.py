@@ -88,32 +88,36 @@ class CommonLimitsAndEnvTests(unittest.TestCase):
         script = (
             "import json, os; "
             "print(json.dumps({'declared': os.environ.get('BENCH_DECLARED'), "
+            "'mibdirs': os.environ.get('MIBDIRS'), "
             "'secret': os.environ.get('BENCH_HOST_SECRET')}))"
         )
         with mock.patch.dict(os.environ, {"BENCH_HOST_SECRET": "do-not-leak"}, clear=False):
             code, out, _ = common.run_process(
                 [sys.executable, "-c", script],
-                extra_env={"BENCH_DECLARED": "allowed-value"},
+                extra_env={"BENCH_DECLARED": "allowed-value", "MIBDIRS": ""},
             )
             self.assertEqual(code, 0)
             self.assertEqual(
                 json.loads(out.decode("utf-8")),
-                {"declared": "allowed-value", "secret": None},
+                {"declared": "allowed-value", "mibdirs": "", "secret": None},
             )
 
             proto_out = common.protocol(
                 [sys.executable, "-c", script],
                 {},
-                extra_env={"BENCH_DECLARED": "proto-value"},
+                extra_env={"BENCH_DECLARED": "proto-value", "MIBDIRS": ""},
             )
-            self.assertEqual(proto_out, {"declared": "proto-value", "secret": None})
+            self.assertEqual(
+                proto_out,
+                {"declared": "proto-value", "mibdirs": "", "secret": None},
+            )
 
     def test_extra_env_rejects_nul_and_invalid_entries(self):
         bad_envs = (
             {"BAD\x00KEY": "val"},
             {"GOOD_KEY": "bad\x00val"},
             {"": "val"},
-            {"GOOD_KEY": ""},
+            {"PATH": ""},
             {"BAD=KEY": "val"},
             {123: "val"},
             {"GOOD_KEY": 123},
@@ -224,6 +228,24 @@ class ArtifactsTests(unittest.TestCase):
             "sha256": hashlib.sha256(b"real-bytes").hexdigest(),
         }
         self.assertFalse(artifacts.verify_artifact(self.store, bad_rec))
+
+    @unittest.skipUnless(hasattr(os, "mkfifo"), "POSIX FIFOs")
+    def test_fifo_rejection(self):
+        fifo = self.src / "pipe.bin"
+        os.mkfifo(fifo)
+        with self.assertRaises(ValueError):
+            artifacts.put_artifact_file(self.store, "from-fifo.bin", fifo)
+        self.assertFalse((self.store / "from-fifo.bin").exists())
+
+        self.store.mkdir(parents=True, exist_ok=True)
+        store_fifo = self.store / "stored-pipe.bin"
+        os.mkfifo(store_fifo)
+        rec = {
+            "name": "stored-pipe.bin",
+            "bytes": 0,
+            "sha256": hashlib.sha256(b"").hexdigest(),
+        }
+        self.assertFalse(artifacts.verify_artifact(self.store, rec))
 
     def test_verify_detects_tampering_and_bad_records(self):
         data = b"original-artifact-data"
