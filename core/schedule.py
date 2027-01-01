@@ -169,15 +169,27 @@ def compare_by_cohort(entries: list[dict]) -> dict[str, dict]:
             raise ValueError(f"duplicate arm_id {arm_id!r} in cohort {cohort!r} ({timing_scope!r})")
         seen.add(arm_id)
 
-        grouped.setdefault(key, []).append(
-            {
-                "arm_id": arm_id,
-                "median_ns": median_ns,
-                "p95_ns": p95_ns,
-                "p99_ns": p99_ns,
-                "median_ops_per_sec": ops,
-            }
-        )
+        entry_row = {
+            "arm_id": arm_id,
+            "median_ns": median_ns,
+            "p95_ns": p95_ns,
+            "p99_ns": p99_ns,
+            "median_ops_per_sec": ops,
+        }
+        if "count" in entry:
+            entry_row["count"] = _require_int(entry["count"], "count", minimum=1)
+        if "min_ns" in entry:
+            min_ns = _require_int(entry["min_ns"], "min_ns", minimum=0)
+            if min_ns > median_ns:
+                raise ValueError("min_ns <= median_ns invariant violated")
+            entry_row["min_ns"] = min_ns
+        if "max_ns" in entry:
+            max_ns = _require_int(entry["max_ns"], "max_ns", minimum=0)
+            if max_ns < p99_ns:
+                raise ValueError("p99_ns <= max_ns invariant violated")
+            entry_row["max_ns"] = max_ns
+
+        grouped.setdefault(key, []).append(entry_row)
 
     report: dict[str, dict] = {}
     for cohort, timing_scope in sorted(grouped):
