@@ -4,6 +4,7 @@ from hashlib import sha256
 import importlib
 from importlib.metadata import version
 import json
+import math
 from pathlib import Path
 import sys
 
@@ -42,6 +43,24 @@ def compile_local(engine, package, ctx):
         {item for _, _, missing, _, _ in clean for item in missing})), sum(len(w) for _, _, _, w, _ in clean)
 
 
+def decode_native(raw):
+    """Fail closed on ambiguous or non-finite native JSON, including nested fields."""
+    def unique(pairs):
+        result = dict(pairs)
+        if len(result) != len(pairs):
+            raise ValueError("duplicate field in native compiler output")
+        return result
+
+    def finite_number(token):
+        value = float(token)
+        if not math.isfinite(value):
+            raise ValueError("non-finite number in native compiler output")
+        return value
+
+    return json.loads(raw, object_pairs_hook=unique, parse_constant=finite_number,
+                      parse_float=finite_number)
+
+
 def projection(engine, name, data, subjects):
     if engine == "pysmi":
         if data["meta"]["module"] != name:
@@ -53,6 +72,8 @@ def projection(engine, name, data, subjects):
         objects = data["objects"]
     result = {}
     for symbol, obj in objects.items():
+        if "name" in obj and obj["name"] != symbol:
+            raise ValueError("symbol/output name mismatch")
         cls = obj["class"]
         syntax = obj.get("syntax")
         if isinstance(syntax, dict):
@@ -85,12 +106,17 @@ def main():
             ctx = request["context"]
             outcomes, missing, warnings = compile_local(engine, package, ctx)
             root = Path(ctx["output"])
-            modules = {name: projection(engine, name,
-                       json.loads((root / (name + ".json")).read_bytes()), ctx["subjects"])
+            documents, hashes = {}, {}
+            for path in root.iterdir():
+                if not path.is_file():
+                    continue
+                raw = path.read_bytes()
+                documents[path.name] = decode_native(raw)
+                hashes[path.name] = sha256(raw).hexdigest()
+            modules = {name: projection(engine, name, documents[name + ".json"], ctx["subjects"])
                        for name in ctx["subjects"]}
             obs = {"target": ctx["target"], "outcomes": outcomes, "missing": missing,
-                   "warnings": warnings, "modules": modules, "artifact_hashes": {
-                       p.name: sha256(p.read_bytes()).hexdigest() for p in root.iterdir() if p.is_file()}}
+                   "warnings": warnings, "modules": modules, "artifact_hashes": hashes}
         result = dict(status="ok", observed=obs, reason="")
     except ImportError as exc:
         result = dict(status="unavailable", observed={}, reason=str(exc))

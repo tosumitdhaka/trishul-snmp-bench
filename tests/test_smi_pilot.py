@@ -11,6 +11,9 @@ SUITE = ROOT / "suites" / "smi"
 spec = importlib.util.spec_from_file_location("smi_profile", SUITE / "suite.py")
 suite = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(suite)
+spec = importlib.util.spec_from_file_location("smi_adapter", ROOT / "adapters" / "smi" / "compiler.py")
+adapter = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(adapter)
 
 
 class SmiPilot(unittest.TestCase):
@@ -53,6 +56,23 @@ class SmiPilot(unittest.TestCase):
                 mutate()
                 with self.assertRaises(ValueError):
                     self.verify()
+
+    def test_native_json_rejects_duplicate_or_nonfinite_fields(self):
+        native = '{"meta":{"module":"CASE"},"reading":{"oid":"1.9.9.9"},"reading":{"oid":"1.3.6"}}'
+        nested = '{"module":"CASE","objects":{"reading":{"oid":"1.9.9.9","oid":"1.3.6"}}}'
+        conflicting_exports = '{"module":"CASE","objects":{"reading":{},"reading":{}}}'
+        for raw in (native, nested, conflicting_exports, '{"number":NaN}',
+                    '{"number":Infinity}', '{"number":1e400}'):
+            with self.subTest(raw=raw):
+                with self.assertRaises(ValueError):
+                    adapter.decode_native(raw.encode())
+        self.assertEqual(adapter.decode_native(b'{"nested":{"a":1,"b":2}}'), {"nested":{"a":1,"b":2}})
+
+    def test_native_projection_rejects_contradictory_symbol_name(self):
+        raw = adapter.decode_native(b'{"meta":{"module":"CASE"},"imports":{},'
+            b'"reading":{"name":"other","oid":"1.3.6","class":"objecttype","nodetype":"scalar"}}')
+        with self.assertRaisesRegex(ValueError, "symbol/output name mismatch"):
+            adapter.projection("pysmi", "CASE", raw, ["CASE"])
 
     def test_external_standards_required_and_full_closure_staged(self):
         with tempfile.TemporaryDirectory() as t:
