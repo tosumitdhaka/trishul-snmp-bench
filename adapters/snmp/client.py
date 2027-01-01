@@ -89,7 +89,9 @@ def binding(c):
                 rows.append([oid.strip("."), tag, value])
             replies.append(rows)
     finally:
-        m.close()
+        close = getattr(m, "close", None)
+        if callable(close):
+            close()
     return replies
 
 

@@ -88,6 +88,84 @@ class SnmpPythonAdapterTests(unittest.TestCase):
             )
             self.assertEqual(ok["status"], "ok")
 
+    def test_trishul_rust_client_without_close(self):
+        sys.path.insert(0, str(ADAPTER_DIR))
+        try:
+            import client
+            import python_clients
+        finally:
+            sys.path.remove(str(ADAPTER_DIR))
+
+        class NoCloseV2cClient:
+            def __init__(self, host, port, community, retries, timeout):
+                pass
+
+            def get(self, oid):
+                return (oid, 72)
+
+            def get_many(self, oids):
+                return [(oids[0], 72), (oids[1], b"ok")]
+
+        fake_pkg = type("FakeTrishulRust", (), {"V2cClient": NoCloseV2cClient})
+        ctx = {
+            "host": "127.0.0.1",
+            "port": 16100,
+            "community": "bench",
+            "oids": ["1.3.6.1.2.1.1.7.0", "1.3.6.1.2.1.1.5.0"],
+            "count": 2,
+        }
+        with patch.dict(sys.modules, {"trishul_snmp_rust": fake_pkg}):
+            r1 = client.binding(ctx)
+            r2 = python_clients._run_trishul_rust_py("snmp.v2c.get.mixed-values", ctx)
+        expected = [
+            [["1.3.6.1.2.1.1.7.0", "python-int", 72], ["1.3.6.1.2.1.1.5.0", "python-bytes", b"ok".hex()]]
+        ] * 2
+        self.assertEqual(r1, expected)
+        self.assertEqual(r2, expected)
+
+    def test_puresnmp_uses_pywrapper(self):
+        import asyncio
+        sys.path.insert(0, str(ADAPTER_DIR))
+        try:
+            import python_clients
+        finally:
+            sys.path.remove(str(ADAPTER_DIR))
+
+        wrapped = []
+
+        class FakeClient:
+            def __init__(self, host, creds, port):
+                self.host, self.creds, self.port = host, creds, port
+
+        class FakePyWrapper:
+            def __init__(self, inner):
+                wrapped.append(inner)
+
+            async def multiget(self, oids):
+                assert all(isinstance(o, str) for o in oids)
+                return [72, bytearray(b"ok")][: len(oids)]
+
+        fake_puresnmp = type(
+            "FakePureSnmp",
+            (),
+            {"Client": FakeClient, "PyWrapper": FakePyWrapper, "V2C": lambda comm: ("v2c", comm)},
+        )
+        ctx = {
+            "host": "127.0.0.1",
+            "port": 16100,
+            "community": "bench",
+            "oids": ["1.3.6.1.2.1.1.7.0", "1.3.6.1.2.1.1.5.0"],
+            "count": 2,
+        }
+        with patch.dict(sys.modules, {"puresnmp": fake_puresnmp}):
+            replies = asyncio.run(python_clients._run_puresnmp("snmp.v2c.get.mixed-values", ctx))
+        self.assertEqual(len(wrapped), 1)
+        self.assertIsInstance(wrapped[0], FakeClient)
+        self.assertEqual(
+            replies,
+            [[["1.3.6.1.2.1.1.7.0", "python-int", 72], ["1.3.6.1.2.1.1.5.0", "python-bytes", b"ok".hex()]]] * 2,
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
