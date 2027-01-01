@@ -12,11 +12,15 @@ def _reject_nonfinite(token: str) -> None:
 
 def _escape_cell(value: object) -> str:
     text = str(value).replace("\r\n", "\n").replace("\r", "\n").replace("\n", " ")
+    text = text.replace("<", "&lt;").replace(">", "&gt;")
+    text = text.replace("`", "\\`")
     return text.replace("|", "\\|")
 
 
 def _escape_inline(value: object) -> str:
-    return str(value).replace("\r\n", "\n").replace("\r", "\n").replace("\n", " ")
+    text = str(value).replace("\r\n", "\n").replace("\r", "\n").replace("\n", " ")
+    text = text.replace("<", "&lt;").replace(">", "&gt;")
+    return text.replace("`", "\\`")
 
 
 def _require_positive_number(value: object, field: str) -> float:
@@ -27,6 +31,15 @@ def _require_positive_number(value: object, field: str) -> float:
 
 def _format_ms(ns: object, field: str) -> str:
     return f"{_require_positive_number(ns, field) / 1_000_000:.3f}"
+
+
+def _extract_sample_count(arm: dict) -> int | None:
+    count = arm.get("count")
+    if count is None:
+        return None
+    if isinstance(count, bool) or not isinstance(count, int) or count <= 0:
+        raise ValueError("count must be a positive integer")
+    return count
 
 
 def render_markdown(compare_data: dict) -> str:
@@ -40,7 +53,24 @@ def render_markdown(compare_data: dict) -> str:
     if not isinstance(excluded, list):
         raise ValueError("'excluded' must be a list")
 
+    warning_reasons: list[str] = []
+    controls = compare_data.get("controls")
+    if isinstance(controls, dict) and controls.get("mode") == "functional":
+        warning_reasons.append("controls.mode=functional")
+    if compare_data.get("timing_scope") == "startup-inclusive" or any(
+        isinstance(b, dict) and b.get("timing_scope") == "startup-inclusive"
+        for b in cohorts.values()
+    ):
+        warning_reasons.append("timing_scope=startup-inclusive")
+
     lines = ["## Trishul Benchmark Cohort Summary"]
+    if warning_reasons:
+        reasons_text = ", ".join(warning_reasons)
+        lines.extend([
+            "",
+            f"> **Warning:** Non-strict benchmark scope detected ({reasons_text}) — treat these figures as directional only.",
+        ])
+
     if not cohorts:
         lines.append("")
         lines.append("_No eligible benchmark cohorts recorded._")
@@ -61,23 +91,39 @@ def render_markdown(compare_data: dict) -> str:
                 raise ValueError(f"cohort bucket {bucket_key!r} missing 'arms' list")
 
             lines.extend(["", heading, ""])
-            lines.append("| Rank | Arm | Median (ms) | p95 (ms) | p99 (ms) | Ops/s | Relative |")
-            lines.append("| ---: | --- | ---: | ---: | ---: | ---: | ---: |")
+            lines.append("| Rank | Arm | n | Median (ms) | p95 (ms) | p99 (ms) | Min–Max (ms) | Ops/s | Relative |")
+            lines.append("| ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |")
 
             leader_ns = None
             if arms:
+                if not isinstance(arms[0], dict):
+                    raise ValueError(f"arm entry in {bucket_key!r} must be an object")
                 leader_ns = _require_positive_number(
                     bucket.get("fastest_median_ns", arms[0].get("median_ns")),
                     "fastest_median_ns",
                 )
+            suppressed_tails = False
             for idx, arm in enumerate(arms, start=1):
                 if not isinstance(arm, dict):
                     raise ValueError(f"arm entry in {bucket_key!r} must be an object")
                 arm_id = _escape_cell(arm.get("arm_id", ""))
+                count = _extract_sample_count(arm)
+                count_cell = str(count) if count is not None else "—"
                 med_ns = _require_positive_number(arm.get("median_ns"), "median_ns")
                 med_ms = f"{med_ns / 1_000_000:.3f}"
-                p95_ms = _format_ms(arm.get("p95_ns"), "p95_ns")
-                p99_ms = _format_ms(arm.get("p99_ns"), "p99_ns")
+                if count is not None and count < 20:
+                    p95_ms = "—"
+                    p99_ms = "—"
+                    suppressed_tails = True
+                else:
+                    p95_ms = _format_ms(arm.get("p95_ns"), "p95_ns")
+                    p99_ms = _format_ms(arm.get("p99_ns"), "p99_ns")
+                min_ns = arm.get("min_ns")
+                max_ns = arm.get("max_ns")
+                if min_ns is not None and max_ns is not None:
+                    min_max_cell = f"{_format_ms(min_ns, 'min_ns')}–{_format_ms(max_ns, 'max_ns')}"
+                else:
+                    min_max_cell = "—"
                 ops = _require_positive_number(arm.get("median_ops_per_sec"), "median_ops_per_sec")
                 raw_rel = arm.get("relative_to_fastest")
                 if raw_rel is None:
@@ -85,8 +131,11 @@ def render_markdown(compare_data: dict) -> str:
                 else:
                     rel = _require_positive_number(raw_rel, "relative_to_fastest")
                 lines.append(
-                    f"| {idx} | {arm_id} | {med_ms} | {p95_ms} | {p99_ms} | {ops:.2f} | {rel:.2f}x |"
+                    f"| {idx} | {arm_id} | {count_cell} | {med_ms} | {p95_ms} | {p99_ms} | {min_max_cell} | {ops:.2f} | {rel:.2f}x |"
                 )
+            if suppressed_tails:
+                lines.append("")
+                lines.append("_p95/p99 suppressed for arms with n < 20._")
 
     if excluded:
         lines.extend(["", "### Excluded Slots", ""])

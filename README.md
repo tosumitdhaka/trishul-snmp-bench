@@ -2,7 +2,7 @@
 
 Compare **specific work**, not package names. This Python 3.11–3.15 harness runs
 trusted local SNMP clients or SMI compilers against independent fixtures.
-Version `0.1.3` identifies the **harness**, not any participant. The
+Version `0.1.4` identifies the **harness**, not any participant. The
 controller uses only the Python standard library (`dependencies = []`).
 Participants run from separate installations; running the harness does not
 install packages or fetch data.
@@ -16,23 +16,25 @@ checkout. From the repository root, with your own manifest and a **new** receipt
 path:
 
 ```sh
-python bench.py plan "$MANIFEST"
-python bench.py run "$MANIFEST" --out "$RECEIPT"
-python bench.py replay "$MANIFEST" "$RECEIPT"
-python bench.py compare "$MANIFEST" "$RECEIPT" --pair "$MANIFEST_2" "$RECEIPT_2"
+python3 -B bench.py plan "$MANIFEST"
+python3 -B bench.py run "$MANIFEST" --out "$RECEIPT"
+python3 -B bench.py replay "$MANIFEST" "$RECEIPT"
+python3 -B bench.py compare "$MANIFEST" "$RECEIPT" --pair "$MANIFEST_2" "$RECEIPT_2"
 ```
 
 Use `--warmup N --repeats M --order balanced-serial|serial` on `run` to execute
 a balanced AB/BA repeat schedule (`core/schedule.py`) and emit a `schema: 2`
-receipt containing per-slot `timing_distribution` quantiles and optional
-content-addressed `aux_proofs` artifacts (`core/artifacts.py`). Single-shot runs
-(`--warmup 0 --repeats 1`) continue to emit `schema: 1` receipts.
+receipt containing per-slot `timing_distribution` quantiles, `samples_ns`, and
+optional content-addressed `aux_proofs` artifacts (`core/artifacts.py`). Pass
+`--artifact-dir DIR` to `replay` or `compare` to verify referenced `aux_proofs`.
+Single-shot runs (`--warmup 0 --repeats 1`) continue to emit `schema: 1`
+receipts.
 
 ## Using with Python & Rust Tools
 
 - **Python & PyO3 wheels**: Install each participant version in its own isolated
   virtual environment, generate an identity lock with
-  `python bench.py inspect identity-draft.json`, and run against the modular
+  `python3 -B bench.py inspect identity-draft.json`, and run against the modular
   Python adapters (for example `adapters/snmp/python_clients.py`).
 - **Rust & native CLI tools**: Build the Cargo runner crates
   (`runners/snmp-native`, `runners/smi-native`) or configure isolated CLI
@@ -40,7 +42,7 @@ content-addressed `aux_proofs` artifacts (`core/artifacts.py`). Single-shot runs
   recording optional `build` provenance and `version_mode` (`json`, `regex`, or
   `wrapper`) when locking the executable with `bench.py inspect`.
 - **Cross-repo CI automation**: Call
-  `tosumitdhaka/trishul-snmp-bench/.github/workflows/reusable-bench.yml@v0.1.3`
+  `tosumitdhaka/trishul-snmp-bench/.github/workflows/reusable-bench.yml@v0.1.4`
   via `workflow_call` to run `plan`, `run`, `replay`, `compare`, and
   Markdown summary rendering on pull requests or scheduled jobs.
 
@@ -66,7 +68,7 @@ resolution, case-collision handling, SARIF output, and determinism checks.
 A manifest selects one suite, profile, oracle and control policy and lists the
 participants in order. To try another compatible release, create a separate
 installation, change the arm's version and hashes in the **input data**, and
-regenerate the manifest. `python bench.py inspect identity-draft.json` derives
+regenerate the manifest. `python3 -B bench.py inspect identity-draft.json` derives
 locks for a **trusted local** installation, including optional `build`
 provenance and `version_mode` (`json`, `regex`, or `wrapper`) for native
 executables.
@@ -91,19 +93,14 @@ machine-local manifests outside the repository.
 - [SNMP profile staging](profiles/snmp/README.md) & [SMI profile staging](profiles/smi/README.md) — input staging and manifests
 - [Controls and strict replay](docs/evidence.md) — resource controls, `schema: 1`/`schema: 2` receipts, and strict replay
 - [Capability decisions and exclusions](docs/coverage.md) — supported scopes and deferred items
-- [Historical evidence](docs/history.md) — archival records and exact SHA-256 hashes
+- [Historical evidence](docs/history.md) — archival records and exact SHA-256 hashes (archived results do not establish current competitor comparisons)
+- [Changelog](CHANGELOG.md) — release history (`v0.1.0`–`v0.1.4`)
 
 ## Releases
 
 Pushing a `v*` tag whose version matches `pyproject.toml` automatically runs
 the test suite and publishes a GitHub Release via
 `.github/workflows/release.yml`.
-
-## What is covered?
-
-See the [capability decisions and exclusions](docs/coverage.md).
-[Historical evidence and its exact hashes](docs/history.md) are separate: an
-archived result does not establish a current competitor comparison.
 
 Run repository checks with `python -B -m unittest discover -s tests -v`.
 Distributed under the [MIT license](LICENSE).

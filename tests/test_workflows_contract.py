@@ -44,10 +44,15 @@ class WorkflowContractTests(unittest.TestCase):
         text = self._read("release.yml")
         self.assertIn("push:", text)
         self.assertIn('"v*"', text)
-        self.assertIn("permissions:\n  contents: write", text)
+        self.assertIn("permissions:\n  contents: read", text)
+        self.assertIn("    permissions:\n      contents: write", text)
+        self.assertNotIn("\npermissions:\n  contents: write", text)
         self.assertIn("persist-credentials: false", text)
         self.assertIn("timeout-minutes:", text)
         self.assertIn("pyproject.toml", text)
+        self.assertIn("runners/snmp-native/Cargo.toml", text)
+        self.assertIn("runners/smi-native/Cargo.toml", text)
+        self.assertIn("reusable-bench.yml", text)
         self.assertIn("GITHUB_REF_NAME", text)
         self.assertIn("unittest discover -s tests -v", text)
         self.assertIn("gh release create", text)
@@ -66,6 +71,19 @@ class WorkflowContractTests(unittest.TestCase):
         self.assertIn("snmpget", text)
         self.assertIn("smidump", text)
 
+
+    def test_all_workflow_actions_are_sha_pinned(self) -> None:
+        import re
+        for wf in sorted((ROOT / ".github" / "workflows").glob("*.yml")):
+            for line in wf.read_text(encoding="utf-8").splitlines():
+                m = re.search(r"\buses:\s*([^\s#]+)", line)
+                if m:
+                    ref = m.group(1)
+                    self.assertRegex(
+                        ref,
+                        r"^[^@]+@[0-9a-f]{40}$",
+                        f"Unpinned GitHub Action in {wf.name}: {ref}",
+                    )
 
 if __name__ == "__main__":
     unittest.main()

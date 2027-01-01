@@ -6,6 +6,7 @@ from pathlib import Path
 import tempfile
 
 from .common import LIMIT, digest, encode, need, protocol, read
+from .controls import ControlError
 from .identity import inspect, keys, resolved
 from .manifest import load
 
@@ -28,6 +29,12 @@ def suite_module(desc):
     mod = importlib.util.module_from_spec(spec)
     exec(compile(Path(desc["entry"]).read_bytes(), desc["entry"], "exec"), mod.__dict__)
     return mod
+
+
+def _make_verifier(profile, suite):
+    def _verify(row):
+        return suite.verify(profile, row["fixture"], row["raw"])
+    return _verify
 
 
 def response(argv, op, profile, context, subject, origin):
@@ -89,29 +96,36 @@ def execute(a, adapter, ident, base, suite, profile, policy, controls):
                         proof=normalized, metrics=metrics, controls=observed)
     except Exclusion as ex:
         return dict(slot, **empty, status=ex.status, reason=str(ex))
+    except ControlError:
+        return dict(slot, **empty, status="blocked", reason="control not verified")
     except FileNotFoundError:
         return dict(slot, **empty, status="unavailable", reason="required local material missing")
-    except (ValueError, OSError, KeyError, RuntimeError, TypeError) as ex:
-        msg = str(ex)
-        ctrl = "limit" in msg or "CPU" in msg or "controlled mode" in msg
-        return dict(slot, **empty, status="blocked" if ctrl else "mismatch",
-                    reason="control not verified" if ctrl else "material, result or fixture verification failed")
+    except (ValueError, OSError, KeyError, RuntimeError, TypeError):
+        return dict(slot, **empty, status="mismatch",
+                    reason="material, result or fixture verification failed")
 
 
-def compare(pairs):
+def compare(pairs, artifact_dir=None):
     """Strictly replay each (manifest, receipt) pair and compare arms strictly within cohort."""
     need(isinstance(pairs, (list, tuple)) and pairs, "no manifest/receipt pairs provided")
     from .schedule import compare_by_cohort, summarize_ns
     entries, excluded = [], []
+    baseline_key = None
     for manifest_path, receipt_path in pairs:
         data, _base, profile, d, policy, _arms = load(manifest_path)
+        pair_key = (d["id"], profile["id"], data["oracle_sha256"], policy["mode"])
+        if baseline_key is None:
+            baseline_key = pair_key
+        else:
+            need(pair_key == baseline_key,
+                 "cannot compare pairs with mismatched suite, profile, oracle_sha256, or controls mode")
         plan_hash = digest(data)
         suite = suite_module(d)
         _, proof = hooks()
         need(proof, "compare requires evidence module")
         rec = read(receipt_path)
         proof.replay(rec, plan_hash, data["slots"],
-                     lambda row: suite.verify(profile, row["fixture"], row["raw"]), policy)
+                     _make_verifier(profile, suite), policy, artifact_dir=artifact_dir)
         timing_scope = policy.get("timing_scope", "startup-inclusive")
         slot_meta = {s["id"]: s for s in data["slots"]}
         for row in rec["slots"]:
@@ -138,9 +152,10 @@ def compare(pairs):
 
 
 def dispatch(args):
+    artifact_dir = getattr(args, "artifact_dir", None)
     if args.cmd == "compare":
         pairs = [(args.file, args.receipt), *[(m, r) for m, r in (args.pair or [])]]
-        return compare(pairs)
+        return compare(pairs, artifact_dir=artifact_dir)
     data, base, profile, d, policy, arms = load(args.file)
     plan_hash = digest(data)
     suite = suite_module(d)
@@ -148,7 +163,7 @@ def dispatch(args):
     if args.cmd == "replay":
         need(proof, "strict replay requires evidence module")
         return proof.replay(read(args.receipt), plan_hash, data["slots"],
-                            lambda row: suite.verify(profile, row["fixture"], row["raw"]), policy)
+                            _make_verifier(profile, suite), policy, artifact_dir=artifact_dir)
     need(not args.out.exists(), "receipt destination already exists")
     warmup = getattr(args, "warmup", 0)
     repeats = getattr(args, "repeats", 1)
@@ -170,21 +185,27 @@ def dispatch(args):
         sched = build_schedule(arm_ids, warmup_runs=warmup, measured_repeats=repeats, order=order)
         samples = {arm_id: [] for arm_id in arm_ids}
         latest = {}
+        first_failure = {}
         for step in sched:
             arm_id = step["arm_id"]
             a, adapter, ident = arm_map[arm_id]
             row = execute(a, adapter, ident, base, suite, profile, policy, controls)
             if step.get("phase") == "warmup":
                 continue
-            latest[arm_id] = row
             if row["status"].endswith("_ok") and "wall_ns" in row["metrics"]:
                 samples[arm_id].append(row["metrics"]["wall_ns"])
+                latest[arm_id] = row
+            else:
+                first_failure.setdefault(arm_id, row)
         slots = []
         for arm_id in arm_ids:
-            row = latest[arm_id]
-            if row["status"].endswith("_ok") and samples[arm_id]:
+            if arm_id in first_failure:
+                slots.append(first_failure[arm_id])
+            else:
+                row = latest[arm_id]
+                row["samples_ns"] = list(samples[arm_id])
                 row["timing_distribution"] = summarize_ns(samples[arm_id])
-            slots.append(row)
+                slots.append(row)
         result = proof.receipt_v2(plan_hash, slots, schedule=sched)
 
     payload = encode(result) + b"\n"

@@ -89,12 +89,36 @@ def _base_flags(version: str, context: dict) -> list[str]:
     ]
 
 
+_NETSNMP_VERSION_RE = re.compile(r"NET-SNMP version:\s*(?P<version>[0-9][0-9A-Za-z._-]*)")
+
+
+def _guard_arg(value: str, label: str) -> str:
+    text = str(value)
+    if not text or text.startswith("-"):
+        raise ValueError(f"unsafe {label}: must not be empty or start with '-'")
+    return text
+
+
 def _build_argv(tool_path: str, profile_id: str, version: str, context: dict) -> list[str]:
-    target = f"{context['host']}:{context['port']}"
+    target = _guard_arg(f"{context['host']}:{context['port']}", "target")
     flags = _base_flags(version, context)
     if profile_id == "snmp.v2c.set.readback":
-        return [tool_path, *flags, target, *context["assignments"]]
-    return [tool_path, *flags, target, *context["oids"]]
+        assignments = [_guard_arg(a, "assignment") for a in context["assignments"]]
+        return [tool_path, *flags, "--", target, *assignments]
+    oids = [_guard_arg(o, "oid") for o in context["oids"]]
+    return [tool_path, *flags, "--", target, *oids]
+
+
+def _detect_version(tool_path: str, runner=common.run_process) -> str:
+    try:
+        code, stdout, stderr = runner([tool_path, "-V"], timeout=10, extra_env={"MIBDIRS": ""})
+    except (ValueError, OSError):
+        return "unknown"
+    text = (stderr + b"\n" + stdout).decode("utf-8", errors="replace")
+    m = _NETSNMP_VERSION_RE.search(text)
+    if m:
+        return m.group("version")
+    return "unknown"
 
 
 def _response(status: str, reason: str = "", identity: dict | None = None, **obs) -> dict:
@@ -107,44 +131,82 @@ def _response(status: str, reason: str = "", identity: dict | None = None, **obs
     }
 
 
-def serve(req: dict, which=shutil.which, runner=common.run_process) -> dict:
-    if req.get("protocol") != 1 or req.get("op") not in {"probe", "run"}:
+def serve(
+    req: dict,
+    which=shutil.which,
+    runner=common.run_process,
+    version_runner=None,
+) -> dict:
+    if not isinstance(req, dict) or req.get("protocol") != 1 or req.get("op") not in {"probe", "run"}:
         return _response("error", "unsupported protocol or operation")
-    profile_id = req["profile"]["id"]
+    try:
+        profile_id = req["profile"]["id"]
+    except (KeyError, TypeError):
+        return _response("error", "missing profile id")
     if profile_id not in CAPS:
         return _response("unsupported", "profile not implemented by netsnmp-cli")
     tool_name, version = CAPS[profile_id]
     tool_path = which(tool_name)
     if not tool_path:
         return _response("unavailable", f"{tool_name} not found on PATH")
-    ident = {"name": tool_name, "version": "cli", "origin": tool_path}
+    vrunner = version_runner if version_runner is not None else (
+        runner if runner is common.run_process else None
+    )
+    tool_version = _detect_version(tool_path, vrunner) if vrunner is not None else "unknown"
+    ident = {"name": tool_name, "version": tool_version, "origin": tool_path}
     if req["op"] == "probe":
         return _response("ok", identity=ident)
-    c = req["context"]
-    if c["host"] != "127.0.0.1" or type(c["port"]) is not int or not 1 <= c["port"] <= 65535:
+    c = req.get("context", {})
+    if c.get("host") != "127.0.0.1" or type(c.get("port")) is not int or not 1 <= c["port"] <= 65535:
         return _response("error", "expected numeric IPv4 loopback context", identity=ident)
     count = c.get("count", 1)
     if type(count) is not int or count < 1:
         return _response("error", "invalid count", identity=ident)
-    argv = _build_argv(tool_path, profile_id, version, c)
+    try:
+        argv = _build_argv(tool_path, profile_id, version, c)
+    except (ValueError, KeyError, TypeError) as exc:
+        return _response("error", f"{type(exc).__name__}: {exc}", identity=ident)
     replies = []
     for _ in range(count):
-        code, stdout, stderr = runner(
-            argv,
-            timeout=c.get("proc_timeout", 25),
-            extra_env={"MIBDIRS": ""},
-        )
-        if code != 0:
-            err = stderr.decode("utf-8", errors="replace").strip()
-            return _response("error", f"{tool_name} exited {code}: {err}", identity=ident)
-        replies.append(parse_output(stdout.decode("utf-8")))
+        try:
+            code, stdout, stderr = runner(
+                argv,
+                timeout=c.get("proc_timeout", 25),
+                extra_env={"MIBDIRS": ""},
+            )
+            if code != 0:
+                err = stderr.decode("utf-8", errors="replace").strip()
+                return _response("error", f"{tool_name} exited {code}: {err}", identity=ident)
+            replies.append(parse_output(stdout.decode("utf-8")))
+        except (OSError, ValueError, UnicodeDecodeError) as exc:
+            return _response("error", f"{type(exc).__name__}: {exc}", identity=ident)
     return _response("ok", identity=ident, replies=replies)
 
 
-def main() -> None:
-    req = json.load(sys.stdin)
-    sys.stdout.write(json.dumps(serve(req), sort_keys=True, separators=(",", ":")) + "\n")
+def main(argv: list[str] | None = None) -> int:
+    args = sys.argv[1:] if argv is None else argv
+    if "--version-json" in args:
+        tool_name = next((a for a in args if a != "--version-json"), "snmpget")
+        tool_path = shutil.which(tool_name)
+        if not tool_path:
+            sys.stdout.write(json.dumps({"error": f"{tool_name} not found on PATH"}) + "\n")
+            return 1
+        sys.stdout.write(
+            json.dumps({"name": tool_name, "version": _detect_version(tool_path)},
+                       sort_keys=True, separators=(",", ":")) + "\n"
+        )
+        return 0
+    try:
+        req = json.load(sys.stdin)
+        sys.stdout.write(json.dumps(serve(req), sort_keys=True, separators=(",", ":")) + "\n")
+        return 0
+    except Exception as exc:
+        sys.stdout.write(
+            json.dumps(_response("error", f"{type(exc).__name__}: {exc}"),
+                       sort_keys=True, separators=(",", ":")) + "\n"
+        )
+        return 1
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
