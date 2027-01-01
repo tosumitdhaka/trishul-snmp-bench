@@ -21,6 +21,7 @@ def main():
             p.add_argument("--order", choices=("balanced-serial", "serial"), default="balanced-serial")
         if name in ("replay", "compare"):
             p.add_argument("receipt", type=Path)
+            p.add_argument("--artifact-dir", type=Path, default=None)
         if name == "compare":
             p.add_argument("--pair", nargs=2, type=Path, action="append",
                            metavar=("MANIFEST", "RECEIPT"), default=[])

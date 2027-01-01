@@ -11,6 +11,10 @@ try:
 except ImportError:  # Functional checks remain usable elsewhere.
     resource = None
 
+class ControlError(ValueError):
+    """Raised when control policy validation or enforcement fails."""
+
+
 GIB = 1 << 30
 TIMING_SCOPES = ("startup-inclusive", "steady-state")
 _CONTROLLED_OPTIONAL_KEYS = frozenset({"memory_limit_bytes", "cpu_set", "timing_scope"})
@@ -31,9 +35,9 @@ def _normalize_cpu_set(policy):
     if (not isinstance(cpu_set, list) or not cpu_set
             or not all(_nonnegative(c) for c in cpu_set)
             or len(set(cpu_set)) != len(cpu_set)):
-        raise ValueError("cpu_set must be a non-empty list of unique nonnegative ints")
+        raise ControlError("cpu_set must be a non-empty list of unique nonnegative ints")
     if policy["cpu"] not in cpu_set:
-        raise ValueError("cpu must be included in cpu_set")
+        raise ControlError("cpu must be included in cpu_set")
     return sorted(cpu_set)
 
 
@@ -42,7 +46,7 @@ def _memory_limit(policy):
         return GIB
     limit = policy["memory_limit_bytes"]
     if not _positive(limit):
-        raise ValueError("memory_limit_bytes must be a positive int")
+        raise ControlError("memory_limit_bytes must be a positive int")
     return limit
 
 
@@ -51,13 +55,13 @@ def _timing_scope(policy):
         return "startup-inclusive"
     scope = policy["timing_scope"]
     if not isinstance(scope, str) or scope not in TIMING_SCOPES:
-        raise ValueError(f"timing_scope must be one of {TIMING_SCOPES}")
+        raise ControlError(f"timing_scope must be one of {TIMING_SCOPES}")
     return scope
 
 
 def policy_mode(policy):
     if not isinstance(policy, dict):
-        raise ValueError("control policy must be an object")
+        raise ControlError("control policy must be an object")
     mode = policy.get("mode")
     if mode == "functional" and set(policy) == {"mode"}:
         return mode
@@ -70,7 +74,7 @@ def policy_mode(policy):
             _memory_limit(policy)
             _timing_scope(policy)
             return mode
-    raise ValueError("expected functional or controlled with one nonnegative CPU id")
+    raise ControlError("expected functional or controlled with one nonnegative CPU id")
 
 
 def _reading():
@@ -87,13 +91,13 @@ def _pin(policy, *, participant=False):
     memory_limit = _memory_limit(policy)
     if (not hasattr(os, "sched_setaffinity") or resource is None
             or not hasattr(resource, "RLIMIT_AS")):
-        raise ValueError("affinity/RLIMIT_AS unsupported")
+        raise ControlError("affinity/RLIMIT_AS unsupported")
     soft, hard = resource.getrlimit(resource.RLIMIT_AS)
     allowed = os.sched_getaffinity(0)
     if not all(cpu in allowed for cpu in cpu_set):
-        raise ValueError("requested CPU is not currently allowed")
+        raise ControlError("requested CPU is not currently allowed")
     if any(n != resource.RLIM_INFINITY and n < memory_limit for n in (soft, hard)):
-        raise ValueError("pre-existing address-space limit tighter than requested limit")
+        raise ControlError("pre-existing address-space limit tighter than requested limit")
     os.sched_setaffinity(0, set(cpu_set))
     resource.setrlimit(resource.RLIMIT_AS, (memory_limit, memory_limit if participant else hard))
 
@@ -124,7 +128,7 @@ class _Slot:
     def mark(self, boundary):
         next_name = ("fixture_ready", "participant_returned")
         if len(self.phases) >= 2 or boundary != next_name[len(self.phases)]:
-            raise ValueError("unexpected phase boundary")
+            raise ControlError("unexpected phase boundary")
         self.phases.append(time.perf_counter_ns())
 
     def metrics(self):
@@ -146,11 +150,11 @@ class _Slot:
 
     def observations(self, paths):
         if len(paths) != 1:
-            raise ValueError("expected one participant role observation")
+            raise ControlError("expected one participant role observation")
         with Path(paths[0]).open(encoding="utf-8") as source:
             payload = source.read(65537)
         if len(payload) > 65536:
-            raise ValueError("oversize control observation")
+            raise ControlError("oversize control observation")
         result = {"fixture_host_start": self.before, "fixture_host_end": _reading(),
                   "participant_pre_exec": json.loads(payload), "process_tree_cap": "not-verified"}
         validate_controls(result, self.policy)
@@ -164,7 +168,7 @@ def slot(policy):
         yield _Slot(policy)
         return
     if not hasattr(os, "sched_setaffinity") or resource is None or not hasattr(resource, "RLIMIT_AS"):
-        raise ValueError("controlled mode unavailable on this host")
+        raise ControlError("controlled mode unavailable on this host")
     cpus = os.sched_getaffinity(0)
     limits = resource.getrlimit(resource.RLIMIT_AS)
     try:
@@ -181,7 +185,7 @@ def wrap(argv, policy, observation_path):
     """Wrap just the target launch. Use with subprocess shell=False and private output."""
     policy_mode(policy)
     if not argv or not all(isinstance(v, str) and v for v in argv):
-        raise ValueError("expected application argv")
+        raise ControlError("expected application argv")
     return [sys.executable, "-I", "-B", str(Path(__file__).resolve()), json.dumps(policy),
             str(Path(observation_path).absolute()), *argv]
 
@@ -192,27 +196,27 @@ def validate_controls(obs, policy):
     expected_mem = _memory_limit(policy) if mode == "controlled" else None
     roles = ("fixture_host_start", "fixture_host_end", "participant_pre_exec")
     if not isinstance(obs, dict) or set(obs) != {*roles, "process_tree_cap"} or obs["process_tree_cap"] != "not-verified":
-        raise ValueError("invalid control evidence or unsupported aggregate claim")
+        raise ControlError("invalid control evidence or unsupported aggregate claim")
     for role in roles:
         row = obs[role]
         if not isinstance(row, dict) or set(row) != {"pid", "affinity", "as_limit_bytes"}:
-            raise ValueError("missing role observation")
+            raise ControlError("missing role observation")
         pid, cpus, limits = row["pid"], row["affinity"], row["as_limit_bytes"]
         if not _nonnegative(pid) or not pid:
-            raise ValueError("invalid role pid")
+            raise ControlError("invalid role pid")
         if cpus is not None and (not isinstance(cpus, list) or not cpus
                                   or not all(_nonnegative(c) for c in cpus)
                                   or cpus != sorted(set(cpus))):
-            raise ValueError("invalid observed affinity")
+            raise ControlError("invalid observed affinity")
         if limits is not None and (not isinstance(limits, list) or len(limits) != 2
                                   or not all(n is None or _nonnegative(n) for n in limits)
                                   or (limits[1] is not None and (limits[0] is None or limits[0] > limits[1]))):
-            raise ValueError("invalid observed RLIMIT_AS")
+            raise ControlError("invalid observed RLIMIT_AS")
         if mode == "controlled" and (cpus != expected_cpus or not limits or limits[0] != expected_mem
                                      or (role == roles[2] and limits[1] != expected_mem)):
-            raise ValueError("per-process controls not observed")
+            raise ControlError("per-process controls not observed")
     if obs[roles[0]]["pid"] != obs[roles[1]]["pid"] or obs[roles[0]]["pid"] == obs[roles[2]]["pid"]:
-        raise ValueError("invalid fixture/participant process roles")
+        raise ControlError("invalid fixture/participant process roles")
 
 
 if __name__ == "__main__":
