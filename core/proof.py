@@ -52,6 +52,8 @@ def _metrics(row, mode):
         if type(n) is not int or n < 0 or (key == "wall_ns" and n == 0):
             raise ValueError("invalid " + key)
     phases = row["phase_wall_ns"]
+    if phases is None and mode == "controlled":
+        raise ValueError("controlled success missing phase times")
     if phases is not None and (not isinstance(phases, dict)
             or set(phases) != {"fixture_setup", "whole_participant_invocation", "finish_and_teardown"}
             or any(type(n) is not int or n < 0 for n in phases.values())
@@ -76,6 +78,8 @@ def replay(record, plan_sha256, expected, verify, policy):
     seen_ids = set()
     good = 0
     for target, row in zip(expected, rows):
+        if not isinstance(target, dict) or type(target.get("eligible")) is not bool:
+            raise ValueError("missing declared capability eligibility in plan")
         if type(row) is not dict or set(row) != SLOT:
             raise ValueError("invalid slot fields")
         if (not isinstance(row["id"], str) or not row["id"] or row["id"] in seen_ids
@@ -90,6 +94,8 @@ def replay(record, plan_sha256, expected, verify, policy):
         status = row["status"]
         if not isinstance(status, str):
             raise ValueError("invalid status")
+        if not target["eligible"] and status != "unsupported":
+            raise ValueError("profile absent from locked adapter descriptor")
         if status in EXCLUDED:
             if not row["reason"].strip() or any(row[k] for k in datafields):
                 raise ValueError("exclusion must explain absence, not carry passing evidence")

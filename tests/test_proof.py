@@ -36,7 +36,7 @@ class EvidenceTests(unittest.TestCase):
         row = {**wanted, "status": policy["mode"] + "_ok", "reason": "", "raw": raw,
                "fixture": {"seen": 1}, "metrics": metrics, "controls": observations}
         row["proof"] = verify(row)
-        return row, wanted
+        return row, dict(wanted, eligible=True)
 
     def test_functional_roundtrip_and_phase_fences(self):
         policy = {"mode": "functional"}
@@ -78,17 +78,29 @@ class EvidenceTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     proof.replay(proof.receipt(self.lock, [changed]), self.lock, [target], verify, policy)
 
+    def test_locked_eligibility_cannot_be_bypassed_with_valid_proof(self):
+        policy = {"mode":"functional"}
+        row, target = self.build(policy)
+        for expected in (dict(target, eligible=False), dict(target, eligible=1),
+                         {k:v for k,v in target.items() if k!="eligible"}):
+            with self.assertRaises(ValueError):
+                proof.replay(proof.receipt(self.lock,[row]),self.lock,[expected],verify,policy)
+        excluded = {**row, "status":"blocked","reason":"unavailable control",
+                    **dict.fromkeys(("raw","fixture","metrics","controls","proof"), {})}
+        with self.assertRaisesRegex(ValueError,"locked adapter"):
+            proof.replay(proof.receipt(self.lock,[excluded]),self.lock,[dict(target,eligible=False)],verify,policy)
+
     def test_exclusion_never_scored_as_a_success(self):
         target = {"id": "B", "arm": "B", "identity": {"interface": "unavailable"}}
         row = {**target, "status": "unsupported", "reason": "adapter lacks capability",
                **dict.fromkeys(("raw", "fixture", "metrics", "controls", "proof"), {})}
         def must_not_run(_):
             self.fail("attempted to verify absent or execute participant")
-        result = proof.replay(proof.receipt(self.lock, [row]), self.lock, [target], must_not_run, {"mode":"functional"})
+        result = proof.replay(proof.receipt(self.lock, [row]), self.lock, [dict(target,eligible=False)], must_not_run, {"mode":"functional"})
         self.assertEqual((result["successful"], result["excluded"]), (0, 1))
         for variant in (dict(row, reason=" "), dict(row, proof={"ok": True})):
             with self.subTest(reason=variant["reason"]), self.assertRaises(ValueError):
-                proof.replay(proof.receipt(self.lock, [variant]), self.lock, [target], must_not_run, {"mode":"functional"})
+                proof.replay(proof.receipt(self.lock, [variant]), self.lock, [dict(target,eligible=False)], must_not_run, {"mode":"functional"})
 
     def test_rejects_non_json_and_invalid_policy(self):
         for data in ([float("nan")], {"ms": float("inf")}, {1:"x"}, (3,)):
@@ -101,6 +113,17 @@ class EvidenceTests(unittest.TestCase):
 
 @unittest.skipUnless(sys.platform.startswith("linux"), "Linux per-process resource controls")
 class LinuxControlsTests(unittest.TestCase):
+    def test_controlled_requires_all_phase_markers(self):
+        import os
+        policy = {"mode":"controlled","cpu":min(os.sched_getaffinity(0))}
+        # Call the existing real subprocess fixture under controlled policy.
+        row, target = EvidenceTests().build(policy)
+        baseline = proof.receipt(EvidenceTests.lock,[row])
+        self.assertEqual(proof.replay(baseline,EvidenceTests.lock,[target],verify,policy)["successful"],1)
+        row["metrics"]["phase_wall_ns"] = None
+        with self.assertRaisesRegex(ValueError,"missing phase"):
+            proof.replay(proof.receipt(EvidenceTests.lock,[row]),EvidenceTests.lock,[target],verify,policy)
+
     def test_actual_worker_limits_and_restore(self):
         import os
         import resource
