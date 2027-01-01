@@ -1,0 +1,17 @@
+[package]
+name = "smi-native"
+version = "0.2.0"
+edition = "2024"
+rust-version = "1.88"
+publish = false
+
+[features]
+default = []
+arm-trishul-smi = ["dep:trishul-smi"]
+arm-mib-rs = ["dep:mib-rs"]
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+trishul-smi = { version = "0.1.2", optional = true }
+mib-rs = { version = "0.1", optional = true }

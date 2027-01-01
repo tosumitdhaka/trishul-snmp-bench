@@ -1,0 +1,13 @@
+{
+  "id": "mib-rs",
+  "protocol": 1,
+  "interface": "native-executable",
+  "cohort": "rust-smi-lib",
+  "argv": ["{runtime}"],
+  "capabilities": [
+    "smi.v2.parse",
+    "smi.v2.load",
+    "smi.v2.emit",
+    "smi.v2.compile.local-dependency"
+  ]
+}
