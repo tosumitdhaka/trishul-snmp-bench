@@ -1,8 +1,8 @@
 # trishul-snmp-bench
 
-Compare **specific work**, not package names. This Python 3.11+ harness runs
+Compare **specific work**, not package names. This Python 3.11–3.15 harness runs
 trusted local SNMP clients or SMI compilers against independent fixtures.
-Version `0.1.1` identifies the **harness**, not any participant. The
+Version `0.1.2` identifies the **harness**, not any participant. The
 controller uses only the Python standard library (`dependencies = []`).
 Participants run from separate installations; running the harness does not
 install packages or fetch data.
@@ -27,6 +27,21 @@ a balanced AB/BA repeat schedule (`core/schedule.py`) and emit a `schema: 2`
 receipt containing per-slot `timing_distribution` quantiles and optional
 content-addressed `aux_proofs` artifacts (`core/artifacts.py`). Single-shot runs
 (`--warmup 0 --repeats 1`) continue to emit `schema: 1` receipts.
+
+## Using with Python & Rust Tools
+
+- **Python & PyO3 wheels**: Install each participant version in its own isolated
+  virtual environment, generate an identity lock with
+  `python bench.py inspect identity-draft.json`, and run against the modular
+  Python adapters (for example `adapters/snmp/python_clients.py`).
+- **Rust & native CLI tools**: Build the Cargo runner crates
+  (`runners/snmp-native`, `runners/smi-native`) or configure isolated CLI
+  wrappers (`adapters/snmp/netsnmp_cli.py`, `adapters/smi/native_smi_cli.py`),
+  recording optional `build` provenance and `version_mode` (`json`, `regex`, or
+  `wrapper`) when locking the executable with `bench.py inspect`.
+
+See the [Python & Rust/CLI usage guide](docs/usage-python-and-rust.md) for
+end-to-end setup and manifest examples.
 
 ## Generic N-way cohorts
 
@@ -65,6 +80,20 @@ participant-pre-exec boundaries. See
 [controls and strict replay](docs/evidence.md) for scopes, metrics and
 independent retention of the written receipt's SHA-256. Keep receipts and
 machine-local manifests outside the repository.
+
+## Documentation
+
+- [Python & Rust/CLI usage guide](docs/usage-python-and-rust.md) — step-by-step setup and manifest workflows
+- [SNMP profile staging](profiles/snmp/README.md) & [SMI profile staging](profiles/smi/README.md) — input staging and manifests
+- [Controls and strict replay](docs/evidence.md) — resource controls, `schema: 1`/`schema: 2` receipts, and strict replay
+- [Capability decisions and exclusions](docs/coverage.md) — supported scopes and deferred items
+- [Historical evidence](docs/history.md) — archival records and exact SHA-256 hashes
+
+## Releases
+
+Pushing a `v*` tag whose version matches `pyproject.toml` automatically runs
+the test suite and publishes a GitHub Release via
+`.github/workflows/release.yml`.
 
 ## What is covered?
 
