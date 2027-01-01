@@ -1,0 +1,63 @@
+name: Native Smoke
+"on":
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "runners/**"
+      - "adapters/**"
+      - ".github/workflows/native-smoke.yml"
+permissions:
+  contents: read
+
+jobs:
+  rust-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Check native Rust runner manifests
+        run: |
+          set -euo pipefail
+          checked=0
+          for manifest in runners/snmp-native/Cargo.toml runners/smi-native/Cargo.toml; do
+            if [ -f "$manifest" ]; then
+              cargo check --manifest-path "$manifest"
+              checked=1
+            else
+              echo "Skipping missing manifest: $manifest"
+            fi
+          done
+          if [ "$checked" -eq 0 ]; then
+            echo "No native Rust runner manifests present yet."
+          fi
+
+  cli-tools-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Report optional native CLI tools
+        run: |
+          for tool in snmpget smidump; do
+            if command -v "$tool" >/dev/null 2>&1; then
+              echo "$tool: $(command -v "$tool")"
+            else
+              echo "$tool: not installed (optional)"
+            fi
+          done
+      - name: Run native unit tests if present
+        run: |
+          set -euo pipefail
+          if compgen -G "tests/test_*native*.py" >/dev/null; then
+            python3 -B -m unittest discover -s tests -p 'test_*native*.py' -v
+          else
+            echo "No tests/test_*native*.py files present yet."
+          fi
