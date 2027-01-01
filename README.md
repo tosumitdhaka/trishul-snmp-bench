@@ -1,10 +1,11 @@
 # trishul-snmp-bench
 
-Compare **specific work**, not package names. This unreleased Python 3.11+
-harness runs trusted local SNMP clients or SMI compilers against independent
-fixtures. Version `0.1.0.dev0` identifies the **harness**, not any participant.
-The controller uses the standard library. Participants run from separate
-installations; running the harness does not install packages or fetch data.
+Compare **specific work**, not package names. This Python 3.11+ harness runs
+trusted local SNMP clients or SMI compilers against independent fixtures.
+Version `0.1.1` identifies the **harness**, not any participant. The
+controller uses only the Python standard library (`dependencies = []`).
+Participants run from separate installations; running the harness does not
+install packages or fetch data.
 
 ## Run a profile
 
@@ -18,39 +19,58 @@ path:
 python bench.py plan "$MANIFEST"
 python bench.py run "$MANIFEST" --out "$RECEIPT"
 python bench.py replay "$MANIFEST" "$RECEIPT"
+python bench.py compare "$MANIFEST" "$RECEIPT" --pair "$MANIFEST_2" "$RECEIPT_2"
 ```
+
+Use `--warmup N --repeats M --order balanced-serial|serial` on `run` to execute
+a balanced AB/BA repeat schedule (`core/schedule.py`) and emit a `schema: 2`
+receipt containing per-slot `timing_distribution` quantiles and optional
+content-addressed `aux_proofs` artifacts (`core/artifacts.py`). Single-shot runs
+(`--warmup 0 --repeats 1`) continue to emit `schema: 1` receipts.
+
+## Generic N-way cohorts
+
+`bench.py compare` replays each receipt strictly before ranking and groups
+successful arms **strictly within their apples-to-apples cohort**
+(`core/cohort.py`)—cross-cohort comparisons are rejected rather than mixed:
+
+- SNMP: `python-snmp-typed`, `python-snmp-values`, `python-snmp-v3arch`,
+  `python-snmp-v1arch`, `rust-snmp-native`, `cli-snmp`
+- SMI: `python-smi`, `rust-smi-lib`, `native-smi-cli`
+
+Adapters span modular Python clients (`adapters/snmp/python_clients.py`), native
+CLI wrappers with isolated environments (`adapters/snmp/netsnmp_cli.py`,
+`adapters/smi/native_smi_cli.py`), and Rust 2024 runner crates
+(`runners/snmp-native`, `runners/smi-native`). SMI suites also cover OID
+resolution, case-collision handling, SARIF output, and determinism checks.
 
 A manifest selects one suite, profile, oracle and control policy and lists the
 participants in order. To try another compatible release, create a separate
 installation, change the arm's version and hashes in the **input data**, and
-regenerate the manifest. Do not change the runner or relabel a wheel to make an
-incompatible build pass. `python bench.py inspect identity-draft.json` derives
-locks for a **trusted local** installation. An installed-tree fingerprint and a
-wheel digest answer different questions; keep known-good source hashes
-separately. A Rust-backed Python wheel is not a native Rust API benchmark.
+regenerate the manifest. `python bench.py inspect identity-draft.json` derives
+locks for a **trusted local** installation, including optional `build`
+provenance and `version_mode` (`json`, `regex`, or `wrapper`) for native
+executables.
 
-Inspect every slot, including exclusions. A functional pass means the
-declared work passed its oracle; it does not rank libraries. Replay checks
-recorded results against a separately supplied trusted manifest, checks the
-ordered slot/eligibility and proof contracts, and reports successes and
-exclusions. A valid record is not a claim that all participants passed. Replay
-does not rerun participants or authenticate unsigned measurements. Suite hooks and
-adapters are executable code, **not sandboxed**.
+Inspect every slot, including exclusions. A functional pass means the declared
+work passed its oracle; it does not rank libraries. Replay checks recorded
+results against a separately supplied trusted manifest, checks the ordered
+slot/eligibility and proof contracts, and reports successes and exclusions.
+Replay does not rerun participants or authenticate unsigned measurements. Suite
+hooks and adapters are executable code, **not sandboxed**.
 
-On platforms that can enforce it, controlled mode selects one allowed CPU
-and a **per-process** 1 GiB virtual address-space limit at the fixture-host
-and participant-pre-exec boundaries. This is not 1 GiB of
-resident memory, a group-wide cgroup limit, or an exclusive physical CPU.
-A controlled pass alone does not establish matching work or statistically
-stable timing. See [controls and strict replay](docs/evidence.md) for scopes,
-metrics and independent retention of the written receipt's SHA-256. Keep
-receipts and machine-local manifests outside the repository.
+On platforms that can enforce it, controlled mode selects one allowed CPU and
+a **per-process** 1 GiB virtual address-space limit at the fixture-host and
+participant-pre-exec boundaries. See
+[controls and strict replay](docs/evidence.md) for scopes, metrics and
+independent retention of the written receipt's SHA-256. Keep receipts and
+machine-local manifests outside the repository.
 
 ## What is covered?
 
 See the [capability decisions and exclusions](docs/coverage.md).
-[Historical evidence and its exact hashes](docs/history.md) are separate:
-an archived result does not establish a current competitor comparison.
+[Historical evidence and its exact hashes](docs/history.md) are separate: an
+archived result does not establish a current competitor comparison.
 
 Run repository checks with `python -B -m unittest discover -s tests -v`.
 Distributed under the [MIT license](LICENSE).
