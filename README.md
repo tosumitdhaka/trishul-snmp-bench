@@ -1,32 +1,56 @@
 # trishul-snmp-bench
 
-A neutral, version-selectable benchmark harness for SNMP libraries and SMI compilers.
+Compare **specific work**, not package names. This unreleased Python 3.11+
+harness runs trusted local SNMP clients or SMI compilers against independent
+fixtures. Version `0.1.0.dev0` identifies the **harness**, not any participant.
+The controller uses the standard library. Participants run from separate
+installations; running the harness does not install packages or fetch data.
 
-**Development baseline, unreleased.** This checkout currently defines project
-metadata and continuous integration, not an executable benchmark. Benchmark
-commands, participant adapters, workload profiles and evidence/replay contracts
-will be integrated in separately reviewed changes. The harness version is
-independent of any participant library's version.
+## Run a profile
 
-## Development checks
-
-Use Python 3.11 or newer. The initial repository contract has no third-party
-runtime dependencies:
+Choose a [loopback SNMP GET](profiles/snmp/README.md) or an
+[offline two-module SMI compile](profiles/smi/README.md). Follow the profile's
+instructions to stage verified inputs and produce a manifest outside this
+checkout. From the repository root, with your own manifest and a **new** receipt
+path:
 
 ```sh
-python -B -m unittest discover -s tests -v
+python bench.py plan "$MANIFEST"
+python bench.py run "$MANIFEST" --out "$RECEIPT"
+python bench.py replay "$MANIFEST" "$RECEIPT"
 ```
 
-The CI workflow runs the test suite on supported Python versions, including
-pull requests targeting the development integration branch. A run discovering
-zero tests is an error in CI.
+A manifest selects one suite, profile, oracle and control policy and lists the
+participants in order. To try another compatible release, create a separate
+installation, change the arm's version and hashes in the **input data**, and
+regenerate the manifest. Do not change the runner or relabel a wheel to make an
+incompatible build pass. `python bench.py inspect identity-draft.json` derives
+locks for a **trusted local** installation. An installed-tree fingerprint and a
+wheel digest answer different questions; keep known-good source hashes
+separately. A Rust-backed Python wheel is not a native Rust API benchmark.
 
-## Historical evidence
+Inspect every slot, including exclusions. A functional pass means the
+declared work passed its oracle; it does not rank libraries. Replay checks
+recorded results against a separately supplied trusted manifest, checks the
+ordered slot/eligibility and proof contracts, and reports successes and
+exclusions. A valid record is not a claim that all participants passed. Replay
+does not rerun participants or authenticate unsigned measurements. Suite hooks and
+adapters are executable code, **not sandboxed**.
 
-The earlier research snapshot remains available at
-[commit 86d8a28c](https://github.com/tosumitdhaka/trishul-snmp-bench/tree/86d8a28c7da757a00721e5570dae9e5fdf5e4757)
-in [draft PR #1](https://github.com/tosumitdhaka/trishul-snmp-bench/pull/1).
-Its artifacts are historical observations, not current competitor results or
-claims of a released harness. They are not copied into this development tree.
+On platforms that can enforce it, controlled mode selects one allowed CPU
+and a **per-process** 1 GiB virtual address-space limit at the fixture-host
+and participant-pre-exec boundaries. This is not 1 GiB of
+resident memory, a group-wide cgroup limit, or an exclusive physical CPU.
+A controlled pass alone does not establish matching work or statistically
+stable timing. See [controls and strict replay](docs/evidence.md) for scopes,
+metrics and independent retention of the written receipt's SHA-256. Keep
+receipts and machine-local manifests outside the repository.
 
+## What is covered?
+
+See the [capability decisions and exclusions](docs/coverage.md).
+[Historical evidence and its exact hashes](docs/history.md) are separate:
+an archived result does not establish a current competitor comparison.
+
+Run repository checks with `python -B -m unittest discover -s tests -v`.
 Distributed under the [MIT license](LICENSE).
