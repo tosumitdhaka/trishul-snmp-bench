@@ -115,7 +115,13 @@ def _encode_subid(n: int) -> bytes:
 
 def encode_oid(oid: str) -> bytes:
     arcs = [int(p) for p in oid.strip(".").split(".")]
-    if len(arcs) < 2 or arcs[0] > 2 or (arcs[0] < 2 and arcs[1] >= 40):
+    if (
+        len(arcs) < 2
+        or arcs[0] < 0
+        or arcs[1] < 0
+        or arcs[0] > 2
+        or (arcs[0] < 2 and arcs[1] >= 40)
+    ):
         raise ValueError(f"invalid OID: {oid!r}")
     body = bytearray(_encode_subid(40 * arcs[0] + arcs[1]))
     for arc in arcs[2:]:
@@ -128,11 +134,16 @@ def decode_oid(raw: bytes) -> str:
         raise ValueError("empty OID payload")
     arcs: list[int] = []
     acc = 0
+    in_subid = False
     for b in raw:
+        if not in_subid and b == 0x80:
+            raise ValueError("non-minimal leading 0x80 padding in OID subidentifier")
+        in_subid = True
         acc = (acc << 7) | (b & 0x7F)
         if not (b & 0x80):
             arcs.append(acc)
             acc = 0
+            in_subid = False
     if raw[-1] & 0x80:
         raise ValueError("truncated OID subidentifier")
     first = arcs[0]
@@ -168,12 +179,18 @@ def encode_value(tag: int, value) -> bytes:
 def decode_value(buf: bytes, pos: int) -> tuple[tuple[int, object], int]:
     tag, raw, end = decode_tlv(buf, pos)
     if tag in _NULL_TAGS:
+        if raw != b"":
+            raise ValueError(f"non-empty payload for NULL/exception tag {tag:#x}")
         return (tag, None), end
     if tag == TAG_INTEGER:
         return (tag, decode_int(raw)), end
     if tag in _UINT_TAGS:
         return (tag, decode_uint(raw)), end
-    if tag in (TAG_OCTET_STRING, TAG_IPADDRESS):
+    if tag == TAG_OCTET_STRING:
+        return (tag, raw), end
+    if tag == TAG_IPADDRESS:
+        if len(raw) != 4:
+            raise ValueError("IpAddress must be 4 bytes")
         return (tag, raw), end
     if tag == TAG_OID:
         return (tag, decode_oid(raw)), end
