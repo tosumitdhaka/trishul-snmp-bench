@@ -1,0 +1,47 @@
+name: Check
+"on":
+  pull_request:
+  push:
+    branches:
+      - main
+      - "integration/**"
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Verify zero third-party dependencies
+        run: |
+          python -B - <<'PY'
+          import pathlib, tomllib
+          data = tomllib.loads(pathlib.Path("pyproject.toml").read_text(encoding="utf-8"))
+          deps = data.get("project", {}).get("dependencies")
+          if deps != []:
+              raise SystemExit(f"expected dependencies = [], got {deps!r}")
+          PY
+      - name: Run repository tests
+        run: |
+          python -B - <<'PY'
+          import unittest
+          suite = unittest.defaultTestLoader.discover("tests")
+          if suite.countTestCases() == 0:
+              raise SystemExit("no tests discovered")
+          result = unittest.TextTestRunner(verbosity=2).run(suite)
+          raise SystemExit(not result.wasSuccessful())
+          PY
+      - name: Cohort comparison smoke check
+        run: |
+          python -B -c "import core.cohort, core.schedule; r = core.schedule.compare_by_cohort([{'arm_id': 'a', 'cohort': core.cohort.PYTHON_SNMP_TYPED, 'timing_scope': 'startup-inclusive', 'median_ns': 100, 'p95_ns': 120, 'p99_ns': 130, 'median_ops_per_sec': 10000000.0}, {'arm_id': 'b', 'cohort': core.cohort.CLI_SNMP, 'timing_scope': 'startup-inclusive', 'median_ns': 50, 'p95_ns': 60, 'p99_ns': 70, 'median_ops_per_sec': 20000000.0}]); assert len(r) == 2, r"

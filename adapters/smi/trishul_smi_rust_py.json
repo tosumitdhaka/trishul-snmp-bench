@@ -1,0 +1,13 @@
+{
+  "id": "trishul-smi-rust-py",
+  "protocol": 1,
+  "interface": "python-native-binding",
+  "cohort": "python-smi",
+  "argv": ["{runtime}", "-I", "-B", "compiler.py", "binding"],
+  "capabilities": [
+    "smi.v2.parse",
+    "smi.v2.load",
+    "smi.v2.emit",
+    "smi.v2.compile.local-dependency"
+  ]
+}

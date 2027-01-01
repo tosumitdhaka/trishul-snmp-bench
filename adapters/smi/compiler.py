@@ -1,0 +1,141 @@
+"""Thin offline public-API adapters. Native JSON formats terminate here."""
+import asyncio
+from hashlib import sha256
+import importlib
+from importlib.metadata import version
+import json
+import math
+from pathlib import Path
+import sys
+
+ENGINES = {"tsmi": ("trishul-smi", "trishul_smi"),
+           "binding": ("trishul-smi-rust", "trishul_smi_rust.trishul_smi_rust"),
+           "pysmi": ("pysmi", "pysmi")}
+
+
+def compile_local(engine, package, ctx):
+    src, out, target = Path(ctx["source"]), Path(ctx["output"]), ctx["target"]
+    if engine == "pysmi":
+        from pysmi.codegen import JsonCodeGen
+        from pysmi.compiler import MibCompiler
+        from pysmi.parser import SmiV2Parser
+        from pysmi.reader import FileReader
+        from pysmi.writer import FileWriter
+        compiler = MibCompiler(SmiV2Parser(), JsonCodeGen(),
+                               FileWriter(str(out)).set_options(suffix=".json"))
+        compiler.add_sources(FileReader(str(src)))  # no borrowers, searchers or online reader
+        results = compiler.compile(target, genTexts=True)
+        return {k: str(v) for k, v in results.items()}, [
+            k for k, v in results.items() if getattr(v, "error", None) or str(v) == "missing"
+        ], None  # no equivalent per-module warnings field
+    if engine == "tsmi":
+        # Only explicitly registered readers are used by the compiler API.
+        conf = package.CompilerConfig(output_dir=out, formats=["json"], cache_dir=None,
+                                      reproducible=True, permissive=False)
+        results = asyncio.run(package.MibCompiler(conf).add_reader(package.FileReader(src)).compile(target))
+        clean = [(r.name, r.status, r.missing_dependencies, r.warnings, r.error) for r in results]
+    else:
+        results = package.compile_modules([target], [str(src)], output_dir=str(out),
+                                          reproducible=True, permissive=False, cache_dir=None, jobs=1)
+        clean = [(r["name"], r["status"], r.get("missing_dependencies"), r["warnings"],
+                  r.get("error")) for r in results]
+    outcomes, missing = {}, set()
+    unknown_missing = False
+    warnings = 0
+    for name, status, dependencies, row_warnings, error in clean:
+        if name in outcomes:
+            raise ValueError("duplicate compiler module result")
+        outcomes[name] = status if not error else "failed"
+        if dependencies is None:
+            unknown_missing = True
+        else:
+            missing.update(dependencies)
+        warnings += len(row_warnings)
+    # An absent field in one row cannot erase an explicit failure in another.
+    return outcomes, (None if unknown_missing and not missing else sorted(missing)), warnings
+
+
+def decode_native(raw):
+    """Fail closed on ambiguous or non-finite native JSON, including nested fields."""
+    def unique(pairs):
+        result = dict(pairs)
+        if len(result) != len(pairs):
+            raise ValueError("duplicate field in native compiler output")
+        return result
+
+    def finite_number(token):
+        value = float(token)
+        if not math.isfinite(value):
+            raise ValueError("non-finite number in native compiler output")
+        return value
+
+    return json.loads(raw, object_pairs_hook=unique, parse_constant=finite_number,
+                      parse_float=finite_number)
+
+
+def projection(engine, name, data, subjects):
+    if engine == "pysmi":
+        if data["meta"]["module"] != name:
+            raise ValueError("module/output mismatch")
+        objects = {k: v for k, v in data.items() if k not in ("meta", "imports")}
+    else:
+        if data["module"] != name:
+            raise ValueError("module/output mismatch")
+        objects = data["objects"]
+    result = {}
+    for symbol, obj in objects.items():
+        if "name" in obj and obj["name"] != symbol:
+            raise ValueError("symbol/output name mismatch")
+        cls = obj["class"]
+        syntax = obj.get("syntax")
+        if isinstance(syntax, dict):
+            syntax = syntax["type"]
+        # Some engines call a plain OBJECT IDENTIFIER an objectidentity. The
+        # contract compares only the OID namespace role, not its source keyword.
+        role = {"moduleidentity": "module", "objectidentity": "branch",
+                "objectidentifier": "branch", "objecttype": "scalar"}[cls]
+        if role == "scalar" and obj.get("nodetype") != "scalar":
+            raise ValueError("wrong scalar node type")
+        result[symbol] = [obj["oid"], role, syntax, obj.get("maxaccess", obj.get("max_access")),
+                          obj.get("status")]
+    return {"symbols": result, "imports_local": {k: sorted(v) for k, v in data["imports"].items()
+                                                 if k in subjects}}
+
+
+def main():
+    engine = sys.argv[1]
+    dist, mod = ENGINES[engine]
+    request = json.load(sys.stdin)
+    identity = {}
+    try:
+        if request["protocol"] != 1 or request["op"] not in ("run", "probe"):
+            raise ValueError("unknown operation")
+        package = importlib.import_module(mod)
+        identity = {"distribution": dist, "module": mod, "version": version(dist),
+                    "origin": str(Path(package.__file__).resolve())}
+        obs = {}
+        if request["op"] == "run":
+            ctx = request["context"]
+            outcomes, missing, warnings = compile_local(engine, package, ctx)
+            root = Path(ctx["output"])
+            documents, hashes = {}, {}
+            for path in root.iterdir():
+                if not path.is_file():
+                    continue
+                raw = path.read_bytes()
+                documents[path.name] = decode_native(raw)
+                hashes[path.name] = sha256(raw).hexdigest()
+            modules = {name: projection(engine, name, documents[name + ".json"], ctx["subjects"])
+                       for name in ctx["subjects"]}
+            obs = {"target": ctx["target"], "outcomes": outcomes, "missing": missing,
+                   "warnings": warnings, "modules": modules, "artifact_hashes": hashes}
+        result = dict(status="ok", observed=obs, reason="")
+    except ImportError as exc:
+        result = dict(status="unavailable", observed={}, reason=str(exc))
+    except Exception as exc:
+        result = dict(status="error", observed={}, reason=type(exc).__name__ + ": " + str(exc))
+    print(json.dumps(dict(protocol=1, identity=identity, **result)))
+
+
+if __name__ == "__main__":
+    main()

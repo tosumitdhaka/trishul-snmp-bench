@@ -1,0 +1,15 @@
+{
+  "id": "binding",
+  "protocol": 1,
+  "capabilities": [
+    "smi.v2.compile.local-dependency"
+  ],
+  "interface": "python-native-binding",
+  "argv": [
+    "{runtime}",
+    "-I",
+    "-B",
+    "compiler.py",
+    "binding"
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "id": "smidump",
+  "protocol": 1,
+  "interface": "native-executable",
+  "cohort": "native-smi-cli",
+  "argv": ["{runtime}", "-I", "-B", "native_smi_cli.py", "smidump"],
+  "capabilities": [
+    "smi.v2.parse",
+    "smi.v2.load",
+    "smi.v2.emit",
+    "smi.v2.compile.local-dependency"
+  ]
+}

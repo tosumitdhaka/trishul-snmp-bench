@@ -1,0 +1,12 @@
+{
+  "id": "trishul-snmp-rust-py",
+  "protocol": 1,
+  "interface": "python-native-binding",
+  "cohort": "python-snmp-values",
+  "argv": ["{runtime}", "-I", "-B", "python_clients.py", "trishul_snmp_rust_py"],
+  "capabilities": [
+    "snmp.v2c.get.integer",
+    "snmp.v2c.get.mixed-values",
+    "snmp.v2c.get.batch20"
+  ]
+}
