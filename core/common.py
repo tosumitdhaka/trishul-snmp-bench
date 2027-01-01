@@ -10,6 +10,7 @@ import tempfile
 import time
 
 LIMIT = 2 << 20
+_ENV_ALLOWLIST = ("PATH", "LANG", "LC_ALL", "SYSTEMROOT")
 
 
 def need(value, message):
@@ -17,24 +18,54 @@ def need(value, message):
         raise ValueError(message)
 
 
+def _check_limit(limit: int) -> int:
+    need(type(limit) is int and limit > 0, "size limit must be a positive integer")
+    return limit
+
+
+def _build_env(extra_env: dict[str, str] | None = None) -> dict[str, str]:
+    env = {k: os.environ[k] for k in _ENV_ALLOWLIST if k in os.environ}
+    if extra_env is not None:
+        need(isinstance(extra_env, dict), "extra_env must be a dict")
+        for key, value in extra_env.items():
+            need(isinstance(key, str) and key and "\x00" not in key and "=" not in key,
+                 "invalid extra_env key")
+            need(isinstance(value, str) and "\x00" not in value,
+                 "invalid extra_env value")
+            need(key != "PATH" or value != "", "invalid extra_env value")
+            env[key] = value
+    return env
+
+
 def encode(value):
     return json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
 
 
-def parse(data):
+def parse(data, limit: int = LIMIT):
+    _check_limit(limit)
     def unique(pairs):
         result = dict(pairs)
         need(len(result) == len(pairs), "duplicate JSON key")
         return result
-    need(len(data) <= LIMIT, "JSON exceeds size limit")
+    need(len(data) <= limit, "JSON exceeds size limit")
     value = json.loads(data.decode("utf-8"), object_pairs_hook=unique)
     encode(value)  # rejects NaN, infinity, including overflowing exponents
     return value
 
 
-def read(path):
+def read(path, limit: int = LIMIT):
+    _check_limit(limit)
     with Path(path).open("rb") as stream:
-        return parse(stream.read(LIMIT + 1))
+        return parse(stream.read(limit + 1), limit=limit)
+
+
+def write(path, value, limit: int = LIMIT):
+    _check_limit(limit)
+    data = encode(value)
+    need(len(data) <= limit, "JSON exceeds size limit")
+    with Path(path).open("xb") as stream:
+        stream.write(data)
+    return data
 
 
 def digest(obj):
@@ -46,12 +77,15 @@ def filehash(path):
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
-def protocol(argv, payload, timeout=25):
-    """Bound both output streams and kill remaining same-group descendants."""
-    env = {k: os.environ[k] for k in ("PATH", "LANG", "LC_ALL", "SYSTEMROOT") if k in os.environ}
+def run_process(argv, stdin_bytes: bytes = b"", timeout=25, limit: int = LIMIT,
+                extra_env: dict[str, str] | None = None):
+    """Bound both output streams, isolate env, and kill remaining same-group descendants."""
+    _check_limit(limit)
+    env = _build_env(extra_env)
     with tempfile.TemporaryFile() as infile, tempfile.TemporaryDirectory() as wd:
-        infile.write(encode(payload))
-        infile.seek(0)
+        if stdin_bytes:
+            infile.write(stdin_bytes)
+            infile.seek(0)
         with subprocess.Popen(argv, stdin=infile, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                               env=env, cwd=wd, start_new_session=True) as proc:
             try:
@@ -68,9 +102,9 @@ def protocol(argv, payload, timeout=25):
                             if not part:
                                 sel.unregister(key.fileobj)
                             buf[key.fileobj].extend(part)
-                            need(len(buf[key.fileobj]) <= LIMIT, "participant output limit")
-                need(proc.wait(max(0, end-time.monotonic())) == 0, "participant exited unsuccessfully")
-                return parse(bytes(buf[proc.stdout]))
+                            need(len(buf[key.fileobj]) <= limit, "participant output limit")
+                code = proc.wait(max(0, end - time.monotonic()))
+                return code, bytes(buf[proc.stdout]), bytes(buf[proc.stderr])
             except subprocess.TimeoutExpired as exc:
                 raise ValueError("participant timed out") from exc
             finally:
@@ -78,3 +112,17 @@ def protocol(argv, payload, timeout=25):
                     os.killpg(proc.pid, signal.SIGKILL)
                 except ProcessLookupError:
                     pass
+
+
+def protocol(argv, payload, timeout=25, limit: int = LIMIT,
+             extra_env: dict[str, str] | None = None):
+    """Bound both output streams and kill remaining same-group descendants."""
+    code, stdout, _stderr = run_process(
+        argv,
+        stdin_bytes=encode(payload),
+        timeout=timeout,
+        limit=limit,
+        extra_env=extra_env,
+    )
+    need(code == 0, "participant exited unsuccessfully")
+    return parse(stdout, limit=limit)
