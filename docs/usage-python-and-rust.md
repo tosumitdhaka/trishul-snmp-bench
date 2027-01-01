@@ -1,6 +1,6 @@
 # Using `trishul-snmp-bench` with Python, Rust, and Native CLI Tools
 
-This guide covers configuring, locking, running, replaying, and comparing Python libraries, PyO3 bindings, native Rust runner binaries, and native CLI tools using the real descriptors and commands in this repository (`v0.1.1`).
+This guide covers configuring, locking, running, replaying, and comparing Python libraries, PyO3 bindings, native Rust runner binaries, and native CLI tools using the real descriptors and commands in this repository (`v0.1.2`).
 
 ---
 
@@ -123,7 +123,7 @@ python3 -B profiles/smi/make_manifest.py \
 | `trishul_smi_rust_cli.json` | `trishul-smi-rust-cli` | `native-executable` | `native-smi-cli` | `native_smi_cli.py trishul-smi` |
 | `smidump.json` | `smidump` | `native-executable` | `native-smi-cli` | `native_smi_cli.py smidump` |
 
-Note on `adapters/smi/README` semantics: Python TSMI, TSMI Rust PyO3 bindings, and PySMI produce different emitted module counts (for example, 2 vs 3 vs 5 on `COUNTER-READOUT`) and expose different warning/missing-dependency metadata. Verify functional equivalence against the oracle and keep native Rust CLI / `mib-rs` in their own cohorts.
+Note on `profiles/smi/README.md` semantics: Python TSMI, TSMI Rust PyO3 bindings, and PySMI produce different emitted module counts (for example, 2 vs 3 vs 5 on `COUNTER-READOUT`) and expose different warning/missing-dependency metadata. Verify functional equivalence against the oracle and keep native Rust CLI / `mib-rs` in their own cohorts.
 
 ### 4. Plan, Run, Replay, and Compare
 
@@ -179,7 +179,7 @@ cargo build --release --manifest-path runners/smi-native/Cargo.toml --features a
 ```
 
 **Current transport/execution status (honest baseline)**:
-- `runners/snmp-native/src/main.rs` implements the protocol-1 JSON envelope, `--version-json`, capability routing, and feature-gated `active_arm()` detection, with `run_arm()` currently returning placeholder responses (`replies: []`) rather than performing live UDP/SNMP transport I/O.
+- `runners/snmp-native/src/main.rs` implements the protocol-1 JSON envelope, `--version-json`, capability routing, and feature-gated `active_arm()` detection, with both `probe` and `run_arm()` currently returning `status: "unsupported"` (`"... requires native transport wiring"` / `"no SNMP arm feature enabled at compile time"`) rather than performing live UDP/SNMP transport I/O.
 - `runners/smi-native/src/main.rs` implements the protocol-1 JSON envelope, `--version-json`, and feature-gated `active_arm()` detection, returning `"unavailable"` when compiled without a feature and `"unsupported"` (`"... execution requires native SMI compiler wiring"`) when a feature is enabled.
 
 ### 2. Locking Native Executables with `bench.py inspect`
@@ -192,7 +192,7 @@ For `native-executable` descriptors, `core/identity.py` supports three `executab
      "runtime": "/path/to/runners/snmp-native/target/release/snmp-native",
      "executable": {
        "name": "snmp-native",
-       "version": "0.1.1",
+       "version": "0.1.2",
        "version_mode": "json",
        "version_args": ["--version-json"],
        "build": {
