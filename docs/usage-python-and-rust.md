@@ -1,6 +1,6 @@
 # Using `trishul-snmp-bench` with Python, Rust, and Native CLI Tools
 
-This guide covers configuring, locking, running, replaying, and comparing Python libraries, PyO3 bindings, native Rust runner binaries, and native CLI tools using the real descriptors and commands in this repository (`v0.1.3`).
+This guide covers configuring, locking, running, replaying, and comparing Python libraries, PyO3 bindings, native Rust runner binaries, and native CLI tools using the real descriptors and commands in this repository (`v0.1.4`).
 
 ---
 
@@ -8,7 +8,7 @@ This guide covers configuring, locking, running, replaying, and comparing Python
 
 `trishul-snmp-bench` keeps its controller completely isolated from benchmarked libraries and tools:
 
-- **Zero third-party dependencies**: `pyproject.toml` declares `dependencies = []` and `requires-python = ">=3.11"` (tested on Python 3.11–3.13 in CI; pure stdlib only).
+- **Zero third-party dependencies**: `pyproject.toml` declares `dependencies = []` and `requires-python = ">=3.11"` (tested on Python 3.11–3.15 in CI; pure stdlib only).
 - **Process isolation**: Each participant runs in its own child process with a minimal environment allowlist (`PATH`, `LANG`, `LC_ALL`, `SYSTEMROOT`), plus explicit per-adapter `extra_env` overrides (for example, `MIBDIRS=""` or `SMIPATH=""` for CLI tools).
 - **Python runtime isolation**: Python adapters are enforced by `core/manifest.py` to launch with `-I` (isolated mode) and `-B` (no bytecode) against the arm's locked virtualenv interpreter (`{runtime}`).
 - **Strict verification & replay**: Every run writes a receipt containing material locks (`lock_sha256`), adapter digests, oracle digests, and verified observations. `bench.py replay` re-checks the receipt without re-running participants.
@@ -192,7 +192,7 @@ For `native-executable` descriptors, `core/identity.py` supports three `executab
      "runtime": "/path/to/runners/snmp-native/target/release/snmp-native",
      "executable": {
        "name": "snmp-native",
-       "version": "0.1.2",
+       "version": "0.1.4",
        "version_mode": "json",
        "version_args": ["--version-json"],
        "build": {
@@ -266,7 +266,7 @@ Adding a **new tool**:
 
 Repositories such as `trishul-snmp`, `trishul-snmp-rust`, `trishul-smi`, and
 `trishul-smi-rust` can reuse
-`tosumitdhaka/trishul-snmp-bench/.github/workflows/reusable-bench.yml@v0.1.3`
+`tosumitdhaka/trishul-snmp-bench/.github/workflows/reusable-bench.yml@v0.1.4`
 via GitHub Actions `workflow_call`.
 
 Use a two-job pattern:
@@ -274,7 +274,7 @@ Use a two-job pattern:
 1. **`prepare`**: Build the PR wheel or native binary alongside your baseline
    in isolated venvs/paths, run `bench.py inspect` to produce verified locks,
    stage the manifest and fixtures, and upload them as `inputs-artifact`.
-2. **`benchmark`**: Invoke `reusable-bench.yml@v0.1.3` to run `plan`, `run`,
+2. **`benchmark`**: Invoke `reusable-bench.yml@v0.1.4` to run `plan`, `run`,
    `replay`, `compare`, and upload the resulting receipts and summary.
 
 ```yaml
@@ -292,7 +292,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: tosumitdhaka/trishul-snmp-bench
-          ref: v0.1.3
+          ref: v0.1.4
           path: .bench
 
       - name: Build isolated participants and stage manifest
@@ -309,11 +309,11 @@ jobs:
 
   benchmark:
     needs: prepare
-    uses: tosumitdhaka/trishul-snmp-bench/.github/workflows/reusable-bench.yml@v0.1.3
+    uses: tosumitdhaka/trishul-snmp-bench/.github/workflows/reusable-bench.yml@v0.1.4
     with:
-      manifest-path: bench-inputs/manifest.json
+      manifest-path: manifest.json
       inputs-artifact: bench-inputs
-      bench-ref: v0.1.3
+      bench-ref: v0.1.4
       python-version: "3.12"
       warmup: 1
       repeats: 5
@@ -321,6 +321,13 @@ jobs:
       runs-on: ubuntu-latest
       artifact-name: bench-receipt
 ```
+
+> **Note:** `actions/upload-artifact@v4` with `path: bench-inputs` uploads the
+> **contents** of `bench-inputs/` at the artifact root, and
+> `reusable-bench.yml` downloads that artifact into `$RUNNER_TEMP/bench-inputs`.
+> When `inputs-artifact` is set, specify `manifest-path` relative to the
+> uploaded artifact root (for example, `manifest.json`, not
+> `bench-inputs/manifest.json`).
 
 ### Rendering Markdown Summaries (`tools/render_summary.py`)
 
