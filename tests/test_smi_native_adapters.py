@@ -10,7 +10,7 @@ SMI_ADAPTER_DIR = ROOT / "adapters" / "smi"
 CARGO_TOML = ROOT / "runners" / "smi-native" / "Cargo.toml"
 
 DESCRIPTORS = [
-    ("trishul_smi_rust_py.json", "python-smi", "python-library"),
+    ("trishul_smi_rust_py.json", "python-smi", "python-native-binding"),
     ("trishul_smi_rust_cli.json", "native-smi-cli", "native-executable"),
     ("mib_rs.json", "rust-smi-lib", "native-executable"),
     ("smidump.json", "native-smi-cli", "native-executable"),
@@ -21,6 +21,7 @@ class SmiNativeAdapterTests(unittest.TestCase):
     def test_cargo_manifest_edition_msrv_and_features(self):
         data = tomllib.loads(CARGO_TOML.read_text(encoding="utf-8"))
         pkg = data["package"]
+        self.assertEqual(pkg["version"], "0.1.1")
         self.assertEqual(pkg["edition"], "2024")
         self.assertEqual(pkg["rust-version"], "1.88")
         feats = data["features"]
