@@ -9,42 +9,34 @@ V2C_GET_INT = "snmp.v2c.get.integer"
 V2C_GET_MIXED = "snmp.v2c.get.mixed"
 V2C_GET_MIXED_VALUES = "snmp.v2c.get.mixed-values"
 V2C_GET_BATCH20 = "snmp.v2c.get.batch20"
-V2C_WALK_BULK200 = "snmp.v2c.walk.bulk200"
 V2C_GET_CONCURRENT32 = "snmp.v2c.get.concurrent32"
 V1_GET_INT = "snmp.v1.get.integer"
-V2C_SET_READBACK = "snmp.v2c.set.readback"
-V3_USM_GET = "snmp.v3.usm.get"
 
 FLAVORS = {
     "trishul_snmp": (
         "trishul-snmp",
         "trishul_snmp",
-        {V2C_GET_INT, V2C_GET_MIXED, V2C_GET_BATCH20, V2C_WALK_BULK200,
-         V2C_GET_CONCURRENT32, V1_GET_INT, V2C_SET_READBACK, V3_USM_GET},
+        {V2C_GET_INT, V2C_GET_MIXED, V2C_GET_BATCH20, V2C_GET_CONCURRENT32},
     ),
     "trishul_snmp_rust_py": (
         "trishul-snmp-rust",
         "trishul_snmp_rust.trishul_snmp_rust",
-        {V2C_GET_INT, V2C_GET_MIXED_VALUES, V2C_GET_BATCH20, V2C_WALK_BULK200,
-         V2C_GET_CONCURRENT32, V3_USM_GET},
+        {V2C_GET_INT, V2C_GET_MIXED_VALUES, V2C_GET_BATCH20},
     ),
     "pysnmp_v3arch": (
         "pysnmp",
         "pysnmp",
-        {V2C_GET_INT, V2C_GET_MIXED, V2C_GET_BATCH20, V2C_WALK_BULK200,
-         V2C_GET_CONCURRENT32, V1_GET_INT, V2C_SET_READBACK, V3_USM_GET},
+        {V2C_GET_INT, V2C_GET_MIXED, V2C_GET_BATCH20, V2C_GET_CONCURRENT32, V1_GET_INT},
     ),
     "pysnmp_v1arch": (
         "pysnmp",
         "pysnmp",
-        {V2C_GET_INT, V2C_GET_MIXED, V2C_GET_BATCH20, V2C_WALK_BULK200,
-         V2C_GET_CONCURRENT32, V1_GET_INT, V2C_SET_READBACK},
+        {V2C_GET_INT, V2C_GET_MIXED, V2C_GET_BATCH20, V2C_GET_CONCURRENT32, V1_GET_INT},
     ),
     "puresnmp": (
         "puresnmp",
         "puresnmp",
-        {V2C_GET_INT, V2C_GET_MIXED, V2C_GET_BATCH20, V2C_WALK_BULK200,
-         V2C_GET_CONCURRENT32, V1_GET_INT, V2C_SET_READBACK},
+        {V2C_GET_INT, V2C_GET_MIXED_VALUES, V2C_GET_BATCH20, V2C_GET_CONCURRENT32},
     ),
 }
 
@@ -91,16 +83,12 @@ async def _run_trishul_snmp(profile: str, c: dict) -> list:
         count = c.get("count", 1)
         if profile == V2C_GET_CONCURRENT32:
             results = await asyncio.gather(*[m.get(*oids) for _ in range(count)])
-            for res in results:
-                if int(res.error_status) or int(res.error_index):
-                    raise ValueError("SNMP status/index")
-                replies.append(_encode_trishul_varbinds(res.varbinds, IntegerValue, OctetStringValue))
         else:
-            for _ in range(count):
-                res = await m.get(*oids)
-                if int(res.error_status) or int(res.error_index):
-                    raise ValueError("SNMP status/index")
-                replies.append(_encode_trishul_varbinds(res.varbinds, IntegerValue, OctetStringValue))
+            results = [await m.get(*oids) for _ in range(count)]
+        for res in results:
+            if int(res.error_status) or int(res.error_index):
+                raise ValueError("SNMP status/index")
+            replies.append(_encode_trishul_varbinds(res.varbinds, IntegerValue, OctetStringValue))
     finally:
         await m.close()
     return replies
@@ -139,10 +127,19 @@ async def _run_pysnmp_v3arch(profile: str, c: dict) -> list:
         auth = api.CommunityData(c.get("community", "public"), mpModel=mp)
         transport = await api.UdpTransportTarget.create((c["host"], c["port"]), timeout=1, retries=0)
         objs = [api.ObjectType(api.ObjectIdentity(oid)) for oid in c["oids"]]
+        count = c.get("count", 1)
+        if profile == V2C_GET_CONCURRENT32:
+            raw_results = await asyncio.gather(*[
+                api.get_cmd(engine, auth, transport, api.ContextData(), *objs, lookupMib=False)
+                for _ in range(count)
+            ])
+        else:
+            raw_results = [
+                await api.get_cmd(engine, auth, transport, api.ContextData(), *objs, lookupMib=False)
+                for _ in range(count)
+            ]
         replies = []
-        for _ in range(c.get("count", 1)):
-            indication, status, index, result = await api.get_cmd(
-                engine, auth, transport, api.ContextData(), *objs, lookupMib=False)
+        for indication, status, index, result in raw_results:
             if indication is not None or int(status) or int(index):
                 raise ValueError("SNMP indication/status/index")
             replies.append(_encode_pysnmp_varbinds(result, Integer32, OctetString))
@@ -160,10 +157,19 @@ async def _run_pysnmp_v1arch(profile: str, c: dict) -> list:
         auth = api.CommunityData(c.get("community", "public"), mpModel=mp)
         transport = await api.UdpTransportTarget.create((c["host"], c["port"]), timeout=1, retries=0)
         binds = [(_oid_tuple(s), Null("")) for s in c["oids"]]
+        count = c.get("count", 1)
+        if profile == V2C_GET_CONCURRENT32:
+            raw_results = await asyncio.gather(*[
+                api.get_cmd(dispatcher, auth, transport, *binds, lookupMib=False)
+                for _ in range(count)
+            ])
+        else:
+            raw_results = [
+                await api.get_cmd(dispatcher, auth, transport, *binds, lookupMib=False)
+                for _ in range(count)
+            ]
         replies = []
-        for _ in range(c.get("count", 1)):
-            indication, status, index, result = await api.get_cmd(
-                dispatcher, auth, transport, *binds, lookupMib=False)
+        for indication, status, index, result in raw_results:
             if indication is not None or int(status) or int(index):
                 raise ValueError("SNMP indication/status/index")
             replies.append(_encode_pysnmp_varbinds(result, Integer32, OctetString))
@@ -175,17 +181,23 @@ async def _run_pysnmp_v1arch(profile: str, c: dict) -> list:
 async def _run_puresnmp(profile: str, c: dict) -> list:
     from puresnmp import Client, V2C
     client = Client(c["host"], V2C(c.get("community", "public")), port=c["port"])
+    count = c.get("count", 1)
+    if profile == V2C_GET_CONCURRENT32:
+        batches = await asyncio.gather(*[client.multiget(c["oids"]) for _ in range(count)])
+    else:
+        batches = [await client.multiget(c["oids"]) for _ in range(count)]
     replies = []
-    for _ in range(c.get("count", 1)):
-        values = await client.multiget(c["oids"])
+    for values in batches:
+        if len(values) != len(c["oids"]):
+            raise ValueError(f"puresnmp reply length mismatch: {len(values)} != {len(c['oids'])}")
         rows = []
-        for oid, val in zip(c["oids"], values):
-            if isinstance(val, int) and not isinstance(val, bool):
-                tag, decoded = "INTEGER", val
+        for oid, val in zip(c["oids"], values, strict=True):
+            if type(val) is int:
+                tag, decoded = "python-int", val
             elif isinstance(val, (bytes, bytearray)):
-                tag, decoded = "OCTET STRING", bytes(val).hex()
+                tag, decoded = "python-bytes", bytes(val).hex()
             else:
-                tag, decoded = type(val).__name__, str(val)
+                raise ValueError(f"unsupported primitive: {type(val).__name__}")
             rows.append([oid.strip("."), tag, decoded])
         replies.append(rows)
     return replies
@@ -209,8 +221,15 @@ def serve(flavor: str, req: dict) -> dict:
 
     if flavor not in FLAVORS:
         return reply("error", f"unknown adapter flavor: {flavor!r}")
-    if req.get("protocol") != 1 or req.get("op") not in {"probe", "run"}:
+    if not isinstance(req, dict) or type(req.get("protocol")) is not int or req["protocol"] != 1:
         return reply("error", "unsupported protocol or operation")
+    if req.get("op") not in {"probe", "run"}:
+        return reply("error", "unsupported protocol or operation")
+
+    profile_obj = req.get("profile")
+    if not isinstance(profile_obj, dict) or not isinstance(profile_obj.get("id"), str):
+        return reply("error", "missing profile.id")
+    profile = profile_obj["id"]
 
     dist, module, supported = FLAVORS[flavor]
     try:
@@ -220,7 +239,6 @@ def serve(flavor: str, req: dict) -> dict:
     except (ImportError, importlib.metadata.PackageNotFoundError) as exc:
         return reply("unavailable", f"{dist} not installed: {exc}")
 
-    profile = req["profile"]["id"]
     if profile not in supported:
         return reply("unsupported", f"profile {profile} not supported by {flavor}")
     if req["op"] == "probe":

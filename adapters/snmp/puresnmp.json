@@ -2,15 +2,12 @@
   "id": "puresnmp",
   "protocol": 1,
   "interface": "python-api",
-  "cohort": "python-snmp-typed",
+  "cohort": "python-snmp-values",
   "argv": ["{runtime}", "-I", "-B", "python_clients.py", "puresnmp"],
   "capabilities": [
     "snmp.v2c.get.integer",
-    "snmp.v2c.get.mixed",
+    "snmp.v2c.get.mixed-values",
     "snmp.v2c.get.batch20",
-    "snmp.v2c.walk.bulk200",
-    "snmp.v2c.get.concurrent32",
-    "snmp.v1.get.integer",
-    "snmp.v2c.set.readback"
+    "snmp.v2c.get.concurrent32"
   ]
 }

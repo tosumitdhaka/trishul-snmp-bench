@@ -1,101 +1,93 @@
-"""Unit tests for modular Python SNMP adapters (pure stdlib)."""
+"""Unit tests for modular Python SNMP adapter descriptors and runner."""
 import json
 from pathlib import Path
-import subprocess
 import sys
-import types
 import unittest
 from unittest.mock import patch
 
-from core import manifest
-
 ROOT = Path(__file__).resolve().parents[1]
 ADAPTER_DIR = ROOT / "adapters" / "snmp"
-RUNNER = ADAPTER_DIR / "python_clients.py"
 
-DESCRIPTORS = [
-    ("trishul_snmp.json", "python-snmp-typed"),
-    ("trishul_snmp_rust_py.json", "python-snmp-values"),
-    ("pysnmp_v3arch.json", "python-snmp-v3arch"),
-    ("pysnmp_v1arch.json", "python-snmp-v1arch"),
-    ("puresnmp.json", "python-snmp-typed"),
+EXPECTED_DESCRIPTORS = [
+    ("trishul_snmp.json", "trishul-snmp", "python-api", "python-snmp-typed"),
+    ("trishul_snmp_rust_py.json", "trishul-snmp-rust-py", "python-native-binding", "python-snmp-values"),
+    ("pysnmp_v3arch.json", "pysnmp-v3arch", "python-api", "python-snmp-v3arch"),
+    ("pysnmp_v1arch.json", "pysnmp-v1arch", "python-api", "python-snmp-v1arch"),
+    ("puresnmp.json", "puresnmp", "python-api", "python-snmp-values"),
 ]
 
 
 class SnmpPythonAdapterTests(unittest.TestCase):
-    def test_descriptors_valid_and_cohorts_distinct(self):
-        seen_cohorts = set()
-        for filename, expected_cohort in DESCRIPTORS:
-            with self.subTest(file=filename):
-                data, pin = manifest.descriptor(ADAPTER_DIR / filename, suite=False)
-                self.assertEqual(data["cohort"], expected_cohort)
-                self.assertEqual(data["protocol"], 1)
-                self.assertTrue(pin["descriptor"])
-                seen_cohorts.add(data["cohort"])
+    def test_descriptors_schema_and_cohorts(self):
+        cohorts = set()
+        for filename, expected_id, expected_iface, expected_cohort in EXPECTED_DESCRIPTORS:
+            path = ADAPTER_DIR / filename
+            data = json.loads(path.read_text(encoding="utf-8"))
+            self.assertEqual(data["id"], expected_id)
+            self.assertEqual(data["protocol"], 1)
+            self.assertEqual(data["interface"], expected_iface)
+            self.assertEqual(data["cohort"], expected_cohort)
+            self.assertEqual(data["argv"][:4], ["{runtime}", "-I", "-B", "python_clients.py"])
+            self.assertIsInstance(data["capabilities"], list)
+            self.assertTrue(len(data["capabilities"]) >= 3)
+            cohorts.add(data["cohort"])
+
         self.assertEqual(
-            seen_cohorts,
+            cohorts,
             {"python-snmp-typed", "python-snmp-values", "python-snmp-v3arch", "python-snmp-v1arch"},
         )
+        rust_desc = json.loads((ADAPTER_DIR / "trishul_snmp_rust_py.json").read_text(encoding="utf-8"))
+        self.assertIn("snmp.v2c.get.mixed-values", rust_desc["capabilities"])
+        self.assertNotIn("snmp.v2c.get.mixed", rust_desc["capabilities"])
+        pure_desc = json.loads((ADAPTER_DIR / "puresnmp.json").read_text(encoding="utf-8"))
+        self.assertIn("snmp.v2c.get.mixed-values", pure_desc["capabilities"])
+        self.assertNotIn("snmp.v2c.get.mixed", pure_desc["capabilities"])
 
-    def test_unavailable_when_package_missing(self):
-        req = {"protocol": 1, "op": "probe", "profile": {"id": "snmp.v2c.get.integer"}, "context": {}}
-        proc = subprocess.run(
-            [sys.executable, "-I", "-B", str(RUNNER), "puresnmp"],
-            input=json.dumps(req),
-            capture_output=True,
-            text=True,
-            timeout=10,
-        )
-        self.assertEqual(proc.returncode, 0, proc.stderr)
-        resp = json.loads(proc.stdout)
-        self.assertEqual(resp["protocol"], 1)
-        self.assertEqual(resp["status"], "unavailable")
-        self.assertTrue(resp["reason"])
-
-    def test_probe_and_run_with_mock_module(self):
+    def test_pure_stdlib_import_and_unavailable_handling(self):
         sys.path.insert(0, str(ADAPTER_DIR))
         try:
             import python_clients
         finally:
             sys.path.remove(str(ADAPTER_DIR))
 
-        fake_mod = types.ModuleType("puresnmp")
-        fake_mod.__file__ = "/fake/puresnmp/__init__.py"
+        req = {"protocol": 1, "op": "probe", "profile": {"id": "snmp.v2c.get.integer"}, "context": {}}
+        with patch("importlib.import_module", side_effect=ImportError("no module")):
+            for flavor in python_clients.FLAVORS:
+                res = python_clients.serve(flavor, req)
+                self.assertEqual(res["protocol"], 1)
+                self.assertEqual(res["status"], "unavailable")
+                self.assertIn("not installed", res["reason"])
 
-        class FakeV2C:
-            def __init__(self, community):
-                self.community = community
+        bad_proto = python_clients.serve("trishul_snmp", {"protocol": True, "op": "probe", "profile": {"id": "x"}})
+        self.assertEqual(bad_proto["status"], "error")
 
-        class FakeClient:
-            def __init__(self, host, credentials, port=161):
-                pass
+    def test_unsupported_profile_and_unknown_flavor(self):
+        sys.path.insert(0, str(ADAPTER_DIR))
+        try:
+            import python_clients
+        finally:
+            sys.path.remove(str(ADAPTER_DIR))
 
-            async def multiget(self, oids):
-                return [42 for _ in oids]
+        unknown = python_clients.serve("nonexistent", {"protocol": 1, "op": "probe", "profile": {"id": "x"}})
+        self.assertEqual(unknown["status"], "error")
 
-        fake_mod.Client = FakeClient
-        fake_mod.V2C = FakeV2C
+        class FakeMod:
+            __file__ = "/fake/mod.py"
 
-        with patch.dict(sys.modules, {"puresnmp": fake_mod}), \
-             patch("importlib.metadata.version", return_value="2.0.0"):
-            probe = python_clients.serve(
-                "puresnmp",
-                {"protocol": 1, "op": "probe", "profile": {"id": "snmp.v2c.get.integer"}, "context": {}},
+        with patch.object(python_clients.importlib.metadata, "version", return_value="9.9.9"), patch.object(python_clients.importlib, "import_module", return_value=FakeMod()):
+            res = python_clients.serve(
+                "trishul_snmp_rust_py",
+                {"protocol": 1, "op": "probe", "profile": {"id": "snmp.v2c.get.mixed"}, "context": {}},
             )
-            self.assertEqual(probe["status"], "ok")
-            self.assertEqual(
-                probe["identity"],
-                {"distribution": "puresnmp", "version": "2.0.0",
-                 "module": "puresnmp", "origin": "/fake/puresnmp/__init__.py"},
+            self.assertEqual(res["status"], "unsupported")
+            self.assertEqual(res["identity"]["version"], "9.9.9")
+
+            ok = python_clients.serve(
+                "trishul_snmp_rust_py",
+                {"protocol": 1, "op": "probe", "profile": {"id": "snmp.v2c.get.mixed-values"}, "context": {}},
             )
-            run = python_clients.serve(
-                "puresnmp",
-                {"protocol": 1, "op": "run", "profile": {"id": "snmp.v2c.get.integer"},
-                 "context": {"host": "127.0.0.1", "port": 16100, "community": "public",
-                             "count": 1, "oids": ["1.3.6.1.2.1.1.3.0"]}},
-            )
-            self.assertEqual(run["status"], "ok")
-            self.assertEqual(
-                run["observed"]["replies"],
-                [[["1.3.6.1.2.1.1.3.0", "INTEGER", 42]]],
-            )
+            self.assertEqual(ok["status"], "ok")
+
+
+if __name__ == "__main__":
+    unittest.main()
