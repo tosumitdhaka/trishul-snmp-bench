@@ -31,7 +31,7 @@ class RepositoryContractTests(unittest.TestCase):
         ]
         self.assertEqual(project["name"], "trishul-snmp-bench")
         self.assertRegex(project["version"], re.compile(r"^\d+\.\d+\.\d+(?:\.dev\d+)?$"))
-        self.assertEqual(project["requires-python"], ">=3.11")
+        self.assertEqual(project["requires-python"], ">=3.11,<3.16")
         self.assertEqual(project["dependencies"], [])
         self.assertEqual(project["readme"], "README.md")
         self.assertEqual(project["license"], {"file": "LICENSE"})

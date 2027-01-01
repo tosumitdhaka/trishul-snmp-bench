@@ -1,0 +1,39 @@
+name: Release
+"on":
+  push:
+    tags:
+      - "v*"
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Verify tag matches pyproject.toml version and zero dependencies
+        run: |
+          python -B - <<'PY'
+          import os, pathlib, tomllib
+          data = tomllib.loads(pathlib.Path("pyproject.toml").read_text(encoding="utf-8"))
+          project = data.get("project", {})
+          deps = project.get("dependencies")
+          if deps != []:
+              raise SystemExit(f"expected dependencies = [], got {deps!r}")
+          tag = os.environ.get("GITHUB_REF_NAME", "")
+          expected = f"v{project.get('version', '')}"
+          if tag != expected:
+              raise SystemExit(f"tag {tag!r} does not match pyproject.toml version {expected!r}")
+          PY
+      - name: Run full test suite
+        run: python -B -m unittest discover -s tests -v
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --generate-notes --verify-tag

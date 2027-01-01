@@ -3,7 +3,7 @@ use serde_json::{json, Value};
 use std::io::{self, Read, Write};
 
 const RUNNER_NAME: &str = "smi-native";
-const RUNNER_VERSION: &str = "0.1.1";
+const RUNNER_VERSION: &str = "0.1.2";
 const MAX_STDIN_BYTES: u64 = 16 * 1024 * 1024;
 
 #[derive(Deserialize)]

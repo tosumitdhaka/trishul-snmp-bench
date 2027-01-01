@@ -31,13 +31,27 @@ class WorkflowContractTests(unittest.TestCase):
         self.assertIn("push:", text)
         self.assertIn("main", text)
         self.assertIn("integration/**", text)
-        self.assertIn('"3.11"', text)
-        self.assertIn('"3.13"', text)
+        for ver in ('"3.11"', '"3.12"', '"3.13"', '"3.14"', '"3.15"'):
+            self.assertIn(ver, text)
+        self.assertIn("allow-prereleases: true", text)
         self.assertIn("tomllib", text)
         self.assertIn("dependencies", text)
         self.assertIn("core.cohort", text)
         self.assertIn("core.schedule", text)
         self.assertIn("compare_by_cohort", text)
+
+    def test_release_workflow_contract(self):
+        text = self._read("release.yml")
+        self.assertIn("push:", text)
+        self.assertIn('"v*"', text)
+        self.assertIn("permissions:\n  contents: write", text)
+        self.assertIn("persist-credentials: false", text)
+        self.assertIn("timeout-minutes:", text)
+        self.assertIn("pyproject.toml", text)
+        self.assertIn("GITHUB_REF_NAME", text)
+        self.assertIn("unittest discover -s tests -v", text)
+        self.assertIn("gh release create", text)
+        self.assertIsNone(SECRET_PATTERN.search(text))
 
     def test_native_smoke_workflow_contract(self):
         text = self._read("native-smoke.yml")
