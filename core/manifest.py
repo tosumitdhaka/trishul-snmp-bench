@@ -1,7 +1,8 @@
 """Resolve explicit trusted descriptors only; no auto-discovery or network."""
 from pathlib import Path
 from .cohort import infer_cohort, validate_cohort
-from .common import digest, filehash, need, read
+from .common import filehash, need, read
+from .controls import policy_mode
 from .identity import keys, public, resolved, shape
 
 
@@ -30,9 +31,15 @@ def descriptor(path, suite):
         need(strings(argv) and argv and argv[0] == "{runtime}" and argv.count("{runtime}") == 1,
              "invalid participant argv")
         if data["interface"] == "native-executable":
-            paths = files
-            return data, {"descriptor":filehash(path), "files":
-                          [(p,filehash(resolved(path.parent,p))) for p in paths]}
+            paths = list(files)
+            i = next((i for i, t in enumerate(argv[1:], 1) if t.endswith(".py")), None)
+            if i is not None:
+                need(all(t in ("-I", "-B") for t in argv[1:i]) and "-I" in argv[1:i],
+                     "require isolated Python adapter file")
+                paths = [argv[i], *paths]
+                argv[i] = str(resolved(path.parent, argv[i]))
+            return data, {"descriptor": filehash(path), "files":
+                          [(p, filehash(resolved(path.parent, p))) for p in paths]}
         need(data["interface"] in ("python-api", "python-native-binding"), "unsupported adapter ABI")
         # This runner owns the Python/FFI launch boundary; other ABIs require a driver.
         i = next((i for i,t in enumerate(argv[1:], 1) if t.endswith(".py")), None)
@@ -55,13 +62,7 @@ def load(source):
     need(isinstance(profile["id"], str) and profile["id"] and isinstance(profile["params"], dict),
          "invalid profile")
     controls = data["controls"]
-    need(isinstance(controls, dict) and controls.get("mode") in {"functional","controlled"},
-         "unknown control mode")
-    if controls["mode"] == "functional":
-        keys(controls, ["mode"])
-    else:
-        keys(controls, ["mode","cpu"])
-        need(type(controls["cpu"]) is int and controls["cpu"] >= 0, "invalid CPU")
+    policy_mode(controls)
     suite_path = resolved(base, profile["suite"])
     suite, suite_pin = descriptor(suite_path, True)
     need(profile["id"] in suite["capabilities"], "unknown suite capability")

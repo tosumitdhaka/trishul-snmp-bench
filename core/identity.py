@@ -1,13 +1,8 @@
 """Material locks and an independent check in the selected interpreter."""
 from copy import deepcopy
-import os
 from pathlib import Path
 import re
-import selectors
-import signal
-import subprocess
-import time
-from .common import LIMIT, digest, filehash, need, protocol
+from .common import LIMIT, digest, filehash, need, protocol, run_process
 
 HERE = Path(__file__).resolve().parent
 HEX = re.compile(r"[0-9a-f]{64}\Z")
@@ -111,33 +106,9 @@ def shape(data, complete=True):
 
 
 def _check_regex_version(argv, pattern, expected, timeout=25):
-    env = {k: os.environ[k] for k in ("PATH", "LANG", "LC_ALL", "SYSTEMROOT") if k in os.environ}
-    with subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-                          stderr=subprocess.PIPE, env=env, start_new_session=True) as proc:
-        try:
-            end = time.monotonic() + timeout
-            buf = {proc.stdout: bytearray(), proc.stderr: bytearray()}
-            with selectors.DefaultSelector() as sel:
-                for stream in buf:
-                    sel.register(stream, selectors.EVENT_READ)
-                while sel.get_map():
-                    remaining = end - time.monotonic()
-                    need(remaining > 0, "participant timed out")
-                    for key, _ in sel.select(remaining):
-                        part = os.read(key.fd, 65536)
-                        if not part:
-                            sel.unregister(key.fileobj)
-                        buf[key.fileobj].extend(part)
-                        need(len(buf[key.fileobj]) <= LIMIT, "participant output limit")
-            proc.wait(max(0, end - time.monotonic()))
-        except subprocess.TimeoutExpired as exc:
-            raise ValueError("participant timed out") from exc
-        finally:
-            try:
-                os.killpg(proc.pid, signal.SIGKILL)
-            except ProcessLookupError:
-                pass
-    combined = buf[proc.stdout].decode("utf-8", errors="replace") + buf[proc.stderr].decode("utf-8", errors="replace")
+    code, stdout, stderr = run_process(argv, stdin_bytes=b"", timeout=timeout, limit=LIMIT)
+    need(code == 0, "executable version command failed")
+    combined = stdout.decode("utf-8", errors="replace") + stderr.decode("utf-8", errors="replace")
     match = re.search(pattern, combined)
     need(match is not None and match.group("version") == expected, "executable version mismatch")
 
@@ -158,6 +129,7 @@ def inspect(lock, base, wrap=lambda x: x):
             for lib_path, expected_hash in e["build"]["linked_libs"].items():
                 actual_hash = filehash(resolved(base, lib_path))
                 need(actual_hash == expected_hash, f"identity mismatch: linked_libs {lib_path}")
+        origin = str(runtime.resolve())
         if mode == "json":
             with runtime.open("rb") as f:
                 need(f.read(4) == b"\x7fELF", "native-executable requires ELF binary on this host")
@@ -170,8 +142,9 @@ def inspect(lock, base, wrap=lambda x: x):
             bind(e, "target_sha256", filehash(target))
             info = protocol(wrap([str(runtime), *e["version_args"]]), {})
             need(info == {"name": e["name"], "version": e["version"]}, "executable version mismatch")
+            origin = str(target.resolve())
         shape(result)
-        return result, str(runtime.resolve())
+        return result, origin
     items = deepcopy(result["packages"])
     for item, orig in zip(items, result["packages"]):
         if "wheel" in item:

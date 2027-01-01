@@ -117,7 +117,7 @@ def run_process(argv, stdin_bytes: bytes = b"", timeout=25, limit: int = LIMIT,
 def protocol(argv, payload, timeout=25, limit: int = LIMIT,
              extra_env: dict[str, str] | None = None):
     """Bound both output streams and kill remaining same-group descendants."""
-    code, stdout, _stderr = run_process(
+    code, stdout, stderr = run_process(
         argv,
         stdin_bytes=encode(payload),
         timeout=timeout,
@@ -125,4 +125,5 @@ def protocol(argv, payload, timeout=25, limit: int = LIMIT,
         extra_env=extra_env,
     )
     need(code == 0, "participant exited unsuccessfully")
+    need(not stderr, "participant emitted unexpected stderr")
     return parse(stdout, limit=limit)

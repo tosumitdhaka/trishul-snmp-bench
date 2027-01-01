@@ -6,7 +6,7 @@ from .controls import policy_mode, validate_controls
 OK = {"functional_ok", "controlled_ok"}
 EXCLUDED = {"unsupported", "unavailable", "blocked", "mismatch", "error"}
 SLOT = {"id", "arm", "identity", "status", "reason", "raw", "fixture", "proof", "metrics", "controls"}
-SLOT_V2_OPTIONAL = {"timing_distribution", "aux_proofs"}
+SLOT_V2_OPTIONAL = {"timing_distribution", "aux_proofs", "samples_ns"}
 SCOPE = "fixture-setup+participant-process+fixture-teardown"
 TIMES = {"wall_ns", "controller_cpu_ns", "waited_children_cpu_ns",
          "controller_lifetime_peak_rss_bytes", "waited_child_lifetime_max_peak_rss_bytes"}
@@ -75,12 +75,14 @@ def _metrics(row, mode):
         raise ValueError("invalid phase times")
 
 
-def _validate_timing_distribution(dist):
+def _validate_timing_distribution(dist, wall_ns=None, expected_count=None):
     if type(dist) is not dict:
         raise ValueError("timing_distribution must be an object")
     count = dist.get("count")
     if type(count) is not int or count <= 0:
         raise ValueError("invalid timing_distribution count")
+    if expected_count is not None and count != expected_count:
+        raise ValueError("timing_distribution count does not match schedule")
     vals = []
     for k in QUANTILES:
         v = dist.get(k)
@@ -89,15 +91,35 @@ def _validate_timing_distribution(dist):
         vals.append(v)
     if vals != sorted(vals):
         raise ValueError("timing_distribution quantiles are not monotonic")
+    if wall_ns is not None and not (dist["min_ns"] <= wall_ns <= dist["max_ns"]):
+        raise ValueError("metrics.wall_ns outside timing_distribution range")
     if "median_ops_per_sec" in dist and dist["median_ops_per_sec"] is not None:
         ops = dist["median_ops_per_sec"]
         if isinstance(ops, bool) or not isinstance(ops, (int, float)) or ops <= 0:
             raise ValueError("invalid timing_distribution median_ops_per_sec")
 
 
+def _validate_samples_ns(samples, wall_ns, expected_count=None, dist=None):
+    from .schedule import summarize_ns
+    if not isinstance(samples, list) or not samples:
+        raise ValueError("samples_ns must be a non-empty list")
+    if any(type(s) is not int or s <= 0 for s in samples):
+        raise ValueError("invalid samples_ns entry")
+    if expected_count is not None and len(samples) != expected_count:
+        raise ValueError("samples_ns count does not match schedule")
+    if wall_ns not in samples:
+        raise ValueError("metrics.wall_ns not present in samples_ns")
+    recomputed = summarize_ns(samples)
+    if dist is not None and dist != recomputed:
+        raise ValueError("timing_distribution does not match samples_ns")
+    return recomputed
+
+
 def _validate_aux_proofs(aux_proofs, artifact_dir=None):
     if not isinstance(aux_proofs, list):
         raise ValueError("aux_proofs must be a list")
+    if aux_proofs and artifact_dir is None:
+        raise ValueError("aux_proofs requires artifact_dir for verification")
     verify_artifact = None
     if artifact_dir is not None:
         from .artifacts import verify_artifact as _verify
@@ -125,10 +147,15 @@ def replay(record, plan_sha256, expected, verify, policy, artifact_dir=None):
     allowed_keys = base_keys | ({"schedule"} if schema == 2 else set())
     if not (base_keys <= set(record) <= allowed_keys):
         raise ValueError("unexpected record schema")
+    measured_counts = None
     if schema == 2 and "schedule" in record:
         sched = record["schedule"]
         if not isinstance(sched, list) or not all(isinstance(s, dict) for s in sched):
             raise ValueError("invalid schedule")
+        measured_counts = {}
+        for s in sched:
+            if s.get("phase") == "measured" and isinstance(s.get("arm_id"), str):
+                measured_counts[s["arm_id"]] = measured_counts.get(s["arm_id"], 0) + 1
     if not _sha(plan_sha256) or record["plan_sha256"] != plan_sha256:
         raise ValueError("record does not match current plan")
     if digest({k: v for k, v in record.items() if k != "record_sha256"}) != record["record_sha256"]:
@@ -167,7 +194,7 @@ def replay(record, plan_sha256, expected, verify, policy, artifact_dir=None):
         if status in EXCLUDED:
             if not row["reason"].strip() or any(row[k] for k in datafields):
                 raise ValueError("exclusion must explain absence, not carry passing evidence")
-            if schema == 2 and (row.get("timing_distribution") or row.get("aux_proofs")):
+            if schema == 2 and (row.get("timing_distribution") or row.get("aux_proofs") or row.get("samples_ns")):
                 raise ValueError("exclusion must not carry passing distribution or proofs")
             continue
         if status not in OK or status != mode + "_ok" or row["reason"]:
@@ -177,8 +204,21 @@ def replay(record, plan_sha256, expected, verify, policy, artifact_dir=None):
         validate_controls(row["controls"], policy)
         _metrics(row["metrics"], mode)
         if schema == 2:
+            expected_count = measured_counts.get(row["id"]) if measured_counts is not None else None
+            wall_ns = row["metrics"]["wall_ns"]
             if "timing_distribution" in row:
-                _validate_timing_distribution(row["timing_distribution"])
+                _validate_timing_distribution(
+                    row["timing_distribution"],
+                    wall_ns=wall_ns,
+                    expected_count=expected_count,
+                )
+            if "samples_ns" in row:
+                _validate_samples_ns(
+                    row["samples_ns"],
+                    wall_ns=wall_ns,
+                    expected_count=expected_count,
+                    dist=row.get("timing_distribution"),
+                )
             if "aux_proofs" in row:
                 _validate_aux_proofs(row["aux_proofs"], artifact_dir=artifact_dir)
         if digest(verify(row)) != digest(row["proof"]):

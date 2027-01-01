@@ -6,6 +6,7 @@ import json
 from pathlib import Path, PurePosixPath
 import re
 import sys
+import sysconfig
 import zipfile
 
 
@@ -69,6 +70,31 @@ def match_wheel(path, dist, rows):
         raise ValueError("wheel missing distribution metadata")
 
 
+def _check_site_packages(dists):
+    tracked = set()
+    for d, rows in dists.values():
+        base = Path(d.locate_file("")).resolve()
+        for rel in rows:
+            tracked.add((base / rel).resolve())
+    paths = sysconfig.get_paths()
+    site_dirs = list(dict.fromkeys(
+        Path(paths[k]).resolve() for k in ("purelib", "platlib") if paths.get(k)
+    ))
+    for site_dir in site_dirs:
+        if not site_dir.is_dir():
+            continue
+        for entry in site_dir.rglob("*"):
+            if not entry.is_file() and not entry.is_symlink():
+                continue
+            parts = entry.relative_to(site_dir).parts
+            if "__pycache__" in parts or entry.suffix == ".pyc":
+                continue
+            if len(parts) >= 2 and parts[-2].endswith(".dist-info") and parts[-1] == "RECORD":
+                continue
+            if entry.resolve() not in tracked:
+                raise ValueError("untracked file in site-packages: " + entry.relative_to(site_dir).as_posix())
+
+
 def inspect(items):
     dists = {}
     for d in md.distributions():
@@ -76,6 +102,7 @@ def inspect(items):
         if key in dists:
             raise ValueError("ambiguous duplicate distribution")
         dists[key] = (d, inventory(d))
+    _check_site_packages(dists)
     result = []
     for item in items:
         d, rows = dists[name(item["distribution"])]

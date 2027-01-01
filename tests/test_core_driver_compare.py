@@ -46,7 +46,9 @@ class ProofV2Tests(unittest.TestCase):
     def test_schema_v2_replay_and_tampered_distribution(self):
         policy = {"mode": "functional"}
         row, target = _make_row(self.lock)
-        row["timing_distribution"] = schedule.summarize_ns([100, 200, 300])
+        w = row["metrics"]["wall_ns"]
+        row["samples_ns"] = [w]
+        row["timing_distribution"] = schedule.summarize_ns(row["samples_ns"])
         with tempfile.TemporaryDirectory() as adir:
             art = artifacts.put_artifact(Path(adir), "trace.json", b'{"ok":true}\n')
             row["aux_proofs"] = [art]
@@ -60,7 +62,8 @@ class ProofV2Tests(unittest.TestCase):
             Path(adir, art["name"]).write_bytes(b"corrupted")
             with self.assertRaises(ValueError):
                 proof.replay(rec, self.lock, [target], _verify, policy, artifact_dir=Path(adir))
-            self.assertTrue(proof.replay(rec, self.lock, [target], _verify, policy)["valid"])
+            with self.assertRaisesRegex(ValueError, "artifact_dir"):
+                proof.replay(rec, self.lock, [target], _verify, policy)
 
 
 @unittest.skipUnless(os.name == "posix", "POSIX pilot")
