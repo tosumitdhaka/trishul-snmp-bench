@@ -4,12 +4,14 @@ name: Release
     tags:
       - "v*"
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   release:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
         with:
@@ -17,19 +19,30 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
-      - name: Verify tag matches pyproject.toml version and zero dependencies
+      - name: Verify tag matches package versions, reusable workflow ref, and zero dependencies
         run: |
           python -B - <<'PY'
-          import os, pathlib, tomllib
+          import os, pathlib, re, tomllib
           data = tomllib.loads(pathlib.Path("pyproject.toml").read_text(encoding="utf-8"))
           project = data.get("project", {})
           deps = project.get("dependencies")
           if deps != []:
               raise SystemExit(f"expected dependencies = [], got {deps!r}")
+          version = project.get("version", "")
           tag = os.environ.get("GITHUB_REF_NAME", "")
-          expected = f"v{project.get('version', '')}"
+          expected = f"v{version}"
           if tag != expected:
               raise SystemExit(f"tag {tag!r} does not match pyproject.toml version {expected!r}")
+          for cargo_path in ("runners/snmp-native/Cargo.toml", "runners/smi-native/Cargo.toml"):
+              cargo = tomllib.loads(pathlib.Path(cargo_path).read_text(encoding="utf-8"))
+              cargo_ver = cargo.get("package", {}).get("version", "")
+              if cargo_ver != version:
+                  raise SystemExit(f"{cargo_path} version {cargo_ver!r} does not match pyproject.toml version {version!r}")
+          reusable = pathlib.Path(".github/workflows/reusable-bench.yml").read_text(encoding="utf-8")
+          match = re.search(r'bench-ref:.*?default:\s*"([^"]+)"', reusable, re.DOTALL)
+          if not match or match.group(1) != expected:
+              found = match.group(1) if match else None
+              raise SystemExit(f"reusable-bench.yml default bench-ref {found!r} does not match {expected!r}")
           PY
       - name: Run full test suite
         run: python -B -m unittest discover -s tests -v

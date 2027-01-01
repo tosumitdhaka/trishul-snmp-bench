@@ -46,6 +46,9 @@ class ReusableBenchWorkflowTests(unittest.TestCase):
             with self.subTest(cmd=cmd):
                 self.assertIn(cmd, self.text)
         self.assertIn("GITHUB_STEP_SUMMARY", self.text)
+        self.assertIn("if: ${{ !cancelled() }}", self.text)
+        self.assertIn("hashlib.sha256", self.text)
+        self.assertNotIn("sha256sum", self.text)
         self.assertIn("actions/upload-artifact@v4", self.text)
         self.assertIn("actions/download-artifact@v4", self.text)
         self.assertIn("allow-prereleases: true", self.text)
