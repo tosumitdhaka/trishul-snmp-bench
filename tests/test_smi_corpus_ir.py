@@ -78,6 +78,28 @@ class SmiCorpusTests(unittest.TestCase):
         )
         self.assertTrue(strict_ok["passed"])
 
+    def test_evaluate_corpus_result_rejects_non_strict_mode_and_bad_diagnostics(self):
+        permissive = corpus.evaluate_corpus_result(
+            "adversarial-strict-vs-permissive",
+            {
+                "mode": "permissive",
+                "status": "error",
+                "modules": [],
+                "symbols": {},
+                "diagnostics": [{"severity": "error", "message": "syntax error"}],
+            },
+        )
+        self.assertFalse(permissive["passed"])
+        self.assertTrue(any("mode='strict'" in i for i in permissive["issues"]))
+
+        for bad_diag in ("not-a-list", {"severity": "error"}, 123, None):
+            with self.subTest(diagnostics=bad_diag):
+                with self.assertRaises(ValueError):
+                    corpus.evaluate_corpus_result(
+                        "adversarial-strict-vs-permissive",
+                        {"mode": "strict", "status": "error", "diagnostics": bad_diag},
+                    )
+
 
 class SmiIrValidationTests(unittest.TestCase):
     def test_validate_ir_document_valid_and_invalid_cases(self):
@@ -87,7 +109,7 @@ class SmiIrValidationTests(unittest.TestCase):
             {"valid": True, "module_count": 1, "node_count": 1, "diagnostic_count": 1},
         )
 
-        for bad_oid in (".1.3.6", "1.3.6.", "1", "3.1.2", "1.40.2", "1.a.3"):
+        for bad_oid in (".1.3.6", "1.3.6.", "1", "3.1.2", "1.40.2", "1.a.3", "1.\u0663.6", "1.3.06.1"):
             with self.subTest(oid=bad_oid):
                 doc = _sample_ir(nodes=[{
                     "module": "TEST-MIB", "symbol": "x", "oid": bad_oid, "kind": "object"
@@ -115,6 +137,19 @@ class SmiIrValidationTests(unittest.TestCase):
         diag_doc = _sample_ir(diagnostics=[{"severity": "error", "message": "bad", "line": -1}])
         with self.assertRaises(ValueError):
             ir_validation.validate_ir_document(diag_doc)
+
+    def test_diff_ir_trees_rejects_duplicate_symbols(self):
+        valid_doc = _sample_ir(nodes=[
+            {"module": "M", "symbol": "x", "oid": "1.3.6.2", "kind": "object"},
+        ])
+        dup_doc = _sample_ir(nodes=[
+            {"module": "M", "symbol": "x", "oid": "1.3.6.1", "kind": "object"},
+            {"module": "M", "symbol": "x", "oid": "1.3.6.2", "kind": "object"},
+        ])
+        with self.assertRaises(ValueError):
+            ir_validation.diff_ir_trees(dup_doc, valid_doc)
+        with self.assertRaises(ValueError):
+            ir_validation.diff_ir_trees(valid_doc, dup_doc)
 
     def test_diff_ir_trees(self):
         expected = _sample_ir(nodes=[

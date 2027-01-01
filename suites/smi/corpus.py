@@ -87,6 +87,9 @@ def evaluate_corpus_result(profile_id: str, observed: dict) -> dict:
         raise ValueError(f"unknown corpus profile: {profile_id!r}")
     if not isinstance(observed, dict):
         raise ValueError("observed must be a dict")
+    diagnostics = observed.get("diagnostics", [])
+    if not isinstance(diagnostics, list):
+        raise ValueError("diagnostics must be a list")
 
     profile = CORPUS_PROFILES[profile_id]
     issues = []
@@ -105,14 +108,16 @@ def evaluate_corpus_result(profile_id: str, observed: dict) -> dict:
 
     if profile["strict_mode"]:
         mode = observed.get("mode", "strict")
-        diagnostics = observed.get("diagnostics", [])
-        failed = observed.get("status") in {"error", "failed"}
-        has_error_diag = any(
-            isinstance(d, dict) and d.get("severity") in {"error", "fatal"}
-            for d in diagnostics
-        )
-        if mode == "strict" and not (failed or has_error_diag):
-            issues.append("Issue #26 strict-mode check failed: malformed fixture accepted cleanly")
+        if mode != "strict":
+            issues.append("Issue #26 strict-mode check requires mode='strict'")
+        else:
+            failed = observed.get("status") in {"error", "failed"}
+            has_error_diag = any(
+                isinstance(d, dict) and d.get("severity") in {"error", "fatal"}
+                for d in diagnostics
+            )
+            if not (failed or has_error_diag):
+                issues.append("Issue #26 strict-mode check failed: malformed fixture accepted cleanly")
 
     return {
         "profile_id": profile_id,

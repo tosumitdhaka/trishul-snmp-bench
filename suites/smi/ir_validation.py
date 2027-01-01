@@ -11,8 +11,10 @@ def _validate_oid(oid: object, label: str) -> tuple[int, ...]:
         raise ValueError(f"{label}: OID must have at least 2 arcs: {oid!r}")
     arcs = []
     for part in parts:
-        if not part.isdigit():
-            raise ValueError(f"{label}: OID arc is not numeric: {oid!r}")
+        if not (part.isascii() and part.isdigit()):
+            raise ValueError(f"{label}: OID arc must be ASCII digits: {oid!r}")
+        if len(part) > 1 and part.startswith("0"):
+            raise ValueError(f"{label}: OID arc must not have leading zeros: {oid!r}")
         arcs.append(int(part))
     if arcs[0] > 2:
         raise ValueError(f"{label}: first OID arc must be <= 2: {oid!r}")
@@ -94,6 +96,9 @@ def _node_map(doc: dict) -> dict[tuple[str, str], tuple[str, str]]:
 
 def diff_ir_trees(expected_doc: dict, actual_doc: dict) -> dict:
     """Compare (module, symbol) -> (oid, kind) maps between expected and actual IR docs."""
+    validate_ir_document(expected_doc)
+    validate_ir_document(actual_doc)
+
     exp = _node_map(expected_doc)
     act = _node_map(actual_doc)
 
