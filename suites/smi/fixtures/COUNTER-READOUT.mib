@@ -1,0 +1,12 @@
+-- SPDX-License-Identifier: MIT
+COUNTER-READOUT DEFINITIONS ::= BEGIN
+IMPORTS MODULE-IDENTITY, OBJECT-TYPE, Gauge32 FROM SNMPv2-SMI
+        counterBranch FROM COUNTER-BASE;
+counterReadout MODULE-IDENTITY
+ LAST-UPDATED "202612010000Z" ORGANIZATION "Fixture authors"
+ CONTACT-INFO "Local test only." DESCRIPTION "Synthetic dependent module."
+ ::= { counterBranch 1 }
+currentReading OBJECT-TYPE
+ SYNTAX Gauge32 MAX-ACCESS read-only STATUS current
+ DESCRIPTION "Current reading in arbitrary units." ::= { counterReadout 1 }
+END

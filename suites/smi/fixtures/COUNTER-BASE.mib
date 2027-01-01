@@ -1,0 +1,9 @@
+-- SPDX-License-Identifier: MIT
+COUNTER-BASE DEFINITIONS ::= BEGIN
+IMPORTS MODULE-IDENTITY, enterprises FROM SNMPv2-SMI;
+counterBase MODULE-IDENTITY
+ LAST-UPDATED "202612010000Z" ORGANIZATION "Fixture authors"
+ CONTACT-INFO "Local test only." DESCRIPTION "Synthetic documentation namespace."
+ ::= { enterprises 32473 }
+counterBranch OBJECT IDENTIFIER ::= { counterBase 89 }
+END

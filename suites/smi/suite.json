@@ -1,0 +1,12 @@
+{
+  "id": "smi",
+  "protocol": 1,
+  "entry": "suite.py",
+  "capabilities": [
+    "smi.v2.compile.local-dependency"
+  ],
+  "files": [
+    "fixtures/COUNTER-BASE.mib",
+    "fixtures/COUNTER-READOUT.mib"
+  ]
+}
