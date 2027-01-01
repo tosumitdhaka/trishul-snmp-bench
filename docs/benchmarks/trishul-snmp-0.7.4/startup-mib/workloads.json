@@ -1,0 +1,597 @@
+{
+  "contract": "trishul-benchmark-v1",
+  "profile": "startup-and-symbolic-asyncio-diagnostics",
+  "arms": {
+    "T": "trishul-snmp 0.7.4",
+    "D": "PySNMP 7.1.38 v1arch asyncio dispatcher startup",
+    "E": "PySNMP 7.1.38 v3arch asyncio full engine startup",
+    "P": "shared PySNMP compiled-module builder/view"
+  },
+  "resources": {
+    "per_process_logical_cpu": 1,
+    "per_process_RLIMIT_AS_bytes": 1073741824,
+    "controller_separate": true,
+    "cpu_swapped": true,
+    "serial_competitors": true
+  },
+  "profiles": {
+    "startup": {
+      "arms": [
+        "T",
+        "D",
+        "E"
+      ],
+      "cases": [
+        {
+          "id": "root_import",
+          "operation": "root_import",
+          "protocol": "none; no packets",
+          "fixture_parameters": {
+            "fresh_process": true,
+            "local_numeric_loopback_target": true
+          },
+          "offered_work": {
+            "one_operation_per_process": true,
+            "comparisons_per_arm_per_placement": 24
+          },
+          "expected_result": {
+            "version_and_public_api_usable": true
+          },
+          "measurement_units": [
+            "wall_ns",
+            "cpu_ns",
+            "peak_RSS_KiB"
+          ],
+          "note": "Public readiness and constructor features are not equivalent."
+        },
+        {
+          "id": "api_import",
+          "operation": "api_import",
+          "protocol": "none; no packets",
+          "fixture_parameters": {
+            "fresh_process": true,
+            "local_numeric_loopback_target": true
+          },
+          "offered_work": {
+            "one_operation_per_process": true,
+            "comparisons_per_arm_per_placement": 24
+          },
+          "expected_result": {
+            "version_and_public_api_usable": true
+          },
+          "measurement_units": [
+            "wall_ns",
+            "cpu_ns",
+            "peak_RSS_KiB"
+          ],
+          "note": "Public readiness and constructor features are not equivalent."
+        },
+        {
+          "id": "construct",
+          "operation": "construct",
+          "protocol": "none; no packets",
+          "fixture_parameters": {
+            "fresh_process": true,
+            "local_numeric_loopback_target": true
+          },
+          "offered_work": {
+            "one_operation_per_process": true,
+            "comparisons_per_arm_per_placement": 24
+          },
+          "expected_result": {
+            "version_and_public_api_usable": true
+          },
+          "measurement_units": [
+            "wall_ns",
+            "cpu_ns",
+            "peak_RSS_KiB"
+          ],
+          "note": "Public readiness and constructor features are not equivalent."
+        },
+        {
+          "id": "ready",
+          "operation": "ready",
+          "protocol": "none; no packets",
+          "fixture_parameters": {
+            "fresh_process": true,
+            "local_numeric_loopback_target": true
+          },
+          "offered_work": {
+            "one_operation_per_process": true,
+            "comparisons_per_arm_per_placement": 24
+          },
+          "expected_result": {
+            "version_and_public_api_usable": true
+          },
+          "measurement_units": [
+            "wall_ns",
+            "cpu_ns",
+            "peak_RSS_KiB"
+          ],
+          "note": "Public readiness and constructor features are not equivalent."
+        }
+      ],
+      "schedule": [
+        [
+          "TT",
+          "TDE",
+          "TED",
+          "DTE",
+          "DET",
+          "DD",
+          "ETD",
+          "EDT",
+          "TDE",
+          "TED",
+          "EE",
+          "DTE",
+          "DET",
+          "ETD",
+          "EDT",
+          "TT",
+          "TDE",
+          "TED",
+          "DTE",
+          "DET",
+          "DD",
+          "ETD",
+          "EDT",
+          "TDE",
+          "TED",
+          "EE",
+          "DTE",
+          "DET",
+          "ETD",
+          "EDT"
+        ],
+        [
+          "TDE",
+          "DTE",
+          "TED",
+          "ETD",
+          "EE",
+          "DET",
+          "EDT",
+          "TDE",
+          "DTE",
+          "DD",
+          "TED",
+          "ETD",
+          "DET",
+          "EDT",
+          "TT",
+          "TDE",
+          "DTE",
+          "TED",
+          "ETD",
+          "EE",
+          "DET",
+          "EDT",
+          "TDE",
+          "DTE",
+          "DD",
+          "TED",
+          "ETD",
+          "DET",
+          "EDT",
+          "TT"
+        ]
+      ]
+    },
+    "mib": {
+      "arms": [
+        "T",
+        "P"
+      ],
+      "cases": [
+        {
+          "id": "setup",
+          "operation": "setup",
+          "protocol": "none; local symbolic resolution",
+          "fixture_parameters": {
+            "modules": 8,
+            "scalar_symbols_per_module": 256,
+            "same_instance_oids": true,
+            "representations_unequal": true,
+            "heartbeat_interval_ms": 1,
+            "control_sleep_ms": 25
+          },
+          "offered_work": {
+            "one_operation_per_fresh_catalog": true
+          },
+          "expected_result": {
+            "symbolic_instance_oid_exact": true,
+            "all_preloaded_symbols": 2048,
+            "io_read_thread_census": "scoped actual successful reads; audit opens separate"
+          },
+          "measurement_units": [
+            "wall_ns",
+            "cpu_ns",
+            "peak_RSS_KiB",
+            "max_callback_lateness_ns",
+            "actual_scoped_read_counts"
+          ],
+          "note": "No T/P speedup claim; instrumented census separate from ordinary latency."
+        },
+        {
+          "id": "first",
+          "operation": "first",
+          "protocol": "none; local symbolic resolution",
+          "fixture_parameters": {
+            "modules": 8,
+            "scalar_symbols_per_module": 256,
+            "same_instance_oids": true,
+            "representations_unequal": true,
+            "heartbeat_interval_ms": 1,
+            "control_sleep_ms": 25
+          },
+          "offered_work": {
+            "one_operation_per_fresh_catalog": true
+          },
+          "expected_result": {
+            "symbolic_instance_oid_exact": true,
+            "all_preloaded_symbols": 2048,
+            "io_read_thread_census": "scoped actual successful reads; audit opens separate"
+          },
+          "measurement_units": [
+            "wall_ns",
+            "cpu_ns",
+            "peak_RSS_KiB",
+            "max_callback_lateness_ns",
+            "actual_scoped_read_counts"
+          ],
+          "note": "No T/P speedup claim; instrumented census separate from ordinary latency."
+        },
+        {
+          "id": "steady",
+          "operation": "steady",
+          "protocol": "none; local symbolic resolution",
+          "fixture_parameters": {
+            "modules": 8,
+            "scalar_symbols_per_module": 256,
+            "same_instance_oids": true,
+            "representations_unequal": true,
+            "heartbeat_interval_ms": 1,
+            "control_sleep_ms": 25
+          },
+          "offered_work": {
+            "warmup_batches": 4,
+            "timed_batches": 24,
+            "resolutions_per_batch": 32
+          },
+          "expected_result": {
+            "symbolic_instance_oid_exact": true,
+            "all_preloaded_symbols": 2048,
+            "io_read_thread_census": "scoped actual successful reads; audit opens separate"
+          },
+          "measurement_units": [
+            "wall_ns",
+            "cpu_ns",
+            "peak_RSS_KiB",
+            "max_callback_lateness_ns",
+            "actual_scoped_read_counts"
+          ],
+          "note": "No T/P speedup claim; instrumented census separate from ordinary latency."
+        },
+        {
+          "id": "preload_setup",
+          "operation": "preload_setup",
+          "protocol": "none; local symbolic resolution",
+          "fixture_parameters": {
+            "modules": 8,
+            "scalar_symbols_per_module": 256,
+            "same_instance_oids": true,
+            "representations_unequal": true,
+            "heartbeat_interval_ms": 1,
+            "control_sleep_ms": 25
+          },
+          "offered_work": {
+            "one_operation_per_fresh_catalog": true
+          },
+          "expected_result": {
+            "symbolic_instance_oid_exact": true,
+            "all_preloaded_symbols": 2048,
+            "io_read_thread_census": "scoped actual successful reads; audit opens separate"
+          },
+          "measurement_units": [
+            "wall_ns",
+            "cpu_ns",
+            "peak_RSS_KiB",
+            "max_callback_lateness_ns",
+            "actual_scoped_read_counts"
+          ],
+          "note": "No T/P speedup claim; instrumented census separate from ordinary latency."
+        },
+        {
+          "id": "preload",
+          "operation": "preload",
+          "protocol": "none; local symbolic resolution",
+          "fixture_parameters": {
+            "modules": 8,
+            "scalar_symbols_per_module": 256,
+            "same_instance_oids": true,
+            "representations_unequal": true,
+            "heartbeat_interval_ms": 1,
+            "control_sleep_ms": 25
+          },
+          "offered_work": {
+            "one_operation_per_fresh_catalog": true
+          },
+          "expected_result": {
+            "symbolic_instance_oid_exact": true,
+            "all_preloaded_symbols": 2048,
+            "io_read_thread_census": "scoped actual successful reads; audit opens separate"
+          },
+          "measurement_units": [
+            "wall_ns",
+            "cpu_ns",
+            "peak_RSS_KiB",
+            "max_callback_lateness_ns",
+            "actual_scoped_read_counts"
+          ],
+          "note": "No T/P speedup claim; instrumented census separate from ordinary latency."
+        },
+        {
+          "id": "preloaded_first",
+          "operation": "preloaded_first",
+          "protocol": "none; local symbolic resolution",
+          "fixture_parameters": {
+            "modules": 8,
+            "scalar_symbols_per_module": 256,
+            "same_instance_oids": true,
+            "representations_unequal": true,
+            "heartbeat_interval_ms": 1,
+            "control_sleep_ms": 25
+          },
+          "offered_work": {
+            "one_operation_per_fresh_catalog": true
+          },
+          "expected_result": {
+            "symbolic_instance_oid_exact": true,
+            "all_preloaded_symbols": 2048,
+            "io_read_thread_census": "scoped actual successful reads; audit opens separate"
+          },
+          "measurement_units": [
+            "wall_ns",
+            "cpu_ns",
+            "peak_RSS_KiB",
+            "max_callback_lateness_ns",
+            "actual_scoped_read_counts"
+          ],
+          "note": "No T/P speedup claim; instrumented census separate from ordinary latency."
+        },
+        {
+          "id": "preloaded_steady",
+          "operation": "preloaded_steady",
+          "protocol": "none; local symbolic resolution",
+          "fixture_parameters": {
+            "modules": 8,
+            "scalar_symbols_per_module": 256,
+            "same_instance_oids": true,
+            "representations_unequal": true,
+            "heartbeat_interval_ms": 1,
+            "control_sleep_ms": 25
+          },
+          "offered_work": {
+            "warmup_batches": 4,
+            "timed_batches": 24,
+            "resolutions_per_batch": 32
+          },
+          "expected_result": {
+            "symbolic_instance_oid_exact": true,
+            "all_preloaded_symbols": 2048,
+            "io_read_thread_census": "scoped actual successful reads; audit opens separate"
+          },
+          "measurement_units": [
+            "wall_ns",
+            "cpu_ns",
+            "peak_RSS_KiB",
+            "max_callback_lateness_ns",
+            "actual_scoped_read_counts"
+          ],
+          "note": "No T/P speedup claim; instrumented census separate from ordinary latency."
+        },
+        {
+          "id": "census_positive_control",
+          "operation": "census_positive_control",
+          "protocol": "none; local symbolic resolution",
+          "fixture_parameters": {
+            "modules": 8,
+            "scalar_symbols_per_module": 256,
+            "same_instance_oids": true,
+            "representations_unequal": true,
+            "heartbeat_interval_ms": 1,
+            "control_sleep_ms": 25
+          },
+          "offered_work": {
+            "one_operation_per_fresh_catalog": true
+          },
+          "expected_result": {
+            "symbolic_instance_oid_exact": true,
+            "all_preloaded_symbols": 2048,
+            "io_read_thread_census": "scoped actual successful reads; audit opens separate"
+          },
+          "measurement_units": [
+            "wall_ns",
+            "cpu_ns",
+            "peak_RSS_KiB",
+            "max_callback_lateness_ns",
+            "actual_scoped_read_counts"
+          ],
+          "note": "No T/P speedup claim; instrumented census separate from ordinary latency."
+        },
+        {
+          "id": "census_negative_control",
+          "operation": "census_negative_control",
+          "protocol": "none; local symbolic resolution",
+          "fixture_parameters": {
+            "modules": 8,
+            "scalar_symbols_per_module": 256,
+            "same_instance_oids": true,
+            "representations_unequal": true,
+            "heartbeat_interval_ms": 1,
+            "control_sleep_ms": 25
+          },
+          "offered_work": {
+            "one_operation_per_fresh_catalog": true
+          },
+          "expected_result": {
+            "symbolic_instance_oid_exact": true,
+            "all_preloaded_symbols": 2048,
+            "io_read_thread_census": "scoped actual successful reads; audit opens separate"
+          },
+          "measurement_units": [
+            "wall_ns",
+            "cpu_ns",
+            "peak_RSS_KiB",
+            "max_callback_lateness_ns",
+            "actual_scoped_read_counts"
+          ],
+          "note": "No T/P speedup claim; instrumented census separate from ordinary latency."
+        },
+        {
+          "id": "census_cold_sync",
+          "operation": "census_cold_sync",
+          "protocol": "none; local symbolic resolution",
+          "fixture_parameters": {
+            "modules": 8,
+            "scalar_symbols_per_module": 256,
+            "same_instance_oids": true,
+            "representations_unequal": true,
+            "heartbeat_interval_ms": 1,
+            "control_sleep_ms": 25
+          },
+          "offered_work": {
+            "one_operation_per_fresh_catalog": true
+          },
+          "expected_result": {
+            "symbolic_instance_oid_exact": true,
+            "all_preloaded_symbols": 2048,
+            "io_read_thread_census": "scoped actual successful reads; audit opens separate"
+          },
+          "measurement_units": [
+            "wall_ns",
+            "cpu_ns",
+            "peak_RSS_KiB",
+            "max_callback_lateness_ns",
+            "actual_scoped_read_counts"
+          ],
+          "note": "No T/P speedup claim; instrumented census separate from ordinary latency."
+        },
+        {
+          "id": "census_preload",
+          "operation": "census_preload",
+          "protocol": "none; local symbolic resolution",
+          "fixture_parameters": {
+            "modules": 8,
+            "scalar_symbols_per_module": 256,
+            "same_instance_oids": true,
+            "representations_unequal": true,
+            "heartbeat_interval_ms": 1,
+            "control_sleep_ms": 25
+          },
+          "offered_work": {
+            "one_operation_per_fresh_catalog": true
+          },
+          "expected_result": {
+            "symbolic_instance_oid_exact": true,
+            "all_preloaded_symbols": 2048,
+            "io_read_thread_census": "scoped actual successful reads; audit opens separate"
+          },
+          "measurement_units": [
+            "wall_ns",
+            "cpu_ns",
+            "peak_RSS_KiB",
+            "max_callback_lateness_ns",
+            "actual_scoped_read_counts"
+          ],
+          "note": "No T/P speedup claim; instrumented census separate from ordinary latency."
+        },
+        {
+          "id": "census_preloaded_lookup",
+          "operation": "census_preloaded_lookup",
+          "protocol": "none; local symbolic resolution",
+          "fixture_parameters": {
+            "modules": 8,
+            "scalar_symbols_per_module": 256,
+            "same_instance_oids": true,
+            "representations_unequal": true,
+            "heartbeat_interval_ms": 1,
+            "control_sleep_ms": 25
+          },
+          "offered_work": {
+            "one_operation_per_fresh_catalog": true
+          },
+          "expected_result": {
+            "symbolic_instance_oid_exact": true,
+            "all_preloaded_symbols": 2048,
+            "io_read_thread_census": "scoped actual successful reads; audit opens separate"
+          },
+          "measurement_units": [
+            "wall_ns",
+            "cpu_ns",
+            "peak_RSS_KiB",
+            "max_callback_lateness_ns",
+            "actual_scoped_read_counts"
+          ],
+          "note": "No T/P speedup claim; instrumented census separate from ordinary latency."
+        },
+        {
+          "id": "census_cold_thread",
+          "operation": "census_cold_thread",
+          "protocol": "none; local symbolic resolution",
+          "fixture_parameters": {
+            "modules": 8,
+            "scalar_symbols_per_module": 256,
+            "same_instance_oids": true,
+            "representations_unequal": true,
+            "heartbeat_interval_ms": 1,
+            "control_sleep_ms": 25
+          },
+          "offered_work": {
+            "one_operation_per_fresh_catalog": true
+          },
+          "expected_result": {
+            "symbolic_instance_oid_exact": true,
+            "all_preloaded_symbols": 2048,
+            "io_read_thread_census": "scoped actual successful reads; audit opens separate"
+          },
+          "measurement_units": [
+            "wall_ns",
+            "cpu_ns",
+            "peak_RSS_KiB",
+            "max_callback_lateness_ns",
+            "actual_scoped_read_counts"
+          ],
+          "note": "No T/P speedup claim; instrumented census separate from ordinary latency."
+        }
+      ],
+      "schedule": [
+        [
+          "TT",
+          "TP",
+          "PT",
+          "PP",
+          "TP",
+          "PT"
+        ],
+        [
+          "PP",
+          "PT",
+          "TP",
+          "TT",
+          "PT",
+          "TP"
+        ]
+      ]
+    }
+  },
+  "validations": [
+    "same locked wheel and installed payload",
+    "before/after hard+soft AS cap and singleton CPU/thread proof",
+    "exact generated fixture hashes and numeric instance OIDs",
+    "all submitted hot lookups verified",
+    "positive and negative heartbeat controls and actual observed scheduled callback lag",
+    "successful-read scope and sanitized loop/worker labels"
+  ]
+}

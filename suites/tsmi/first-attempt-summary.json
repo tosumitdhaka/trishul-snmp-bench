@@ -1,0 +1,103 @@
+{
+  "collection_sha256": "167567c364b9ae70ae5cfd80896913a00ecf6160a01d6eec80cacfc7ad87492f",
+  "initial_worker_sha256": "50a106a1e599e8a71c51fa23dded50100beafea7a6dd5a55ef54efbba43b7cab",
+  "journal_sha256": "d8b0b320b177e0a4e241e288fca636712154ef7bbbcbb8d5d44a3135215c6130",
+  "python_setup_failure": "ValueError: sources must not be empty",
+  "reason": "Harness passed an empty source-template list; installed CompilerConfig rejected before compile. Only the required nonempty reserved .invalid template is repaired; no HTTP reader is registered. Not a compiler output mismatch.",
+  "rounds": [
+    {
+      "round": 1,
+      "workers": [
+        {
+          "arm": "python",
+          "exit_code": 1,
+          "original_artifact_hashes": {},
+          "status": "worker_failed"
+        },
+        {
+          "arm": "rust",
+          "compiled_results": [
+            {
+              "error": false,
+              "is_dependency": false,
+              "missing_dependencies": [],
+              "name": "BENCH-LEAF-MIB",
+              "outputs": [
+                "BENCH-LEAF-MIB.json"
+              ],
+              "status": "compiled",
+              "warnings_count": 0
+            },
+            {
+              "error": false,
+              "is_dependency": true,
+              "missing_dependencies": [],
+              "name": "BENCH-ROOT-MIB",
+              "outputs": [
+                "BENCH-ROOT-MIB.json"
+              ],
+              "status": "compiled",
+              "warnings_count": 0
+            }
+          ],
+          "original_artifact_hashes": {
+            "BENCH-LEAF-MIB.json": "e70d5178deb18f39811d41993308e983c968866334b801d331da047ff0216238",
+            "BENCH-ROOT-MIB.json": "7b870bdb8aea63dffc38d945e047b47e0cb764104719c08640b677c09d4ed248",
+            "manifest.json": "cbe907c03794971ecef6d88611ebb8b82db4ffd85986881171c276176b5d9d73",
+            "oid_index.json": "103b571f5a2aabe27dc5b1518f1338368b2bbd0466bd09c2275cda350618d61d"
+          },
+          "status": "returned",
+          "verified_projection_sha256": "dedc4aceebf3d208bdb3441e13088bd50881787ca27fb361aa8512dd16ab51fb"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "workers": [
+        {
+          "arm": "rust",
+          "compiled_results": [
+            {
+              "error": false,
+              "is_dependency": false,
+              "missing_dependencies": [],
+              "name": "BENCH-LEAF-MIB",
+              "outputs": [
+                "BENCH-LEAF-MIB.json"
+              ],
+              "status": "compiled",
+              "warnings_count": 0
+            },
+            {
+              "error": false,
+              "is_dependency": true,
+              "missing_dependencies": [],
+              "name": "BENCH-ROOT-MIB",
+              "outputs": [
+                "BENCH-ROOT-MIB.json"
+              ],
+              "status": "compiled",
+              "warnings_count": 0
+            }
+          ],
+          "original_artifact_hashes": {
+            "BENCH-LEAF-MIB.json": "e70d5178deb18f39811d41993308e983c968866334b801d331da047ff0216238",
+            "BENCH-ROOT-MIB.json": "7b870bdb8aea63dffc38d945e047b47e0cb764104719c08640b677c09d4ed248",
+            "manifest.json": "cbe907c03794971ecef6d88611ebb8b82db4ffd85986881171c276176b5d9d73",
+            "oid_index.json": "103b571f5a2aabe27dc5b1518f1338368b2bbd0466bd09c2275cda350618d61d"
+          },
+          "status": "returned",
+          "verified_projection_sha256": "dedc4aceebf3d208bdb3441e13088bd50881787ca27fb361aa8512dd16ab51fb"
+        },
+        {
+          "arm": "python",
+          "exit_code": 1,
+          "original_artifact_hashes": {},
+          "status": "worker_failed"
+        }
+      ]
+    }
+  ],
+  "rust_original_bytes_equal": true,
+  "status": "initial_validation_attempt_preserved"
+}

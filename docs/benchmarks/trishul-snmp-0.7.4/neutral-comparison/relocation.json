@@ -1,0 +1,586 @@
+{
+  "schema": "neutral-comparison-relocation/1",
+  "original_commit": "aae8ca10f7bd56e9d000976696a22ada70e7956e",
+  "files": [
+    {
+      "old_path": "docs/benchmarks/common-harness/DEMO.md",
+      "old_sha256": "139e02c6ccc9a051ea99cf40b9b9226f6cda1ab41ed5659a50fb0b6269adafbf",
+      "new_path": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/DEMO.md",
+      "new_sha256": "ac98edaa378b53e46e74f9519cee88a1d65bc789e9320d577aa272ff4fb3e46a",
+      "change": "documentation-or-checker",
+      "original_copy": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/reference/DEMO.original.txt",
+      "reason": "canonical release path and explicit original/relocated replay mapping Active guarded registry / lossless column-shard reconstruction; archived original bytes preserved."
+    },
+    {
+      "old_path": "docs/benchmarks/common-harness/README.md",
+      "old_sha256": "d3b5fecbd1d8393a961baa772da16e5953456af2a68f5236244368c2b3e35728",
+      "new_path": "docs/benchmarks/common-harness/README.md",
+      "new_sha256": "72e17e74018049d58c75b625d87907ff5a7889904cef81cca4e38cd0b430028a",
+      "change": "documentation-or-checker",
+      "original_copy": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/reference/README.original.txt",
+      "reason": "canonical release path and explicit original/relocated replay mapping Standalone guide also points fresh controlled work to separate v2, preserving original archived README bytes. Active guarded registry / lossless column-shard reconstruction; archived original bytes preserved. Internal-wheel FAQ now uses only the guarded repository-root CLI."
+    },
+    {
+      "old_path": "docs/benchmarks/common-harness/adapters/pysnmp.py",
+      "old_sha256": "1dc293e67f9b852ea8fdaa691fd096e53221a7be27fe91a9bc0eed3e5c099d80",
+      "new_path": "docs/benchmarks/common-harness/adapters/pysnmp.py",
+      "new_sha256": "1dc293e67f9b852ea8fdaa691fd096e53221a7be27fe91a9bc0eed3e5c099d80",
+      "change": "retained"
+    },
+    {
+      "old_path": "docs/benchmarks/common-harness/adapters/rust.py",
+      "old_sha256": "76cd812f8d9093c397212d77b71b04ee4bdd03557c715d71e6a26caac6fdeff8",
+      "new_path": "docs/benchmarks/common-harness/adapters/rust.py",
+      "new_sha256": "76cd812f8d9093c397212d77b71b04ee4bdd03557c715d71e6a26caac6fdeff8",
+      "change": "retained"
+    },
+    {
+      "old_path": "docs/benchmarks/common-harness/adapters/trishul.py",
+      "old_sha256": "6aa9638f2370c8bacb73d899a38f23c87ba0150109e390c08fd515262c4c908f",
+      "new_path": "docs/benchmarks/common-harness/adapters/trishul.py",
+      "new_sha256": "6aa9638f2370c8bacb73d899a38f23c87ba0150109e390c08fd515262c4c908f",
+      "change": "retained"
+    },
+    {
+      "old_path": "docs/benchmarks/common-harness/configuration.py",
+      "old_sha256": "3813bea49dc604b4f68bbb57386249308b09d17e09a2c9601bcba6660435ae4f",
+      "new_path": "docs/benchmarks/common-harness/configuration.py",
+      "new_sha256": "3813bea49dc604b4f68bbb57386249308b09d17e09a2c9601bcba6660435ae4f",
+      "change": "retained"
+    },
+    {
+      "old_path": "docs/benchmarks/common-harness/contract.py",
+      "old_sha256": "cd8ed138299f3216039c08ae76190e7acdb782773fcc06f1820ed6ecef6bf88b",
+      "new_path": "docs/benchmarks/common-harness/contract.py",
+      "new_sha256": "cd8ed138299f3216039c08ae76190e7acdb782773fcc06f1820ed6ecef6bf88b",
+      "change": "retained"
+    },
+    {
+      "old_path": "docs/benchmarks/common-harness/demo.csv",
+      "old_sha256": "6d76496a3e370d8d2205b942a19d88022e0401f17f7a7079df35ea14fd53f990",
+      "new_path": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/demo.csv",
+      "new_sha256": "6d76496a3e370d8d2205b942a19d88022e0401f17f7a7079df35ea14fd53f990",
+      "change": "moved"
+    },
+    {
+      "old_path": "docs/benchmarks/common-harness/design-freeze.sha256",
+      "old_sha256": "b8dda4126b7bc2396065c9adc3009a4d76e7672793c583c5ee8b797a11ce5c5e",
+      "new_path": "docs/benchmarks/common-harness/design-freeze.sha256",
+      "new_sha256": "b8dda4126b7bc2396065c9adc3009a4d76e7672793c583c5ee8b797a11ce5c5e",
+      "change": "retained"
+    },
+    {
+      "old_path": "docs/benchmarks/common-harness/evidence.sha256",
+      "old_sha256": "597916146bbe38a36bda6926ad7f71cbe881d36cf47b5b1124ed19828a664ca7",
+      "new_path": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/original-evidence.sha256",
+      "new_sha256": "597916146bbe38a36bda6926ad7f71cbe881d36cf47b5b1124ed19828a664ca7",
+      "change": "moved"
+    },
+    {
+      "old_path": "docs/benchmarks/common-harness/evidence/check.py",
+      "old_sha256": "86d13238cbae3037526b8404ed04b93a9be1466cdd6e1f759240aa7d6a0ad814",
+      "new_path": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/check_release.py",
+      "new_sha256": "190e15cfb269911a9e999ebd38aefcc5ab93d62b7eb95c5b2d3b2bca18a2a568",
+      "change": "documentation-or-checker",
+      "original_copy": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/reference/check.original.txt",
+      "reason": "canonical release path and explicit original/relocated replay mapping Active guarded registry / lossless column-shard reconstruction; archived original bytes preserved."
+    },
+    {
+      "old_path": "docs/benchmarks/common-harness/evidence/six-arm/manifest.json",
+      "old_sha256": "f4f0a439be6500c9a6f91f6eedb9e47423015d3ad21a4d9da295c61c6f238bfd",
+      "new_path": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/evidence/six-arm/manifest.json",
+      "new_sha256": "f4f0a439be6500c9a6f91f6eedb9e47423015d3ad21a4d9da295c61c6f238bfd",
+      "change": "moved"
+    },
+    {
+      "old_path": "docs/benchmarks/common-harness/evidence/six-arm/part-0001.jsonl",
+      "old_sha256": "199ae57c2590c987c580b8e933db5e7de631fd777615343b80f78c5411da71df",
+      "new_path": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/evidence/six-arm/part-0001.columns.jsonl",
+      "new_sha256": "8ecdd4bfc85779d7592a4f61fe1eefd6d16277c9a2641f4c52daee58284b4652",
+      "change": "lossless-column-table",
+      "virtual_path": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/evidence/six-arm/part-0001.jsonl",
+      "reason": "Inspectable sample tables with explicit columns, constants and digest dictionary; reconstruct original shard exactly."
+    },
+    {
+      "old_path": "docs/benchmarks/common-harness/evidence/six-arm/part-0002.jsonl",
+      "old_sha256": "4421a259e03cdef8359c42e2b999a7f5372231c434f37312efe26d3f44ea0e39",
+      "new_path": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/evidence/six-arm/part-0002.columns.jsonl",
+      "new_sha256": "d31e6624924f2f6e6fbf41412f2bd0948a1ce5a5f85b06f5528ef66dcfdb9e1b",
+      "change": "lossless-column-table",
+      "virtual_path": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/evidence/six-arm/part-0002.jsonl",
+      "reason": "Inspectable sample tables with explicit columns, constants and digest dictionary; reconstruct original shard exactly."
+    },
+    {
+      "old_path": "docs/benchmarks/common-harness/evidence/six-arm/part-0003.jsonl",
+      "old_sha256": "41e1665a9941c785081aa23cf9c8812bb853c71c7751ce39b539868ef77c72e3",
+      "new_path": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/evidence/six-arm/part-0003.columns.jsonl",
+      "new_sha256": "d2b2c53b1c66d6441488da9ea43b5dd8323c31540996ab7298e3ba5021097c48",
+      "change": "lossless-column-table",
+      "virtual_path": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/evidence/six-arm/part-0003.jsonl",
+      "reason": "Inspectable sample tables with explicit columns, constants and digest dictionary; reconstruct original shard exactly."
+    },
+    {
+      "old_path": "docs/benchmarks/common-harness/evidence/six-arm/part-0004.jsonl",
+      "old_sha256": "a238fa05dd88fb6ce08b15ee5db0427b5d2f11fc35deb2e8d91403c1973b2906",
+      "new_path": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/evidence/six-arm/part-0004.columns.jsonl",
+      "new_sha256": "2aa77fe9bc975df51a3fc18d361ec997432fbd28cd690fcb5a1d581d3a383548",
+      "change": "lossless-column-table",
+      "virtual_path": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/evidence/six-arm/part-0004.jsonl",
+      "reason": "Inspectable sample tables with explicit columns, constants and digest dictionary; reconstruct original shard exactly."
+    },
+    {
+      "old_path": "docs/benchmarks/common-harness/evidence/six-arm/part-0005.jsonl",
+      "old_sha256": "00e498ec02be937bdf9b69a4f17ecbf575fe3eb877868b7bb03dfc88ba9b0612",
+      "new_path": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/evidence/six-arm/part-0005.columns.jsonl",
+      "new_sha256": "48b67f58df7a4e9c99371a2449ce49a49f4771ee5cfc854f18f32e1d1f17e92b",
+      "change": "lossless-column-table",
+      "virtual_path": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/evidence/six-arm/part-0005.jsonl",
+      "reason": "Inspectable sample tables with explicit columns, constants and digest dictionary; reconstruct original shard exactly."
+    },
+    {
+      "old_path": "docs/benchmarks/common-harness/evidence/six-arm/part-0006.jsonl",
+      "old_sha256": "5b5379fc5846a14f3bc64cf14a8a83def90adc8ceb9250e47af8fd792a458b92",
+      "new_path": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/evidence/six-arm/part-0006.columns.jsonl",
+      "new_sha256": "fe7ef2fcee08db2f3d94bbb213e73d441495ebb856de7b7a5ef5c159a8069ca2",
+      "change": "lossless-column-table",
+      "virtual_path": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/evidence/six-arm/part-0006.jsonl",
+      "reason": "Inspectable sample tables with explicit columns, constants and digest dictionary; reconstruct original shard exactly."
+    },
+    {
+      "old_path": "docs/benchmarks/common-harness/evidence/six-arm/part-0007.jsonl",
+      "old_sha256": "e9122b0bbf08a9c137fda8830c2e5e51300c523aca0a2b93352c61fdbe17bea6",
+      "new_path": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/evidence/six-arm/part-0007.columns.jsonl",
+      "new_sha256": "9cd455c111bd8a8c93f34a648a48ff2caf2339561a879836f124231d1bd71823",
+      "change": "lossless-column-table",
+      "virtual_path": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/evidence/six-arm/part-0007.jsonl",
+      "reason": "Inspectable sample tables with explicit columns, constants and digest dictionary; reconstruct original shard exactly."
+    },
+    {
+      "old_path": "docs/benchmarks/common-harness/evidence/six-arm/part-0008.jsonl",
+      "old_sha256": "6138fa440fd2d8eef39e61edd7b9d8935b20b54359aed9f213f85aa59ae98721",
+      "new_path": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/evidence/six-arm/part-0008.columns.jsonl",
+      "new_sha256": "529ee8fc61d7a1deb9b712efaad5001099c149f955a6945341045418530dd8b3",
+      "change": "lossless-column-table",
+      "virtual_path": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/evidence/six-arm/part-0008.jsonl",
+      "reason": "Inspectable sample tables with explicit columns, constants and digest dictionary; reconstruct original shard exactly."
+    },
+    {
+      "old_path": "docs/benchmarks/common-harness/evidence/six-arm/part-0009.jsonl",
+      "old_sha256": "35ffdb675caffeb649b779ff79f52d18e2d4b5a3d49dd284dc791fc410cbce35",
+      "new_path": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/evidence/six-arm/part-0009.columns.jsonl",
+      "new_sha256": "ddf222799c5886b084a6f38e837c1093ec90721637190249e54d98d1dcf78945",
+      "change": "lossless-column-table",
+      "virtual_path": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/evidence/six-arm/part-0009.jsonl",
+      "reason": "Inspectable sample tables with explicit columns, constants and digest dictionary; reconstruct original shard exactly."
+    },
+    {
+      "old_path": "docs/benchmarks/common-harness/evidence/six-arm/part-0010.jsonl",
+      "old_sha256": "8003e2ed5e14643f9867130a8665da3bf9d4f3b5dae988c0f99091bf9fc3c3ee",
+      "new_path": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/evidence/six-arm/part-0010.columns.jsonl",
+      "new_sha256": "31227e5d86aee2782d95cced9569859acd616aacb945d4984ed1b78713d3f593",
+      "change": "lossless-column-table",
+      "virtual_path": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/evidence/six-arm/part-0010.jsonl",
+      "reason": "Inspectable sample tables with explicit columns, constants and digest dictionary; reconstruct original shard exactly."
+    },
+    {
+      "old_path": "docs/benchmarks/common-harness/evidence/six-arm/part-0011.jsonl",
+      "old_sha256": "195566c8257ee2e9d8c14b546c20eaed050c6c9c83970e65dc95064745c97084",
+      "new_path": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/evidence/six-arm/part-0011.columns.jsonl",
+      "new_sha256": "a79e64fd583baff4c1fff082c863836c35f604bf954e14013d3a4b60f947bd78",
+      "change": "lossless-column-table",
+      "virtual_path": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/evidence/six-arm/part-0011.jsonl",
+      "reason": "Inspectable sample tables with explicit columns, constants and digest dictionary; reconstruct original shard exactly."
+    },
+    {
+      "old_path": "docs/benchmarks/common-harness/evidence/six-arm/part-0012.jsonl",
+      "old_sha256": "4e51861a477ebda7578969fac187bf6c810ae13eec6e27d7d011d59958381164",
+      "new_path": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/evidence/six-arm/part-0012.columns.jsonl",
+      "new_sha256": "5d803161b9a5b161cba203256382c40dcd47b1c5fda215fd4e8015c1aee51a15",
+      "change": "lossless-column-table",
+      "virtual_path": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/evidence/six-arm/part-0012.jsonl",
+      "reason": "Inspectable sample tables with explicit columns, constants and digest dictionary; reconstruct original shard exactly."
+    },
+    {
+      "old_path": "docs/benchmarks/common-harness/evidence/six-arm/part-0013.jsonl",
+      "old_sha256": "c1f564a680bab9a9631bfc37667f8811270a017b3abb06a8041ac262341481b7",
+      "new_path": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/evidence/six-arm/part-0013.columns.jsonl",
+      "new_sha256": "4bef7153ce57301d5ceebb6224aa00d9fe71cde9912e011b04d2fc14c78eca35",
+      "change": "lossless-column-table",
+      "virtual_path": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/evidence/six-arm/part-0013.jsonl",
+      "reason": "Inspectable sample tables with explicit columns, constants and digest dictionary; reconstruct original shard exactly."
+    },
+    {
+      "old_path": "docs/benchmarks/common-harness/evidence/six-arm/part-0014.jsonl",
+      "old_sha256": "728f70fb795e62b60e9d4c8e30a554e7af44aac4da4eac6218a8c6377a0341d6",
+      "new_path": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/evidence/six-arm/part-0014.columns.jsonl",
+      "new_sha256": "81030536bd48f4d42ea5417989f36f990709b2e4743b242619763b4b1cd18002",
+      "change": "lossless-column-table",
+      "virtual_path": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/evidence/six-arm/part-0014.jsonl",
+      "reason": "Inspectable sample tables with explicit columns, constants and digest dictionary; reconstruct original shard exactly."
+    },
+    {
+      "old_path": "docs/benchmarks/common-harness/evidence/six-arm/part-0015.jsonl",
+      "old_sha256": "8c9870ac1e43ff1be11fe7bf965c02887a6ab13b59e11a2984985aac616abc0e",
+      "new_path": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/evidence/six-arm/part-0015.columns.jsonl",
+      "new_sha256": "ef0e73e3969ada8b5ad0863b53018ab3449cdfc4dc32524d6bb8450aada01d16",
+      "change": "lossless-column-table",
+      "virtual_path": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/evidence/six-arm/part-0015.jsonl",
+      "reason": "Inspectable sample tables with explicit columns, constants and digest dictionary; reconstruct original shard exactly."
+    },
+    {
+      "old_path": "docs/benchmarks/common-harness/evidence/six-arm/part-0016.jsonl",
+      "old_sha256": "32e3dfe9d95799c82199cc8545502df57285fbf627225336f4219339fe92da9d",
+      "new_path": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/evidence/six-arm/part-0016.columns.jsonl",
+      "new_sha256": "6ced8792f0a9d3801dcbe7dc3b88d4147bc1cdb3030b031773cf61398aef645c",
+      "change": "lossless-column-table",
+      "virtual_path": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/evidence/six-arm/part-0016.jsonl",
+      "reason": "Inspectable sample tables with explicit columns, constants and digest dictionary; reconstruct original shard exactly."
+    },
+    {
+      "old_path": "docs/benchmarks/common-harness/evidence/six-arm/part-0017.jsonl",
+      "old_sha256": "cb131ec9a2586210ffb8a1fe74e06d016d4b4ed2e09d67d68d1fe88fb664bc23",
+      "new_path": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/evidence/six-arm/part-0017.columns.jsonl",
+      "new_sha256": "165465ed6fce6a003df783faea957e187af348fec9faece3bfc133429e58e790",
+      "change": "lossless-column-table",
+      "virtual_path": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/evidence/six-arm/part-0017.jsonl",
+      "reason": "Inspectable sample tables with explicit columns, constants and digest dictionary; reconstruct original shard exactly."
+    },
+    {
+      "old_path": "docs/benchmarks/common-harness/evidence/six-arm/part-0018.jsonl",
+      "old_sha256": "ba30d7bae7eb6e6d8bbe26de2a97e0c957d7e39175682a826e9c448842e25dd2",
+      "new_path": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/evidence/six-arm/part-0018.columns.jsonl",
+      "new_sha256": "32f76a5044d0872b9b8f96df3d4390f82de9d58ee4d05d0f51abb013bcecfc73",
+      "change": "lossless-column-table",
+      "virtual_path": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/evidence/six-arm/part-0018.jsonl",
+      "reason": "Inspectable sample tables with explicit columns, constants and digest dictionary; reconstruct original shard exactly."
+    },
+    {
+      "old_path": "docs/benchmarks/common-harness/evidence/six-arm/part-0019.jsonl",
+      "old_sha256": "f0301da3084c0996bf1869601ee1481fd3ac689bfba3cc60949e323ffa3ab36c",
+      "new_path": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/evidence/six-arm/part-0019.columns.jsonl",
+      "new_sha256": "6084b04cc93150a8c60706a3d6f552b7f418042a7d9ec570606b18d85b398180",
+      "change": "lossless-column-table",
+      "virtual_path": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/evidence/six-arm/part-0019.jsonl",
+      "reason": "Inspectable sample tables with explicit columns, constants and digest dictionary; reconstruct original shard exactly."
+    },
+    {
+      "old_path": "docs/benchmarks/common-harness/evidence/six-arm/part-0020.jsonl",
+      "old_sha256": "eb2e3cc7e144b99501a8d9f7898b4a49b6e2e2262d3fea4a2ee8d858aeb078bb",
+      "new_path": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/evidence/six-arm/part-0020.columns.jsonl",
+      "new_sha256": "b55582939811291662bf731f4103919ee668d9199325be0be1496463be963cde",
+      "change": "lossless-column-table",
+      "virtual_path": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/evidence/six-arm/part-0020.jsonl",
+      "reason": "Inspectable sample tables with explicit columns, constants and digest dictionary; reconstruct original shard exactly."
+    },
+    {
+      "old_path": "docs/benchmarks/common-harness/evidence/six-arm/part-0021.jsonl",
+      "old_sha256": "504baf4345b22e5800a8d578b6b85aad67a82deeb5aacf06e02d6ec7714dd300",
+      "new_path": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/evidence/six-arm/part-0021.columns.jsonl",
+      "new_sha256": "f9d24dc5185f0801ef2f5973acc98095d847dba3ee05a7258b41f0f1f9c22bea",
+      "change": "lossless-column-table",
+      "virtual_path": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/evidence/six-arm/part-0021.jsonl",
+      "reason": "Inspectable sample tables with explicit columns, constants and digest dictionary; reconstruct original shard exactly."
+    },
+    {
+      "old_path": "docs/benchmarks/common-harness/evidence/six-arm/part-0022.jsonl",
+      "old_sha256": "ad512255813b59dc9c9fe2c61c1f2d7c6db38e3887ba215ce17355dec97f9e78",
+      "new_path": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/evidence/six-arm/part-0022.columns.jsonl",
+      "new_sha256": "896da7780571316388fceccf3e47f051be7be038c753a4799eeb8fa0b7c97515",
+      "change": "lossless-column-table",
+      "virtual_path": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/evidence/six-arm/part-0022.jsonl",
+      "reason": "Inspectable sample tables with explicit columns, constants and digest dictionary; reconstruct original shard exactly."
+    },
+    {
+      "old_path": "docs/benchmarks/common-harness/evidence/six-arm/part-0023.jsonl",
+      "old_sha256": "20cfc398306887ff1f2fc792c921ebb1a0d54d853da2cda72296d15b96770af3",
+      "new_path": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/evidence/six-arm/part-0023.columns.jsonl",
+      "new_sha256": "75c96cdcdd79bd6a753fb3f64a986e77c7c67ebc1e6c51da7b297c9444c2074c",
+      "change": "lossless-column-table",
+      "virtual_path": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/evidence/six-arm/part-0023.jsonl",
+      "reason": "Inspectable sample tables with explicit columns, constants and digest dictionary; reconstruct original shard exactly."
+    },
+    {
+      "old_path": "docs/benchmarks/common-harness/evidence/six-arm/part-0024.jsonl",
+      "old_sha256": "d0d68569c657a12677e46b2e161b674f068027455f5158c166849c539cadb66e",
+      "new_path": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/evidence/six-arm/part-0024.columns.jsonl",
+      "new_sha256": "73ce3ba91cd666db53d3c1878ec2bcf6fad946609816769ba48243283963e19d",
+      "change": "lossless-column-table",
+      "virtual_path": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/evidence/six-arm/part-0024.jsonl",
+      "reason": "Inspectable sample tables with explicit columns, constants and digest dictionary; reconstruct original shard exactly."
+    },
+    {
+      "old_path": "docs/benchmarks/common-harness/evidence/six-arm/part-0025.jsonl",
+      "old_sha256": "1178b5f481941b383772e33f9cfa26098630ffc5537354a47c5e5bda7ca1fa38",
+      "new_path": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/evidence/six-arm/part-0025.columns.jsonl",
+      "new_sha256": "49fa0167fa77369ca9df855aa3342262bd9d990b97729aeb44367ae7b8de5428",
+      "change": "lossless-column-table",
+      "virtual_path": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/evidence/six-arm/part-0025.jsonl",
+      "reason": "Inspectable sample tables with explicit columns, constants and digest dictionary; reconstruct original shard exactly."
+    },
+    {
+      "old_path": "docs/benchmarks/common-harness/evidence/six-arm/part-0026.jsonl",
+      "old_sha256": "b142ed96b175332d1d210e75151cb78b668948e0622066b99e858f27173f6ad1",
+      "new_path": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/evidence/six-arm/part-0026.columns.jsonl",
+      "new_sha256": "44dbaf14851505360a42775a559839d04d72883f8134bc09c7b1ec070118829d",
+      "change": "lossless-column-table",
+      "virtual_path": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/evidence/six-arm/part-0026.jsonl",
+      "reason": "Inspectable sample tables with explicit columns, constants and digest dictionary; reconstruct original shard exactly."
+    },
+    {
+      "old_path": "docs/benchmarks/common-harness/evidence/six-arm/part-0027.jsonl",
+      "old_sha256": "f9e497fa356640a4c899168e3378ffa31f50fea0f1c1cc93f7d7a1898133fa0d",
+      "new_path": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/evidence/six-arm/part-0027.columns.jsonl",
+      "new_sha256": "1bb363afca51a9c07e14cb79343d072b71148b754e059554fd9b00d9d2bd72ba",
+      "change": "lossless-column-table",
+      "virtual_path": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/evidence/six-arm/part-0027.jsonl",
+      "reason": "Inspectable sample tables with explicit columns, constants and digest dictionary; reconstruct original shard exactly."
+    },
+    {
+      "old_path": "docs/benchmarks/common-harness/evidence/six-arm/part-0028.jsonl",
+      "old_sha256": "888dc9de6f0a203212fa73796e38804af8557eab9e2c0e7159d5a2bc21a37bf9",
+      "new_path": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/evidence/six-arm/part-0028.columns.jsonl",
+      "new_sha256": "d5df8aad01a5d8b510fea8b60ad15f6c5b7b7586d305b7813108f1156a593964",
+      "change": "lossless-column-table",
+      "virtual_path": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/evidence/six-arm/part-0028.jsonl",
+      "reason": "Inspectable sample tables with explicit columns, constants and digest dictionary; reconstruct original shard exactly."
+    },
+    {
+      "old_path": "docs/benchmarks/common-harness/evidence/six-arm/part-0029.jsonl",
+      "old_sha256": "e542c0be185e3e5568c282f6daafc0b689fa2e28d373913e36e1c6ee042092b1",
+      "new_path": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/evidence/six-arm/part-0029.columns.jsonl",
+      "new_sha256": "ef2980a0b9acf0298f967ff23556ff63c16b025ec73f00676d95b1e0fa7a56b4",
+      "change": "lossless-column-table",
+      "virtual_path": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/evidence/six-arm/part-0029.jsonl",
+      "reason": "Inspectable sample tables with explicit columns, constants and digest dictionary; reconstruct original shard exactly."
+    },
+    {
+      "old_path": "docs/benchmarks/common-harness/evidence/six-arm/part-0030.jsonl",
+      "old_sha256": "2b5920928b3b8e5db55ec8d322ccfc8da05200e21a1c47aa38a2edc4f3a442e9",
+      "new_path": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/evidence/six-arm/part-0030.columns.jsonl",
+      "new_sha256": "d76c9f6c6e0bc58d7b2b0b65b0f14a1d71fa477d2c76d80de6213aa4f9a4315c",
+      "change": "lossless-column-table",
+      "virtual_path": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/evidence/six-arm/part-0030.jsonl",
+      "reason": "Inspectable sample tables with explicit columns, constants and digest dictionary; reconstruct original shard exactly."
+    },
+    {
+      "old_path": "docs/benchmarks/common-harness/evidence/six-arm/part-0031.jsonl",
+      "old_sha256": "02742d37b5fe58594636008900406ff56642eac655a01189df3795a097061457",
+      "new_path": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/evidence/six-arm/part-0031.columns.jsonl",
+      "new_sha256": "9d811a791a000e5a4197c4d6fd9a22fe2d521cdd5eb5bfc3b525e7e67cb2a863",
+      "change": "lossless-column-table",
+      "virtual_path": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/evidence/six-arm/part-0031.jsonl",
+      "reason": "Inspectable sample tables with explicit columns, constants and digest dictionary; reconstruct original shard exactly."
+    },
+    {
+      "old_path": "docs/benchmarks/common-harness/evidence/six-arm/part-0032.jsonl",
+      "old_sha256": "ffccc7c62254e6d520fe556a95e9c9376246898e44c238961e8f8bd7529c7604",
+      "new_path": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/evidence/six-arm/part-0032.columns.jsonl",
+      "new_sha256": "d8f1e9b60f834184bdfdac387d547d65bae32894e553c4fe04548e01fe06c12b",
+      "change": "lossless-column-table",
+      "virtual_path": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/evidence/six-arm/part-0032.jsonl",
+      "reason": "Inspectable sample tables with explicit columns, constants and digest dictionary; reconstruct original shard exactly."
+    },
+    {
+      "old_path": "docs/benchmarks/common-harness/evidence/six-arm/part-0033.jsonl",
+      "old_sha256": "ef3bd02302fa635c6595abf99251600c75307f0c0c6678d352839f9de2cb38a3",
+      "new_path": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/evidence/six-arm/part-0033.columns.jsonl",
+      "new_sha256": "0d5408bb5648abd0d6ff6df2342a50d1ab3fa7e35658e24ef34a6702a489a303",
+      "change": "lossless-column-table",
+      "virtual_path": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/evidence/six-arm/part-0033.jsonl",
+      "reason": "Inspectable sample tables with explicit columns, constants and digest dictionary; reconstruct original shard exactly."
+    },
+    {
+      "old_path": "docs/benchmarks/common-harness/evidence/six-arm/part-0034.jsonl",
+      "old_sha256": "b5ed13c57755eb83f71af4fee406b7f3af78e7bdb09fa1f768751c5e6f567120",
+      "new_path": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/evidence/six-arm/part-0034.columns.jsonl",
+      "new_sha256": "3cecb2a6f6579b2d3284f747145a09f404cac5b96fc56504e0bac95161a0e87e",
+      "change": "lossless-column-table",
+      "virtual_path": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/evidence/six-arm/part-0034.jsonl",
+      "reason": "Inspectable sample tables with explicit columns, constants and digest dictionary; reconstruct original shard exactly."
+    },
+    {
+      "old_path": "docs/benchmarks/common-harness/evidence/six-arm/part-0035.jsonl",
+      "old_sha256": "f5ca7c8d0b504f1014fc395b62beb4b49b74a898a9c98279a9255d3054dbbc4e",
+      "new_path": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/evidence/six-arm/part-0035.columns.jsonl",
+      "new_sha256": "f61d0d3d3d5c18dd8ee8460cf1489b98bead878b9ef4096036163856edc2417e",
+      "change": "lossless-column-table",
+      "virtual_path": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/evidence/six-arm/part-0035.jsonl",
+      "reason": "Inspectable sample tables with explicit columns, constants and digest dictionary; reconstruct original shard exactly."
+    },
+    {
+      "old_path": "docs/benchmarks/common-harness/evidence/six-arm/part-0036.jsonl",
+      "old_sha256": "77dd3f23eb0085046ced87d617ea3014a1c021ced20a50e03d3cdde4aa8c5119",
+      "new_path": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/evidence/six-arm/part-0036.columns.jsonl",
+      "new_sha256": "37d166e151e3f0a1c4cfb0f6edbe23c8fa63c7e021b1e0a77e796cf21dd21283",
+      "change": "lossless-column-table",
+      "virtual_path": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/evidence/six-arm/part-0036.jsonl",
+      "reason": "Inspectable sample tables with explicit columns, constants and digest dictionary; reconstruct original shard exactly."
+    },
+    {
+      "old_path": "docs/benchmarks/common-harness/evidence/six-arm/part-0037.jsonl",
+      "old_sha256": "42cfddf5ffb2d10d86790b92173ffdb6dee4d76493cd2dac1ad420d516511f57",
+      "new_path": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/evidence/six-arm/part-0037.columns.jsonl",
+      "new_sha256": "555cb1161cd51b1a85655093bee789f3735e33a14e6d3ca9484c998bc8ec2e0f",
+      "change": "lossless-column-table",
+      "virtual_path": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/evidence/six-arm/part-0037.jsonl",
+      "reason": "Inspectable sample tables with explicit columns, constants and digest dictionary; reconstruct original shard exactly."
+    },
+    {
+      "old_path": "docs/benchmarks/common-harness/evidence/six-arm/part-0038.jsonl",
+      "old_sha256": "37e138d3eed3db92a8a5eefd388b5db510854455046a4d1efeaf8656a70cf741",
+      "new_path": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/evidence/six-arm/part-0038.columns.jsonl",
+      "new_sha256": "30f41c350a0fa4fb4fe8d1144547664a4845ad4267445f68edc6a3fa49f1fee1",
+      "change": "lossless-column-table",
+      "virtual_path": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/evidence/six-arm/part-0038.jsonl",
+      "reason": "Inspectable sample tables with explicit columns, constants and digest dictionary; reconstruct original shard exactly."
+    },
+    {
+      "old_path": "docs/benchmarks/common-harness/evidence/six-arm/part-0039.jsonl",
+      "old_sha256": "262749e2b582ba4dc14b5f22b416e42861660b9e6e04559bf6a0453229ef5641",
+      "new_path": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/evidence/six-arm/part-0039.columns.jsonl",
+      "new_sha256": "9e5c079b90d6be5af477efc4be7f317c3d8903493f03dcf6525e7d9d2134040a",
+      "change": "lossless-column-table",
+      "virtual_path": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/evidence/six-arm/part-0039.jsonl",
+      "reason": "Inspectable sample tables with explicit columns, constants and digest dictionary; reconstruct original shard exactly."
+    },
+    {
+      "old_path": "docs/benchmarks/common-harness/evidence/six-arm/part-0040.jsonl",
+      "old_sha256": "aca5ed80b4b7887fd640faef2ef36331a06fa42ceada9b66f54e6ab55142778c",
+      "new_path": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/evidence/six-arm/part-0040.columns.jsonl",
+      "new_sha256": "c3191dba0e4ac07c7af4ab77730d886c4a7946c87f123bf1b7a9332138ea9f40",
+      "change": "lossless-column-table",
+      "virtual_path": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/evidence/six-arm/part-0040.jsonl",
+      "reason": "Inspectable sample tables with explicit columns, constants and digest dictionary; reconstruct original shard exactly."
+    },
+    {
+      "old_path": "docs/benchmarks/common-harness/evidence/six-arm/part-0041.jsonl",
+      "old_sha256": "bd6943408e7ae5e46a38892e7963e27519e737f2f7e49964b7586d9f9f17a07d",
+      "new_path": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/evidence/six-arm/part-0041.columns.jsonl",
+      "new_sha256": "e063a995fb27fa401098a2f29ef5171a601900f41e18d20e7c014660d80a6953",
+      "change": "lossless-column-table",
+      "virtual_path": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/evidence/six-arm/part-0041.jsonl",
+      "reason": "Inspectable sample tables with explicit columns, constants and digest dictionary; reconstruct original shard exactly."
+    },
+    {
+      "old_path": "docs/benchmarks/common-harness/evidence/two-arm/manifest.json",
+      "old_sha256": "3f5b753ee361c581e3b5e2c62299c3b10ba0db11f0d6865d220bdf7a68469c9b",
+      "new_path": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/evidence/two-arm/manifest.json",
+      "new_sha256": "3f5b753ee361c581e3b5e2c62299c3b10ba0db11f0d6865d220bdf7a68469c9b",
+      "change": "moved"
+    },
+    {
+      "old_path": "docs/benchmarks/common-harness/evidence/two-arm/part-0001.jsonl",
+      "old_sha256": "1d4c6f2148ffa31dd42d4995d865c52f8423b91091043f3c7b9e281a15353ece",
+      "new_path": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/evidence/two-arm/part-0001.columns.jsonl",
+      "new_sha256": "291688aeb78b9db605f53501d78dc0eaf2f09b241bdd29a9d278a2ed52389404",
+      "change": "lossless-column-table",
+      "virtual_path": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/evidence/two-arm/part-0001.jsonl",
+      "reason": "Inspectable sample tables with explicit columns, constants and digest dictionary; reconstruct original shard exactly."
+    },
+    {
+      "old_path": "docs/benchmarks/common-harness/evidence/unpack.py",
+      "old_sha256": "333bdfd8ebfb0b416a4bacd74b708b3dd0547754aa6aac884f1e8dc8b989ceb3",
+      "new_path": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/evidence/unpack.py",
+      "new_sha256": "333bdfd8ebfb0b416a4bacd74b708b3dd0547754aa6aac884f1e8dc8b989ceb3",
+      "change": "moved"
+    },
+    {
+      "old_path": "docs/benchmarks/common-harness/example.json",
+      "old_sha256": "01294f88d9864e7c57e7ddd9ce58e8884ba456ee5351e0f6379690c99d986046",
+      "new_path": "docs/benchmarks/common-harness/example.json",
+      "new_sha256": "01294f88d9864e7c57e7ddd9ce58e8884ba456ee5351e0f6379690c99d986046",
+      "change": "retained"
+    },
+    {
+      "old_path": "docs/benchmarks/common-harness/fixture.py",
+      "old_sha256": "3270dda27fff3cc0f68f607db5ccc226c24efcabb80d50c49cd04db845f6c7af",
+      "new_path": "docs/benchmarks/common-harness/fixture.py",
+      "new_sha256": "3270dda27fff3cc0f68f607db5ccc226c24efcabb80d50c49cd04db845f6c7af",
+      "change": "retained"
+    },
+    {
+      "old_path": "docs/benchmarks/common-harness/info.py",
+      "old_sha256": "d5685edf7d982327c50ef95f47a07d70c484c37e51a3709aaa009bda4a0e5a2f",
+      "new_path": "docs/benchmarks/common-harness/info.py",
+      "new_sha256": "d5685edf7d982327c50ef95f47a07d70c484c37e51a3709aaa009bda4a0e5a2f",
+      "change": "retained"
+    },
+    {
+      "old_path": "docs/benchmarks/common-harness/install.py",
+      "old_sha256": "c47f07adc593fe7aecb13dae93b15c8485fedcb83f7a3e67a7b2f7c7afbf87b3",
+      "new_path": "docs/benchmarks/common-harness/install.py",
+      "new_sha256": "c47f07adc593fe7aecb13dae93b15c8485fedcb83f7a3e67a7b2f7c7afbf87b3",
+      "change": "retained"
+    },
+    {
+      "old_path": "docs/benchmarks/common-harness/pair-demo.csv",
+      "old_sha256": "2c62fc4908e1215d677fda55934d92a14434fb70a24507642ba20a71b614bfd5",
+      "new_path": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/pair-demo.csv",
+      "new_sha256": "2c62fc4908e1215d677fda55934d92a14434fb70a24507642ba20a71b614bfd5",
+      "change": "moved"
+    },
+    {
+      "old_path": "docs/benchmarks/common-harness/pair.json",
+      "old_sha256": "4e4b5059eb35924e5d03f6af555b13ac68aee4c51ff8c33cb8e46593fa602cc9",
+      "new_path": "docs/benchmarks/common-harness/pair.json",
+      "new_sha256": "4e4b5059eb35924e5d03f6af555b13ac68aee4c51ff8c33cb8e46593fa602cc9",
+      "change": "retained"
+    },
+    {
+      "old_path": "docs/benchmarks/common-harness/replay.py",
+      "old_sha256": "64de2a6c2d5707d94c01a297a6ef297c4ce604e721a81828245c69f8033cd1bd",
+      "new_path": "docs/benchmarks/common-harness/replay.py",
+      "new_sha256": "64de2a6c2d5707d94c01a297a6ef297c4ce604e721a81828245c69f8033cd1bd",
+      "change": "retained"
+    },
+    {
+      "old_path": "docs/benchmarks/common-harness/report.py",
+      "old_sha256": "48c33a3ffb3de6561b35001c34a5beac1232292a61d10b2b23ed56774030b468",
+      "new_path": "docs/benchmarks/common-harness/report.py",
+      "new_sha256": "48c33a3ffb3de6561b35001c34a5beac1232292a61d10b2b23ed56774030b468",
+      "change": "retained"
+    },
+    {
+      "old_path": "docs/benchmarks/common-harness/run.py",
+      "old_sha256": "081cca79d41049b6a5c53ebb59eecac19f4aba52f98b080e019a79e1a3b7db85",
+      "new_path": "docs/benchmarks/common-harness/run.py",
+      "new_sha256": "081cca79d41049b6a5c53ebb59eecac19f4aba52f98b080e019a79e1a3b7db85",
+      "change": "retained"
+    },
+    {
+      "old_path": "docs/benchmarks/common-harness/supervisor.py",
+      "old_sha256": "90f8ef18bce8241f622d5c06eefcaf8a8ef86fc2c7c84f553c1e29aae5562f5b",
+      "new_path": "docs/benchmarks/common-harness/supervisor.py",
+      "new_sha256": "90f8ef18bce8241f622d5c06eefcaf8a8ef86fc2c7c84f553c1e29aae5562f5b",
+      "change": "retained"
+    },
+    {
+      "old_path": "docs/benchmarks/common-harness/test_harness.py",
+      "old_sha256": "99f0e6de7fa481d2e0cbe84d0056248e506b8db144c22e0f6c97cd6a4b5e0855",
+      "new_path": "docs/benchmarks/common-harness/test_harness.py",
+      "new_sha256": "99f0e6de7fa481d2e0cbe84d0056248e506b8db144c22e0f6c97cd6a4b5e0855",
+      "change": "retained"
+    },
+    {
+      "old_path": "docs/benchmarks/common-harness/worker.py",
+      "old_sha256": "3261524b97fa1244f7010cf6755d4bc577d58d19fd95bfecf74bfd05526cd3fd",
+      "new_path": "docs/benchmarks/common-harness/worker.py",
+      "new_sha256": "3261524b97fa1244f7010cf6755d4bc577d58d19fd95bfecf74bfd05526cd3fd",
+      "change": "retained"
+    }
+  ],
+  "raw_sha256": {
+    "six-arm": "c9a5adfdd5e26e3656d8960a73a12125314cc6faa4d8e2949ca69050b9834f06",
+    "two-arm": "112635ab4cdbc21570ce074c2f5b69829a50123f618fdf7a19c5b6a2ee7a3bd4"
+  },
+  "compaction": {
+    "six-arm": {
+      "mapping": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/evidence/six-arm/compact.json",
+      "sha256": "efd70e53f46808b96e732f942db73f4f47f18e188a1171ce1e46abd9a421243b"
+    },
+    "two-arm": {
+      "mapping": "docs/benchmarks/trishul-snmp-0.7.4/neutral-comparison/evidence/two-arm/compact.json",
+      "sha256": "587833ead8ed18c2cc613fb3bb505cda1f4a028d2c1cba877218d5fa19180974"
+    }
+  }
+}

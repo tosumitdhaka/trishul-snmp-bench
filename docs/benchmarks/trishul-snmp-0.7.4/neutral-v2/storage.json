@@ -1,0 +1,16 @@
+{
+ "schema": "bounded-local-gzip/1",
+ "plain": {
+  "bytes": 9119829,
+  "sha256": "c9a5adfdd5e26e3656d8960a73a12125314cc6faa4d8e2949ca69050b9834f06"
+ },
+ "gzip": {
+  "bytes": 3271573,
+  "sha256": "a927e0de1dc74b7c8774e37a6991ac10a6fb450ea49bdd08e81f50a969c13f21"
+ },
+ "gzip_ratio": 2.7876,
+ "deterministic_twice": true,
+ "exact_restore": true,
+ "altered_gzip_rejected": true,
+ "overwrite_refused": true
+}

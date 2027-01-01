@@ -1,0 +1,41 @@
+{
+ "codec": {
+  "proof": {
+   "decode_messages": 221184,
+   "encode_messages": 221184,
+   "timed_batches": 9216,
+   "warm_messages": 73728,
+   "workers": 24
+  },
+  "raw_sha256": "282dc03b271d564e026f796914489682609b9c4a05552dd16152cace858c8a8d",
+  "csv_sha256": "ad1a2d19503a6afe3b819f7d83855190abb1c706634ff806a79c0c55e7c0982f",
+  "reference_byte_equal": true,
+  "overwrite_refused": true,
+  "tamper_refused": true
+ },
+ "startup": {
+  "proof": {
+   "startup_phases": 672,
+   "workers": 168
+  },
+  "raw_sha256": "e7f519cc62833a2b873549e79350c6bb496dc2891163bde9d39e6961b7159e75",
+  "csv_sha256": "e3927ab81a00f3546db2da87999e2438262e4316ae2caba3a210292ab8fa8047",
+  "reference_byte_equal": true,
+  "overwrite_refused": true,
+  "tamper_refused": true
+ },
+ "mib": {
+  "proof": {
+   "census_probes": 144,
+   "cold_or_preloaded_lookup_proofs": 120,
+   "preloaded_symbols": 98304,
+   "steady_timed_resolutions": 36864,
+   "workers": 24
+  },
+  "raw_sha256": "1400fe167b20253675ac84713a739973843e4d410eff5841f71df6c242864840",
+  "csv_sha256": "8961115471a85967c9610b5321fa62f237d519348c2943e63eb49208edfbf463",
+  "reference_byte_equal": true,
+  "overwrite_refused": true,
+  "tamper_refused": true
+ }
+}

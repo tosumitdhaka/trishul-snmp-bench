@@ -1,0 +1,22 @@
+{
+ "program": "*** Zstandard CLI (64-bit) v1.5.7, by Yann Collet ***",
+ "single_thread": true,
+ "results": [
+  {
+   "level": 3,
+   "bytes": 1279025,
+   "sha256": "7aae40c249992f75353d4c290c62213faa49f6c4f33e354af357ea8b297bcd19",
+   "plain_sha256": "c9a5adfdd5e26e3656d8960a73a12125314cc6faa4d8e2949ca69050b9834f06",
+   "ratio": 7.1303,
+   "exact_restore": true
+  },
+  {
+   "level": 19,
+   "bytes": 872386,
+   "sha256": "7b4ca9b38d6cab3ad0e5d0e1b84ac1d623684026187258c9d27854da1dea3a63",
+   "plain_sha256": "c9a5adfdd5e26e3656d8960a73a12125314cc6faa4d8e2949ca69050b9834f06",
+   "ratio": 10.4539,
+   "exact_restore": true
+  }
+ ]
+}

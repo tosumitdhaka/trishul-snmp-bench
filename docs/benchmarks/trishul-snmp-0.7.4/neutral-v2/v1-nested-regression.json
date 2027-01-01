@@ -1,0 +1,1 @@
+{"all_exchanges_including_warmups": 59752, "cells": {"ok": 424, "unsupported": 56}, "jobs": 48, "mutated_real_batches_rejected": 3, "nested_batches": 88, "unexpected": 0, "verified_timed_bindings": 77424, "verified_timed_operations": 50224}

@@ -1,0 +1,1363 @@
+{
+  "schema": 1,
+  "prior_local_reviewed_snapshot": "5cd63b57886886cd077a22f275ea7f1073461e1e",
+  "previous_public_checkpoint": "c89f9cc40ef54fe3f3d9c95abeb665b0b4b88713",
+  "files": [
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/README.md",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/README.md",
+      "previous_sha256": "2ecc50782be60bf7813b45098ed45d5d93158df0698e0471012354317daf6c67",
+      "current_sha256": "596426d215af7578e59ceb5e6c392b29601a1153bd0715980b0ad4c2793a9292",
+      "same_bytes": false,
+      "reason": "Canonical standalone benchmark path and exact upstream source checkout command; baseline README also links release guide. No timing, numeric, source or artifact changes. Historical links now point to the immutable upstream source edition; standalone repo does not clone old reports."
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/codec/README.md",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/codec/README.md",
+      "previous_sha256": "1e7a8a387caee41b5166edf95ce9922b81daf05be32cec906c97ccc49befecae",
+      "current_sha256": "f4236e9592abd926b8c793e529fb206e08d01afb00513c7670e00530bbe6596c",
+      "same_bytes": false,
+      "reason": "Canonical standalone benchmark path and exact upstream source checkout command; baseline README also links release guide. No timing, numeric, source or artifact changes."
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/codec/evidence.sha256.json",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/codec/evidence.sha256.json",
+      "previous_sha256": "f6312d7d5f2f130213ee7088c4a4bd7de4056c272803f56e2ac6bf12652d2af2",
+      "current_sha256": "f6312d7d5f2f130213ee7088c4a4bd7de4056c272803f56e2ac6bf12652d2af2",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/codec/native.py",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/codec/native.py",
+      "previous_sha256": "d6149db9ca83eaa48f10eb0eadf4a5a127bdfa116c155598e5e2dd8a62f04499",
+      "current_sha256": "d6149db9ca83eaa48f10eb0eadf4a5a127bdfa116c155598e5e2dd8a62f04499",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/codec/preflight.json",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/codec/preflight.json",
+      "previous_sha256": "b5f19e41d563527d3adfb2cb4f43a44899246fe8249d497beca7741903059929",
+      "current_sha256": "b5f19e41d563527d3adfb2cb4f43a44899246fe8249d497beca7741903059929",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/codec/replay.py",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/codec/replay.py",
+      "previous_sha256": "f29a09d6ec963d7a20893c133bbccf4801ed2882bae4718f8c1007e99ceeee16",
+      "current_sha256": "f29a09d6ec963d7a20893c133bbccf4801ed2882bae4718f8c1007e99ceeee16",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/codec/report_tables.py",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/codec/report_tables.py",
+      "previous_sha256": "ee7564b19e6ac9dbfbd23798e7dbeb7f24eca476e610d3812f405f0c172e716c",
+      "current_sha256": "ee7564b19e6ac9dbfbd23798e7dbeb7f24eca476e610d3812f405f0c172e716c",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/codec/results.json",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/codec/results.json",
+      "previous_sha256": "282dc03b271d564e026f796914489682609b9c4a05552dd16152cace858c8a8d",
+      "current_sha256": "282dc03b271d564e026f796914489682609b9c4a05552dd16152cace858c8a8d",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/codec/run.py",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/codec/run.py",
+      "previous_sha256": "23432eba6e84df1eec8bd578df4731ecb93bf2b033f3054b4603aeed16e9afa8",
+      "current_sha256": "23432eba6e84df1eec8bd578df4731ecb93bf2b033f3054b4603aeed16e9afa8",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/codec/spec.py",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/codec/spec.py",
+      "previous_sha256": "f2f5e2f242a686918c27ade70c8c4b147b4cd693cd85f97313f66aa55a430f5c",
+      "current_sha256": "f2f5e2f242a686918c27ade70c8c4b147b4cd693cd85f97313f66aa55a430f5c",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/codec/summary.csv",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/codec/summary.csv",
+      "previous_sha256": "ad1a2d19503a6afe3b819f7d83855190abb1c706634ff806a79c0c55e7c0982f",
+      "current_sha256": "ad1a2d19503a6afe3b819f7d83855190abb1c706634ff806a79c0c55e7c0982f",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/codec/test_replay.py",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/codec/test_replay.py",
+      "previous_sha256": "f6c7263f0adc7e0118de8ed46c7b2a4ef638dec3875de4aac88713f7681c91ed",
+      "current_sha256": "f6c7263f0adc7e0118de8ed46c7b2a4ef638dec3875de4aac88713f7681c91ed",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/codec/vectors.json",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/codec/vectors.json",
+      "previous_sha256": "97d8880fd559b6eb5a1ee30f5c7238d28e490e7f9e8ed4e877644bc47429189f",
+      "current_sha256": "97d8880fd559b6eb5a1ee30f5c7238d28e490e7f9e8ed4e877644bc47429189f",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/codec/worker.py",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/codec/worker.py",
+      "previous_sha256": "218d3a1bfa1a922c509d46b08cbdf84647f2791bef446c778bf49b474afc7f9e",
+      "current_sha256": "218d3a1bfa1a922c509d46b08cbdf84647f2791bef446c778bf49b474afc7f9e",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/codec/workloads.json",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/codec/workloads.json",
+      "previous_sha256": "a6ebe91468f58cd35fd091ea8319f58fcd0c1cb4e086dcd94c5af22c2b858cc2",
+      "current_sha256": "a6ebe91468f58cd35fd091ea8319f58fcd0c1cb4e086dcd94c5af22c2b858cc2",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/collector/README.md",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/collector/README.md",
+      "previous_sha256": "ee2ac010cd2938b79234e6958966a2c5003e056900e5df4ccc77338e01fddcfd",
+      "current_sha256": "ee2ac010cd2938b79234e6958966a2c5003e056900e5df4ccc77338e01fddcfd",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/collector/RESULTS.md",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/collector/RESULTS.md",
+      "previous_sha256": "aa5a50d788d9f7e795ae7e485e6b66096b065e027bf8ff21da65a7212c1ce3a9",
+      "current_sha256": "aa5a50d788d9f7e795ae7e485e6b66096b065e027bf8ff21da65a7212c1ce3a9",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/collector/check_payload.py",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/collector/check_payload.py",
+      "previous_sha256": "719613957e54768e37e42e2f386ee8dfe3466fe71586576e4d13fcdc5d1f594a",
+      "current_sha256": "719613957e54768e37e42e2f386ee8dfe3466fe71586576e4d13fcdc5d1f594a",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/collector/common.py",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/collector/common.py",
+      "previous_sha256": "a0fb9f2e58ca7a6865441f40f5e7306887886953145bbdad4a784edcb236b1e0",
+      "current_sha256": "a0fb9f2e58ca7a6865441f40f5e7306887886953145bbdad4a784edcb236b1e0",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/collector/evidence.sha256.json",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/collector/evidence.sha256.json",
+      "previous_sha256": "8fd02494fcbda6ea79085e42c3cb520b31bfe4ebed09bff274700305d7e1b70b",
+      "current_sha256": "8fd02494fcbda6ea79085e42c3cb520b31bfe4ebed09bff274700305d7e1b70b",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/collector/full.csv",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/collector/full.csv",
+      "previous_sha256": "5dd2703755720b7e8ff853b883399c21d41b29c58c2e2049cae079a80a935ddc",
+      "current_sha256": "5dd2703755720b7e8ff853b883399c21d41b29c58c2e2049cae079a80a935ddc",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/collector/full.json",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/collector/full.json",
+      "previous_sha256": "32f47acb642f9fdc4946add0ea0d4fad9a45a8830d197f927661c99e01a64a4c",
+      "current_sha256": "32f47acb642f9fdc4946add0ea0d4fad9a45a8830d197f927661c99e01a64a4c",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/collector/paired.csv",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/collector/paired.csv",
+      "previous_sha256": "e9c08a3ef61a0c6879b62ec05242af43e28fafc95a2a35157af96d23b624ab36",
+      "current_sha256": "e9c08a3ef61a0c6879b62ec05242af43e28fafc95a2a35157af96d23b624ab36",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/collector/peer.py",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/collector/peer.py",
+      "previous_sha256": "fb8def01a00631cd9d8e5f0ba8c95c31660875b2f1f8df0d070c715f1fbea308",
+      "current_sha256": "fb8def01a00631cd9d8e5f0ba8c95c31660875b2f1f8df0d070c715f1fbea308",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/collector/replay.py",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/collector/replay.py",
+      "previous_sha256": "c17990257331c98409cf40e5f233c5388448371db532a68c7a28094dd5b6e842",
+      "current_sha256": "c17990257331c98409cf40e5f233c5388448371db532a68c7a28094dd5b6e842",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/collector/report.py",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/collector/report.py",
+      "previous_sha256": "8e885a4f66cfe3e74355125d7814b035edca6e5fdc0da4b460e150e3d86d687e",
+      "current_sha256": "8e885a4f66cfe3e74355125d7814b035edca6e5fdc0da4b460e150e3d86d687e",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/collector/run.py",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/collector/run.py",
+      "previous_sha256": "b7ee4ca0dcb0e0ae0c19351fd023fbe190c624ac1245d630b8d9c2449d590550",
+      "current_sha256": "b7ee4ca0dcb0e0ae0c19351fd023fbe190c624ac1245d630b8d9c2449d590550",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/collector/smoke.json",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/collector/smoke.json",
+      "previous_sha256": "b4729fd641d216f4411a86c5efad6a69d26dad8a56124689c8592a569f21a704",
+      "current_sha256": "b4729fd641d216f4411a86c5efad6a69d26dad8a56124689c8592a569f21a704",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/collector/summarize.py",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/collector/summarize.py",
+      "previous_sha256": "634905645d6069acafd0f835e5df0966971f3211da6b324b0d8fbc5041870149",
+      "current_sha256": "634905645d6069acafd0f835e5df0966971f3211da6b324b0d8fbc5041870149",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/collector/sustained/README.md",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/collector/sustained/README.md",
+      "previous_sha256": "165b5f995f6f205666d5c8075febe725e47a33deb1194e3735da7fa9f8c11973",
+      "current_sha256": "165b5f995f6f205666d5c8075febe725e47a33deb1194e3735da7fa9f8c11973",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/collector/sustained/RESULTS-180.md",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/collector/sustained/RESULTS-180.md",
+      "previous_sha256": "2d009bd4d486bcea91d07441acac326f821575edc5bdf9a4a89ee93c7479dd37",
+      "current_sha256": "2d009bd4d486bcea91d07441acac326f821575edc5bdf9a4a89ee93c7479dd37",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/collector/sustained/check_payload.py",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/collector/sustained/check_payload.py",
+      "previous_sha256": "95df0e19873c31122c51e4c1ecc776bc59c65213800b6e9b9479cc3d77a1d1ce",
+      "current_sha256": "95df0e19873c31122c51e4c1ecc776bc59c65213800b6e9b9479cc3d77a1d1ce",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/collector/sustained/evidence.sha256.json",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/collector/sustained/evidence.sha256.json",
+      "previous_sha256": "7d4c4af8cfc5e85feb9982adcafa8df2b843b81eda42872f4d7bb488fa2e1572",
+      "current_sha256": "7d4c4af8cfc5e85feb9982adcafa8df2b843b81eda42872f4d7bb488fa2e1572",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/collector/sustained/full-180-te.csv",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/collector/sustained/full-180-te.csv",
+      "previous_sha256": "3595188c0ff16f7f81991f2e91ba140c95eb875d3f5ab875178faec90b8b74e3",
+      "current_sha256": "3595188c0ff16f7f81991f2e91ba140c95eb875d3f5ab875178faec90b8b74e3",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/collector/sustained/full-180-te.json",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/collector/sustained/full-180-te.json",
+      "previous_sha256": "ef46ce1be01fd959bbd46dde9c7f2ad4fb984adc0fc0c414c84af586f9387bc4",
+      "current_sha256": "ef46ce1be01fd959bbd46dde9c7f2ad4fb984adc0fc0c414c84af586f9387bc4",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/collector/sustained/report.py",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/collector/sustained/report.py",
+      "previous_sha256": "81d5dca6d6e0633a0b33928ab512abf983200d8d30720d0b9d0cf5d0e04460e1",
+      "current_sha256": "81d5dca6d6e0633a0b33928ab512abf983200d8d30720d0b9d0cf5d0e04460e1",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/collector/sustained/smoke.json",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/collector/sustained/smoke.json",
+      "previous_sha256": "ffca3417ad87c52bc263e8bdf0d59b16928e18e57c436543fa5da6a44a87a811",
+      "current_sha256": "ffca3417ad87c52bc263e8bdf0d59b16928e18e57c436543fa5da6a44a87a811",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/collector/sustained/sustain.py",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/collector/sustained/sustain.py",
+      "previous_sha256": "a5ab5c960b0b2a934250f26e4305aa2612dfafd1e1c26acd7453fc41bb920c3e",
+      "current_sha256": "a5ab5c960b0b2a934250f26e4305aa2612dfafd1e1c26acd7453fc41bb920c3e",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/collector/sustained/test_sustain.py",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/collector/sustained/test_sustain.py",
+      "previous_sha256": "3439150ad969797510a1026d69400da01a4fcfc17594d197a4c617ed7474f76a",
+      "current_sha256": "3439150ad969797510a1026d69400da01a4fcfc17594d197a4c617ed7474f76a",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/collector/sustained/workload.json",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/collector/sustained/workload.json",
+      "previous_sha256": "095b882a247ab810a1b9d2138cb6d72106fa429500e88f37545b2d2557a45f8f",
+      "current_sha256": "095b882a247ab810a1b9d2138cb6d72106fa429500e88f37545b2d2557a45f8f",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/collector/test_replay.py",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/collector/test_replay.py",
+      "previous_sha256": "8810e7feb7ba7ba2e5ecee14d4e2f91d5c3cf1eecada063e5946d17a375467b3",
+      "current_sha256": "8810e7feb7ba7ba2e5ecee14d4e2f91d5c3cf1eecada063e5946d17a375467b3",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/collector/worker.py",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/collector/worker.py",
+      "previous_sha256": "0c9f76d1d49e068fdd40d9045a41020669f41be3621dadc5e65198f90823c3f6",
+      "current_sha256": "0c9f76d1d49e068fdd40d9045a41020669f41be3621dadc5e65198f90823c3f6",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/collector/workload.json",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/collector/workload.json",
+      "previous_sha256": "4093031789f6d2f506785d3bf677c057700017b1010bcf7842d2e21a90eb97e3",
+      "current_sha256": "4093031789f6d2f506785d3bf677c057700017b1010bcf7842d2e21a90eb97e3",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/evidence.sha256.json",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/evidence.sha256.json",
+      "previous_sha256": "9f676e390fabb5573f33d76a37f9646015affc6d2ee795eadc07e46083dbd87f",
+      "current_sha256": "9f676e390fabb5573f33d76a37f9646015affc6d2ee795eadc07e46083dbd87f",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/fixture.py",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/fixture.py",
+      "previous_sha256": "b21c0200afc46c5284941d49251e1629b849e7496d0cf7bf10ac75d9b0294c6c",
+      "current_sha256": "b21c0200afc46c5284941d49251e1629b849e7496d0cf7bf10ac75d9b0294c6c",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/heavy/README.md",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/heavy/README.md",
+      "previous_sha256": "389e196d1d35f79adc42a89d61f205b49da9fa6dd8044195236a4e7f228e4ef6",
+      "current_sha256": "46e7344652574bcc2a6b319708abbdcdabd38d9241f756548ca13e254a3457ea",
+      "same_bytes": false,
+      "reason": "Canonical standalone benchmark path and exact upstream source checkout command; baseline README also links release guide. No timing, numeric, source or artifact changes."
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/heavy/design.py",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/heavy/design.py",
+      "previous_sha256": "80cdbfed9a202e49849ab058a5003abc9fa2bdb9c2192c28c3d7c5ac793efb79",
+      "current_sha256": "80cdbfed9a202e49849ab058a5003abc9fa2bdb9c2192c28c3d7c5ac793efb79",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/heavy/evidence.sha256.json",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/heavy/evidence.sha256.json",
+      "previous_sha256": "c1b3ad4f08dad557579a7ff831b3f807940cc75f052fdab900f58fa40cf38ce0",
+      "current_sha256": "c1b3ad4f08dad557579a7ff831b3f807940cc75f052fdab900f58fa40cf38ce0",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/heavy/fixture.py",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/heavy/fixture.py",
+      "previous_sha256": "145cab8f253d54f7e77177d1cf45608969399e9290b2f8e57b5512ea88c17138",
+      "current_sha256": "145cab8f253d54f7e77177d1cf45608969399e9290b2f8e57b5512ea88c17138",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/heavy/full.csv",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/heavy/full.csv",
+      "previous_sha256": "255833376c3963eed39b3ece0e4ac8185b1260cb8ff584e8673caf0673338f69",
+      "current_sha256": "255833376c3963eed39b3ece0e4ac8185b1260cb8ff584e8673caf0673338f69",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/heavy/full.json",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/heavy/full.json",
+      "previous_sha256": "d2dd9c171ff64d9cad1dfb8cb8b0fa8301df30388c0d799adfad1855601bd778",
+      "current_sha256": "d2dd9c171ff64d9cad1dfb8cb8b0fa8301df30388c0d799adfad1855601bd778",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/heavy/repeat.csv",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/heavy/repeat.csv",
+      "previous_sha256": "d218e8fe546205f54f6b1fc2c27458cd860e6c726c42707a3486172d12ee1a34",
+      "current_sha256": "d218e8fe546205f54f6b1fc2c27458cd860e6c726c42707a3486172d12ee1a34",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/heavy/repeat.json",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/heavy/repeat.json",
+      "previous_sha256": "513f90428c3348e7b4e1869e32eda4a8a65e5ccdd7ae6071165096c900e0119f",
+      "current_sha256": "513f90428c3348e7b4e1869e32eda4a8a65e5ccdd7ae6071165096c900e0119f",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/heavy/replay.py",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/heavy/replay.py",
+      "previous_sha256": "ae7a10992a82d77d64db353e72adc7edbe836ec50eaaad95517de51828de2a55",
+      "current_sha256": "ae7a10992a82d77d64db353e72adc7edbe836ec50eaaad95517de51828de2a55",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/heavy/report_tables.py",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/heavy/report_tables.py",
+      "previous_sha256": "6e4980b6e1e60a362f58394a7ff0e472ff6e0fa0fc28faa5c0b8705247a9f157",
+      "current_sha256": "6e4980b6e1e60a362f58394a7ff0e472ff6e0fa0fc28faa5c0b8705247a9f157",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/heavy/run.py",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/heavy/run.py",
+      "previous_sha256": "8d98ee9746ece48018a875bfb19cc401202da53f4b38bc506a33fca985e5e43c",
+      "current_sha256": "8d98ee9746ece48018a875bfb19cc401202da53f4b38bc506a33fca985e5e43c",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/heavy/smoke.json",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/heavy/smoke.json",
+      "previous_sha256": "d7b2d464434bc8d30905600a02f51fb5c1b2b3b99ca56fe10240bf554774940a",
+      "current_sha256": "d7b2d464434bc8d30905600a02f51fb5c1b2b3b99ca56fe10240bf554774940a",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/heavy/test_replay.py",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/heavy/test_replay.py",
+      "previous_sha256": "b46120db1799975c54304dc32d8d275848c92339f61b4927586af0399e55c353",
+      "current_sha256": "b46120db1799975c54304dc32d8d275848c92339f61b4927586af0399e55c353",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/heavy/worker.py",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/heavy/worker.py",
+      "previous_sha256": "9d8c932cc969c8e04a68639ff2d17872a5e677fa48c92e947ff1cf36783da24e",
+      "current_sha256": "9d8c932cc969c8e04a68639ff2d17872a5e677fa48c92e947ff1cf36783da24e",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/notifications/README.md",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/notifications/README.md",
+      "previous_sha256": "cf76b3b867ac631262e44a100e8b4cbc4caa8249f7e6c2ce3925308b3a6ed02b",
+      "current_sha256": "30c53f2ce08ee9ce2bd224bfd457b20d8c5b6fcaa803540eeeb795e228b70977",
+      "same_bytes": false,
+      "reason": "Canonical standalone benchmark path and exact upstream source checkout command; baseline README also links release guide. No timing, numeric, source or artifact changes."
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/notifications/diagnostics.json",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/notifications/diagnostics.json",
+      "previous_sha256": "b7a8bbd7d4ffb52da95082c7396cf98f43a1a97f57591c121cbc380928eb56a8",
+      "current_sha256": "b7a8bbd7d4ffb52da95082c7396cf98f43a1a97f57591c121cbc380928eb56a8",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/notifications/evidence.sha256.json",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/notifications/evidence.sha256.json",
+      "previous_sha256": "8c39649931825f03ed64bd787dc9d11c3eb6df11a8d9ca4904d482e2a6f0d4b9",
+      "current_sha256": "8c39649931825f03ed64bd787dc9d11c3eb6df11a8d9ca4904d482e2a6f0d4b9",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/notifications/listener-smoke.json",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/notifications/listener-smoke.json",
+      "previous_sha256": "fe6f267fd860fd507f58c530d85f4caf96167cf9c35733751a7f9cebc3d4f9bb",
+      "current_sha256": "fe6f267fd860fd507f58c530d85f4caf96167cf9c35733751a7f9cebc3d4f9bb",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/notifications/listener.csv",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/notifications/listener.csv",
+      "previous_sha256": "bd9ee1860bf40ee96eb05062f4eb98c370be5ed2fecbe378eaaf760057acf2a9",
+      "current_sha256": "bd9ee1860bf40ee96eb05062f4eb98c370be5ed2fecbe378eaaf760057acf2a9",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/notifications/peer.py",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/notifications/peer.py",
+      "previous_sha256": "fd751536aa10f52a4c7413d2736ddd8d72c10908bd791863eb44bb6105fb0c45",
+      "current_sha256": "fd751536aa10f52a4c7413d2736ddd8d72c10908bd791863eb44bb6105fb0c45",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/notifications/raw-index.json",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/notifications/raw-index.json",
+      "previous_sha256": "f2c4eaaaf5b8fa68b680b19bf58d0ef1bf8f66077a9dea84cb0c6cac1a5c252f",
+      "current_sha256": "f2c4eaaaf5b8fa68b680b19bf58d0ef1bf8f66077a9dea84cb0c6cac1a5c252f",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/notifications/raw/listener-p1-b1-part1.json",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/notifications/raw/listener-p1-b1-part1.json",
+      "previous_sha256": "3eafdeba444cf6313f080be4bd2c4fb3b0cf87580ac4db03a8f20bdb7dde7cfd",
+      "current_sha256": "3eafdeba444cf6313f080be4bd2c4fb3b0cf87580ac4db03a8f20bdb7dde7cfd",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/notifications/raw/listener-p1-b2-part1.json",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/notifications/raw/listener-p1-b2-part1.json",
+      "previous_sha256": "4fc14d034447ccb714a980a24d6d33fd77daa9474b8f677b0d67bf24ddaad8da",
+      "current_sha256": "4fc14d034447ccb714a980a24d6d33fd77daa9474b8f677b0d67bf24ddaad8da",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/notifications/raw/listener-p1-b3-part1.json",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/notifications/raw/listener-p1-b3-part1.json",
+      "previous_sha256": "f12784d09e43526c590e0e4d09c499fb1a181cd9aea7f480fe4486a7ae0ac25f",
+      "current_sha256": "f12784d09e43526c590e0e4d09c499fb1a181cd9aea7f480fe4486a7ae0ac25f",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/notifications/raw/listener-p1-b4-part1.json",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/notifications/raw/listener-p1-b4-part1.json",
+      "previous_sha256": "18c216143db24f52af30eed47e4684dc3c16d52851ee6058c64bc36d94e992e5",
+      "current_sha256": "18c216143db24f52af30eed47e4684dc3c16d52851ee6058c64bc36d94e992e5",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/notifications/raw/listener-p1-b5-part1.json",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/notifications/raw/listener-p1-b5-part1.json",
+      "previous_sha256": "0c4d3f6e79fa42c90b773432ecfbc9757a7167b5c2536804711758755cca3c79",
+      "current_sha256": "0c4d3f6e79fa42c90b773432ecfbc9757a7167b5c2536804711758755cca3c79",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/notifications/raw/listener-p1-b6-part1.json",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/notifications/raw/listener-p1-b6-part1.json",
+      "previous_sha256": "dbe54455d6e53b2f0c669ab82e19e2d5ddf55049a0b5a11095aa7a5692c53948",
+      "current_sha256": "dbe54455d6e53b2f0c669ab82e19e2d5ddf55049a0b5a11095aa7a5692c53948",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/notifications/raw/listener-p2-b1-part1.json",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/notifications/raw/listener-p2-b1-part1.json",
+      "previous_sha256": "26a1c7a17f54e920bf1d6f210de670e369b5d704cae2ee76c43f1ff5ac160cc9",
+      "current_sha256": "26a1c7a17f54e920bf1d6f210de670e369b5d704cae2ee76c43f1ff5ac160cc9",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/notifications/raw/listener-p2-b2-part1.json",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/notifications/raw/listener-p2-b2-part1.json",
+      "previous_sha256": "b97bd13adc3b27ca5916bb5b6bf0d8179fa205c81223471c3bebf81e387feb6e",
+      "current_sha256": "b97bd13adc3b27ca5916bb5b6bf0d8179fa205c81223471c3bebf81e387feb6e",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/notifications/raw/listener-p2-b3-part1.json",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/notifications/raw/listener-p2-b3-part1.json",
+      "previous_sha256": "47ff7d71d0d13cd717b9137af78a99d27c41460fc59d4ed3d4bf5b7f07d4587a",
+      "current_sha256": "47ff7d71d0d13cd717b9137af78a99d27c41460fc59d4ed3d4bf5b7f07d4587a",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/notifications/raw/listener-p2-b4-part1.json",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/notifications/raw/listener-p2-b4-part1.json",
+      "previous_sha256": "cc24f0cdb34da6ec078a8a702bd44f792e2fe85c19932d4e62b121ddf9560cdc",
+      "current_sha256": "cc24f0cdb34da6ec078a8a702bd44f792e2fe85c19932d4e62b121ddf9560cdc",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/notifications/raw/listener-p2-b5-part1.json",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/notifications/raw/listener-p2-b5-part1.json",
+      "previous_sha256": "121c008e11b94963a68a69447cda60ff6dc3f2bb5282eea5b0024a242d5126ad",
+      "current_sha256": "121c008e11b94963a68a69447cda60ff6dc3f2bb5282eea5b0024a242d5126ad",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/notifications/raw/listener-p2-b6-part1.json",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/notifications/raw/listener-p2-b6-part1.json",
+      "previous_sha256": "904d02f4191dc252899df861b9993a7ed61f75beb8aa00ba3a7f7865784a169f",
+      "current_sha256": "904d02f4191dc252899df861b9993a7ed61f75beb8aa00ba3a7f7865784a169f",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/notifications/raw/sender-p1-b1-part1.json",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/notifications/raw/sender-p1-b1-part1.json",
+      "previous_sha256": "53e8d9a2f15b0bad3afe0e9ae64beefb0bea86133c3e0700130b280010c4e7a3",
+      "current_sha256": "53e8d9a2f15b0bad3afe0e9ae64beefb0bea86133c3e0700130b280010c4e7a3",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/notifications/raw/sender-p1-b2-part1.json",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/notifications/raw/sender-p1-b2-part1.json",
+      "previous_sha256": "fc7c215b2d87e8d855b5f3ad7a796bd49ce160fa80b71a09bcc96a286a404c20",
+      "current_sha256": "fc7c215b2d87e8d855b5f3ad7a796bd49ce160fa80b71a09bcc96a286a404c20",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/notifications/raw/sender-p1-b2-part2.json",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/notifications/raw/sender-p1-b2-part2.json",
+      "previous_sha256": "210b5105fecd3e8fdd09f5a66343212275c7a8a4612f980e3ad5481c841349e8",
+      "current_sha256": "210b5105fecd3e8fdd09f5a66343212275c7a8a4612f980e3ad5481c841349e8",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/notifications/raw/sender-p1-b3-part1.json",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/notifications/raw/sender-p1-b3-part1.json",
+      "previous_sha256": "52f12f9eb0996b708bad991f5ab41535c0a9af6a3338d87b3abde51bfb29cb27",
+      "current_sha256": "52f12f9eb0996b708bad991f5ab41535c0a9af6a3338d87b3abde51bfb29cb27",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/notifications/raw/sender-p1-b4-part1.json",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/notifications/raw/sender-p1-b4-part1.json",
+      "previous_sha256": "221d0af5198fb6e77c7b1ec5380906f620b44b56c599aab4d3586c3455aa676b",
+      "current_sha256": "221d0af5198fb6e77c7b1ec5380906f620b44b56c599aab4d3586c3455aa676b",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/notifications/raw/sender-p1-b4-part2.json",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/notifications/raw/sender-p1-b4-part2.json",
+      "previous_sha256": "babe1628038489128d2f2e4422d4c89687a0ebf191e4e9e6b05e16f11baa856b",
+      "current_sha256": "babe1628038489128d2f2e4422d4c89687a0ebf191e4e9e6b05e16f11baa856b",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/notifications/raw/sender-p1-b5-part1.json",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/notifications/raw/sender-p1-b5-part1.json",
+      "previous_sha256": "7c689bdc4580cfc1872aa0c5c3ae0db336721e009f406efa9927e920cd5d7f62",
+      "current_sha256": "7c689bdc4580cfc1872aa0c5c3ae0db336721e009f406efa9927e920cd5d7f62",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/notifications/raw/sender-p1-b6-part1.json",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/notifications/raw/sender-p1-b6-part1.json",
+      "previous_sha256": "c28499920a74f67cbf8f8f346ca011987b3f74a95b8d9d6ba898ed9064eb13e5",
+      "current_sha256": "c28499920a74f67cbf8f8f346ca011987b3f74a95b8d9d6ba898ed9064eb13e5",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/notifications/raw/sender-p1-b6-part2.json",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/notifications/raw/sender-p1-b6-part2.json",
+      "previous_sha256": "91e384a6e48f49d145978af335d966d8057af7acedd694cc8898a2b56f0e1414",
+      "current_sha256": "91e384a6e48f49d145978af335d966d8057af7acedd694cc8898a2b56f0e1414",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/notifications/raw/sender-p2-b1-part1.json",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/notifications/raw/sender-p2-b1-part1.json",
+      "previous_sha256": "00a218b54420f2ca0d709ebff655ea30ac409360508de6e6a030dd478389d493",
+      "current_sha256": "00a218b54420f2ca0d709ebff655ea30ac409360508de6e6a030dd478389d493",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/notifications/raw/sender-p2-b2-part1.json",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/notifications/raw/sender-p2-b2-part1.json",
+      "previous_sha256": "e8eedeaf1d0c63b5fcdd3406df74edc37f6bbaf75abc3700e1effd63f6328328",
+      "current_sha256": "e8eedeaf1d0c63b5fcdd3406df74edc37f6bbaf75abc3700e1effd63f6328328",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/notifications/raw/sender-p2-b2-part2.json",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/notifications/raw/sender-p2-b2-part2.json",
+      "previous_sha256": "eb1179f78309d981ee0b9961d4d71e07cf7aa9b02a33973be1534cf70320894a",
+      "current_sha256": "eb1179f78309d981ee0b9961d4d71e07cf7aa9b02a33973be1534cf70320894a",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/notifications/raw/sender-p2-b3-part1.json",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/notifications/raw/sender-p2-b3-part1.json",
+      "previous_sha256": "81085ed1c340264b1ca1f5ea7e140f8b92f9cf4350832f8a6e7f7ccf5152cd8d",
+      "current_sha256": "81085ed1c340264b1ca1f5ea7e140f8b92f9cf4350832f8a6e7f7ccf5152cd8d",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/notifications/raw/sender-p2-b4-part1.json",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/notifications/raw/sender-p2-b4-part1.json",
+      "previous_sha256": "a655380bfc56979ee0c19842dda55af75ac2ed1286fa4ec0fec99fafa64cbe5e",
+      "current_sha256": "a655380bfc56979ee0c19842dda55af75ac2ed1286fa4ec0fec99fafa64cbe5e",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/notifications/raw/sender-p2-b4-part2.json",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/notifications/raw/sender-p2-b4-part2.json",
+      "previous_sha256": "d0fa773974c64f1484a15d61d055cbf5591b10d2d8570ede57893c5a7f69ae0f",
+      "current_sha256": "d0fa773974c64f1484a15d61d055cbf5591b10d2d8570ede57893c5a7f69ae0f",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/notifications/raw/sender-p2-b5-part1.json",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/notifications/raw/sender-p2-b5-part1.json",
+      "previous_sha256": "f6aaf065770651ef5b65ae554837f4f9ef64acd5536d7789b8e2512f08ec6949",
+      "current_sha256": "f6aaf065770651ef5b65ae554837f4f9ef64acd5536d7789b8e2512f08ec6949",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/notifications/raw/sender-p2-b6-part1.json",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/notifications/raw/sender-p2-b6-part1.json",
+      "previous_sha256": "b3c8068268a0060d79f29b0e82b8e852ec52624bdb93219dc558d39a55e63b8d",
+      "current_sha256": "b3c8068268a0060d79f29b0e82b8e852ec52624bdb93219dc558d39a55e63b8d",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/notifications/raw/sender-p2-b6-part2.json",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/notifications/raw/sender-p2-b6-part2.json",
+      "previous_sha256": "609e4d18716869558d5057a8969dad3291f01d9d8ed47b8373a4961d67ef2075",
+      "current_sha256": "609e4d18716869558d5057a8969dad3291f01d9d8ed47b8373a4961d67ef2075",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/notifications/replay.py",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/notifications/replay.py",
+      "previous_sha256": "495020ffe36e2ef3431c38e330d57caf32e314e50f632b065da205bcd91e5ae8",
+      "current_sha256": "495020ffe36e2ef3431c38e330d57caf32e314e50f632b065da205bcd91e5ae8",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/notifications/report_tables.py",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/notifications/report_tables.py",
+      "previous_sha256": "5c9df63564e59ddeb0053ea01a8f17358a211591e2f77ec5cd82f3b1b56f2986",
+      "current_sha256": "5c9df63564e59ddeb0053ea01a8f17358a211591e2f77ec5cd82f3b1b56f2986",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/notifications/run.py",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/notifications/run.py",
+      "previous_sha256": "8c93dbc05e77cbe09150ea0d2968656add8f32299528d4a2e41a03faa64b0a02",
+      "current_sha256": "8c93dbc05e77cbe09150ea0d2968656add8f32299528d4a2e41a03faa64b0a02",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/notifications/sender-smoke.json",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/notifications/sender-smoke.json",
+      "previous_sha256": "1ffe42b10ea6f0e5397b04bc129f1cd84c95b6f17c6d4669c92be15b191c0226",
+      "current_sha256": "1ffe42b10ea6f0e5397b04bc129f1cd84c95b6f17c6d4669c92be15b191c0226",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/notifications/sender.csv",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/notifications/sender.csv",
+      "previous_sha256": "23fc129062b26ee8450ffd0da46f38ae4a68df66260dc38844cd90a7adddc686",
+      "current_sha256": "23fc129062b26ee8450ffd0da46f38ae4a68df66260dc38844cd90a7adddc686",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/notifications/spec.py",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/notifications/spec.py",
+      "previous_sha256": "c94ff727845c2cca69558ac1a56d65efa88a6686f876b9809c55ee8e8ef0e921",
+      "current_sha256": "c94ff727845c2cca69558ac1a56d65efa88a6686f876b9809c55ee8e8ef0e921",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/notifications/test_replay.py",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/notifications/test_replay.py",
+      "previous_sha256": "d714ef4b2f580b954d2b3ab6debb866ef6deec81abb50905b3ea57f1e976fa3a",
+      "current_sha256": "d714ef4b2f580b954d2b3ab6debb866ef6deec81abb50905b3ea57f1e976fa3a",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/notifications/typed.py",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/notifications/typed.py",
+      "previous_sha256": "92715c8090fb340d5dc4f956e294e64a484113cd4f5d3d5d0163fcf561662520",
+      "current_sha256": "92715c8090fb340d5dc4f956e294e64a484113cd4f5d3d5d0163fcf561662520",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/notifications/worker.py",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/notifications/worker.py",
+      "previous_sha256": "5d3eb177f9cbd51fca28a81801e5580b2803b132afa6fa9594f1884644040f75",
+      "current_sha256": "5d3eb177f9cbd51fca28a81801e5580b2803b132afa6fa9594f1884644040f75",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/notifications/workloads.json",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/notifications/workloads.json",
+      "previous_sha256": "fd9b786b0571869d0624ec331172e249bef0ad81af977ed69d60a7b96a1557f4",
+      "current_sha256": "fd9b786b0571869d0624ec331172e249bef0ad81af977ed69d60a7b96a1557f4",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/preflight.json",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/preflight.json",
+      "previous_sha256": "46ced430aba87cf359369ddaf8e00cf28091b53e21474c291ea0e6fff15e0709",
+      "current_sha256": "46ced430aba87cf359369ddaf8e00cf28091b53e21474c291ea0e6fff15e0709",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/prepare.py",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/prepare.py",
+      "previous_sha256": "dee76764a7c58a0ec0ed0060d3f6db22f90a35d6f0705dddc9c2e0fc1f221a74",
+      "current_sha256": "dee76764a7c58a0ec0ed0060d3f6db22f90a35d6f0705dddc9c2e0fc1f221a74",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/protocol.py",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/protocol.py",
+      "previous_sha256": "a5094450fb596f518c347b81a24fb199644e4161d84aacc7bf96870b5f495c83",
+      "current_sha256": "a5094450fb596f518c347b81a24fb199644e4161d84aacc7bf96870b5f495c83",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/replay.py",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/replay.py",
+      "previous_sha256": "7146c0a1e7acc66d18ce40d305d447b72c2b45dfc837ee5c5c33c7aad6a35944",
+      "current_sha256": "7146c0a1e7acc66d18ce40d305d447b72c2b45dfc837ee5c5c33c7aad6a35944",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/report_tables.py",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/report_tables.py",
+      "previous_sha256": "478c894e7fe70b59067ebf6694c43b462cd95868a79c33d1e73c5e9b7a7f4128",
+      "current_sha256": "478c894e7fe70b59067ebf6694c43b462cd95868a79c33d1e73c5e9b7a7f4128",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/responder-capacity/FOLLOWUP.md",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/responder-capacity/FOLLOWUP.md",
+      "previous_sha256": "6c60d8d8e271d1196f719777c259c8ff33d06bdf88d7a7e586e04ab130510521",
+      "current_sha256": "6c60d8d8e271d1196f719777c259c8ff33d06bdf88d7a7e586e04ab130510521",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/responder-capacity/README.md",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/responder-capacity/README.md",
+      "previous_sha256": "92f04e70753fbcabd7abea4197c2746698d54612f735824e201a0c22f684c81d",
+      "current_sha256": "92f04e70753fbcabd7abea4197c2746698d54612f735824e201a0c22f684c81d",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/responder-capacity/RESULTS.md",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/responder-capacity/RESULTS.md",
+      "previous_sha256": "6073df5b87c630c865ef08e6e0f5284da118a24e867ab8511627f24af1fbe374",
+      "current_sha256": "6073df5b87c630c865ef08e6e0f5284da118a24e867ab8511627f24af1fbe374",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/responder-capacity/archive.py",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/responder-capacity/archive.py",
+      "previous_sha256": "e5fcf290d982e5ad93321983b99d9283049ef0ba12d4fa1c0277c18e6c1acd05",
+      "current_sha256": "e5fcf290d982e5ad93321983b99d9283049ef0ba12d4fa1c0277c18e6c1acd05",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/responder-capacity/compact.py",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/responder-capacity/compact.py",
+      "previous_sha256": "3429c1e8ebafd50e5875b5bf717612bb9dd3f014c21bd4af54490635e8247844",
+      "current_sha256": "3429c1e8ebafd50e5875b5bf717612bb9dd3f014c21bd4af54490635e8247844",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/responder-capacity/design.py",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/responder-capacity/design.py",
+      "previous_sha256": "87277861c46a0d4af082b65326817ff60c0aaf9c5df14a2d5582986009679d4d",
+      "current_sha256": "87277861c46a0d4af082b65326817ff60c0aaf9c5df14a2d5582986009679d4d",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/responder-capacity/evidence.sha256.json",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/responder-capacity/evidence.sha256.json",
+      "previous_sha256": "725b0f85d4d9c3e0ac952875f06856f7dda7cfb597c9cc2d7cea981e4c63d6d1",
+      "current_sha256": "725b0f85d4d9c3e0ac952875f06856f7dda7cfb597c9cc2d7cea981e4c63d6d1",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/responder-capacity/followup-manifest.json",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/responder-capacity/followup-manifest.json",
+      "previous_sha256": "ae4e0f49781370a5a4c2a100fa31db09dc98841dbe79a8bf49eb1adc74eb0a8b",
+      "current_sha256": "ae4e0f49781370a5a4c2a100fa31db09dc98841dbe79a8bf49eb1adc74eb0a8b",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/responder-capacity/followup.csv",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/responder-capacity/followup.csv",
+      "previous_sha256": "768ea5911b2190d1d87291ea9b7f66009602f540c37ea6ee56dad2e07f669e8d",
+      "current_sha256": "768ea5911b2190d1d87291ea9b7f66009602f540c37ea6ee56dad2e07f669e8d",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/responder-capacity/followup.json",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/responder-capacity/followup.json",
+      "previous_sha256": "2aaa777faa086e675b2e6872b8286e5cfba80982760097733548cdcce0124cfa",
+      "current_sha256": "2aaa777faa086e675b2e6872b8286e5cfba80982760097733548cdcce0124cfa",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/responder-capacity/followup_design.py",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/responder-capacity/followup_design.py",
+      "previous_sha256": "2eecb7bdb9531718225c84130186b443990c43a3c969ae6b7db34581179c5ef0",
+      "current_sha256": "2eecb7bdb9531718225c84130186b443990c43a3c969ae6b7db34581179c5ef0",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/responder-capacity/followup_replay.py",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/responder-capacity/followup_replay.py",
+      "previous_sha256": "99d4a385b76bb28b7bb15b649d51485292633b9b88906473625065e927c4e043",
+      "current_sha256": "99d4a385b76bb28b7bb15b649d51485292633b9b88906473625065e927c4e043",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/responder-capacity/followup_report.py",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/responder-capacity/followup_report.py",
+      "previous_sha256": "545582773092ed5ec14b1a15a9e4fc9835efbfdcea3b715cf6a413e1413adea6",
+      "current_sha256": "545582773092ed5ec14b1a15a9e4fc9835efbfdcea3b715cf6a413e1413adea6",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/responder-capacity/followup_run.py",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/responder-capacity/followup_run.py",
+      "previous_sha256": "60aa23c35538e3a8886bf5f5675aa59f44ea34ba964850d5636cfedf3700a8e2",
+      "current_sha256": "60aa23c35538e3a8886bf5f5675aa59f44ea34ba964850d5636cfedf3700a8e2",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/responder-capacity/full.json",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/responder-capacity/full.json",
+      "previous_sha256": "835ba602373b2f37168437ccd9717f41deddc0a4a7383a393ae41470c60cbb04",
+      "current_sha256": "835ba602373b2f37168437ccd9717f41deddc0a4a7383a393ae41470c60cbb04",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/responder-capacity/manifest.json",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/responder-capacity/manifest.json",
+      "previous_sha256": "32f801a7ea03bee660e499adc5856a54ca9ddf62e7791b504342c9dd8754e4f9",
+      "current_sha256": "32f801a7ea03bee660e499adc5856a54ca9ddf62e7791b504342c9dd8754e4f9",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/responder-capacity/quarantine.py",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/responder-capacity/quarantine.py",
+      "previous_sha256": "51e3e1a9463f30eb1377f177c373f7857f58aea5ef5ba95920b9663207b8db6c",
+      "current_sha256": "51e3e1a9463f30eb1377f177c373f7857f58aea5ef5ba95920b9663207b8db6c",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/responder-capacity/quarantine_report.py",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/responder-capacity/quarantine_report.py",
+      "previous_sha256": "6b18ae0b27c4280d215a753829b30bb36362c72f204ed49129c7c3089b86d271",
+      "current_sha256": "6b18ae0b27c4280d215a753829b30bb36362c72f204ed49129c7c3089b86d271",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/responder-capacity/replay.py",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/responder-capacity/replay.py",
+      "previous_sha256": "f0fbdfb101c006438423fb64a8fb8d13b62a19b4994c69f3c71dd3f87b48c84e",
+      "current_sha256": "f0fbdfb101c006438423fb64a8fb8d13b62a19b4994c69f3c71dd3f87b48c84e",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/responder-capacity/report.py",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/responder-capacity/report.py",
+      "previous_sha256": "109b70ae1a846c26cc64c54abea0ec64e2e8256aee90ae690233ce12326f9528",
+      "current_sha256": "109b70ae1a846c26cc64c54abea0ec64e2e8256aee90ae690233ce12326f9528",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/responder-capacity/run.py",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/responder-capacity/run.py",
+      "previous_sha256": "2f4875790859f4593466469a1282772f8ab147b0938b780919a250dd71d4d36b",
+      "current_sha256": "2f4875790859f4593466469a1282772f8ab147b0938b780919a250dd71d4d36b",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/responder-capacity/smoke.json",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/responder-capacity/smoke.json",
+      "previous_sha256": "e0d2c5758aabcf366d54ee998890aa3eae0965142e68840ab12bb5dbb3dccf8c",
+      "current_sha256": "e0d2c5758aabcf366d54ee998890aa3eae0965142e68840ab12bb5dbb3dccf8c",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/responder-capacity/summary.csv",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/responder-capacity/summary.csv",
+      "previous_sha256": "fd354ddb4c3b0ed4e4152c5e8e7906242919af3957a1746601b8034f39716ab6",
+      "current_sha256": "fd354ddb4c3b0ed4e4152c5e8e7906242919af3957a1746601b8034f39716ab6",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/responder-capacity/support.py",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/responder-capacity/support.py",
+      "previous_sha256": "4e2e89979c3e774a2e62c25d5105d9ec8b2a944d38c7c483c86674c4de5f4887",
+      "current_sha256": "4e2e89979c3e774a2e62c25d5105d9ec8b2a944d38c7c483c86674c4de5f4887",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/responder-capacity/test_quarantine.py",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/responder-capacity/test_quarantine.py",
+      "previous_sha256": "523b3b52b89bb9d7893f15b91291d0985124fe716f634d8559b954abae8206a4",
+      "current_sha256": "523b3b52b89bb9d7893f15b91291d0985124fe716f634d8559b954abae8206a4",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/responder-capacity/test_replay.py",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/responder-capacity/test_replay.py",
+      "previous_sha256": "5de3eb37cb9454502a0e76649218ea80139f32b2e9f4378d477e816ec2c2bc2e",
+      "current_sha256": "5de3eb37cb9454502a0e76649218ea80139f32b2e9f4378d477e816ec2c2bc2e",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/responder-capacity/worker.py",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/responder-capacity/worker.py",
+      "previous_sha256": "159ad4878e84dc0aa7b42f1d6fdaaaa3c889215eb4ccf54cf7ce51f75b484e63",
+      "current_sha256": "159ad4878e84dc0aa7b42f1d6fdaaaa3c889215eb4ccf54cf7ce51f75b484e63",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/results.json",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/results.json",
+      "previous_sha256": "9b8bf225f8c6478c6f40b0b98d9ab086d74d6a9711a33ca36a7f1c889541eb09",
+      "current_sha256": "9b8bf225f8c6478c6f40b0b98d9ab086d74d6a9711a33ca36a7f1c889541eb09",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/run.py",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/run.py",
+      "previous_sha256": "05ce592ddf8e8ce9da95bc9fb7433459d2835fff61975e9e4ba69e26e936b98d",
+      "current_sha256": "05ce592ddf8e8ce9da95bc9fb7433459d2835fff61975e9e4ba69e26e936b98d",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/startup-mib/README.md",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/startup-mib/README.md",
+      "previous_sha256": "f01e36e00e766c256a53f2e1d41adee033bbb23799038e053020775ab8f9f9f7",
+      "current_sha256": "b8e82091e15c744343cda171508cfaf93b59035e4c94107220151272a9ad28cb",
+      "same_bytes": false,
+      "reason": "Canonical standalone benchmark path and exact upstream source checkout command; baseline README also links release guide. No timing, numeric, source or artifact changes."
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/startup-mib/evidence.sha256.json",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/startup-mib/evidence.sha256.json",
+      "previous_sha256": "2714d2ca4390f98375e6f7bce07075138992f9ba8c7ec3a4391616fd03de0a47",
+      "current_sha256": "2714d2ca4390f98375e6f7bce07075138992f9ba8c7ec3a4391616fd03de0a47",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/startup-mib/fixture.py",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/startup-mib/fixture.py",
+      "previous_sha256": "8dc8e3f86e2c5a31fcf3052f2af25ef77ef8ad9dcd78755fdd0c507c9cedf7e7",
+      "current_sha256": "8dc8e3f86e2c5a31fcf3052f2af25ef77ef8ad9dcd78755fdd0c507c9cedf7e7",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/startup-mib/mib-smoke.json",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/startup-mib/mib-smoke.json",
+      "previous_sha256": "6c5ffe5b598ff402f35607bed92fe777ccb18534a5843a3aa70c108904abfbd8",
+      "current_sha256": "6c5ffe5b598ff402f35607bed92fe777ccb18534a5843a3aa70c108904abfbd8",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/startup-mib/mib.csv",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/startup-mib/mib.csv",
+      "previous_sha256": "8961115471a85967c9610b5321fa62f237d519348c2943e63eb49208edfbf463",
+      "current_sha256": "8961115471a85967c9610b5321fa62f237d519348c2943e63eb49208edfbf463",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/startup-mib/mib.json",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/startup-mib/mib.json",
+      "previous_sha256": "1400fe167b20253675ac84713a739973843e4d410eff5841f71df6c242864840",
+      "current_sha256": "1400fe167b20253675ac84713a739973843e4d410eff5841f71df6c242864840",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/startup-mib/mib.py",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/startup-mib/mib.py",
+      "previous_sha256": "5daea9eca8a2f42f6d606866dee561637fe0600f943edac157986c1882ee6c7d",
+      "current_sha256": "5daea9eca8a2f42f6d606866dee561637fe0600f943edac157986c1882ee6c7d",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/startup-mib/numeric-default-probe.json",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/startup-mib/numeric-default-probe.json",
+      "previous_sha256": "f33187f2090d420af2a9a1fba60772e2a76b727f6ee7640affe7ec7d31c73472",
+      "current_sha256": "f33187f2090d420af2a9a1fba60772e2a76b727f6ee7640affe7ec7d31c73472",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/startup-mib/numeric-probe.sha256.json",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/startup-mib/numeric-probe.sha256.json",
+      "previous_sha256": "223c9b48b9927a6f2424372a8e9f014e82fd4101d467c054be7146cf284849e6",
+      "current_sha256": "223c9b48b9927a6f2424372a8e9f014e82fd4101d467c054be7146cf284849e6",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/startup-mib/numeric_probe.py",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/startup-mib/numeric_probe.py",
+      "previous_sha256": "cfd509d7e9e8273ebe58545a61a3bd2b50e258e181c19c6a49c2cf9abfc1a147",
+      "current_sha256": "cfd509d7e9e8273ebe58545a61a3bd2b50e258e181c19c6a49c2cf9abfc1a147",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/startup-mib/replay.py",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/startup-mib/replay.py",
+      "previous_sha256": "469914e1ac38fa3ae589ef6f1a5ea73a1d2ceec0d1226cc3d4b07e0de0298508",
+      "current_sha256": "469914e1ac38fa3ae589ef6f1a5ea73a1d2ceec0d1226cc3d4b07e0de0298508",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/startup-mib/report_tables.py",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/startup-mib/report_tables.py",
+      "previous_sha256": "96c4d7001f06fa5df59e3f7635d2fc1d924bd3ace62fdfd0f18295c81983b1b9",
+      "current_sha256": "96c4d7001f06fa5df59e3f7635d2fc1d924bd3ace62fdfd0f18295c81983b1b9",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/startup-mib/run.py",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/startup-mib/run.py",
+      "previous_sha256": "23432eba6e84df1eec8bd578df4731ecb93bf2b033f3054b4603aeed16e9afa8",
+      "current_sha256": "23432eba6e84df1eec8bd578df4731ecb93bf2b033f3054b4603aeed16e9afa8",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/startup-mib/spec.py",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/startup-mib/spec.py",
+      "previous_sha256": "d9aa6c9a00dbf771e96e79d7bf26f3a12591665a3bbd21091cad47f95082a39d",
+      "current_sha256": "d9aa6c9a00dbf771e96e79d7bf26f3a12591665a3bbd21091cad47f95082a39d",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/startup-mib/startup-smoke.json",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/startup-mib/startup-smoke.json",
+      "previous_sha256": "1863022309c2e477bac7df4fe6a515bb0fa9f77b56abfde4f5b750c7a4bd31ab",
+      "current_sha256": "1863022309c2e477bac7df4fe6a515bb0fa9f77b56abfde4f5b750c7a4bd31ab",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/startup-mib/startup.csv",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/startup-mib/startup.csv",
+      "previous_sha256": "e3927ab81a00f3546db2da87999e2438262e4316ae2caba3a210292ab8fa8047",
+      "current_sha256": "e3927ab81a00f3546db2da87999e2438262e4316ae2caba3a210292ab8fa8047",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/startup-mib/startup.json",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/startup-mib/startup.json",
+      "previous_sha256": "e7f519cc62833a2b873549e79350c6bb496dc2891163bde9d39e6961b7159e75",
+      "current_sha256": "e7f519cc62833a2b873549e79350c6bb496dc2891163bde9d39e6961b7159e75",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/startup-mib/test_numeric_probe.py",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/startup-mib/test_numeric_probe.py",
+      "previous_sha256": "f81965c0fc8786d2bd7103d9d2f82fae80d882d4c416c1da5111fab741a83513",
+      "current_sha256": "f81965c0fc8786d2bd7103d9d2f82fae80d882d4c416c1da5111fab741a83513",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/startup-mib/test_replay.py",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/startup-mib/test_replay.py",
+      "previous_sha256": "97fa86c5e7693daf3ba45cb633592752b59a0dfe1924cae70407b18440d04fd7",
+      "current_sha256": "97fa86c5e7693daf3ba45cb633592752b59a0dfe1924cae70407b18440d04fd7",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/startup-mib/verify_numeric_probe.py",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/startup-mib/verify_numeric_probe.py",
+      "previous_sha256": "cb8c2f4c70830510fc09342219cf932d398aeebfd3aeb2017ff09f0c74920e5b",
+      "current_sha256": "cb8c2f4c70830510fc09342219cf932d398aeebfd3aeb2017ff09f0c74920e5b",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/startup-mib/worker.py",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/startup-mib/worker.py",
+      "previous_sha256": "2a8867f95a4f829df62e0a83801d338540779796e46af952bdd4884a99c5cd49",
+      "current_sha256": "2a8867f95a4f829df62e0a83801d338540779796e46af952bdd4884a99c5cd49",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/startup-mib/workloads.json",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/startup-mib/workloads.json",
+      "previous_sha256": "a70c874c4d8f30e43ac2b4b9f6e6581df2ac0ed82c955ce023bb3d85f214e58e",
+      "current_sha256": "a70c874c4d8f30e43ac2b4b9f6e6581df2ac0ed82c955ce023bb3d85f214e58e",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/summary.csv",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/summary.csv",
+      "previous_sha256": "4d848d05de76d1d3a7f65a356c1b4bf29aed6ce74ec413497dc10c3230d43179",
+      "current_sha256": "4d848d05de76d1d3a7f65a356c1b4bf29aed6ce74ec413497dc10c3230d43179",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/test_replay.py",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/test_replay.py",
+      "previous_sha256": "3dbe44c0b90225ea469f658bc8b2517cd5b8a49406f18ae8c3b1760c3cbb4e68",
+      "current_sha256": "3dbe44c0b90225ea469f658bc8b2517cd5b8a49406f18ae8c3b1760c3cbb4e68",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/v3/README.md",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/v3/README.md",
+      "previous_sha256": "e451be892822c2f5ed5d65c7ccf41befd7b2df5abc6fb3fd0ed3405e2361afb5",
+      "current_sha256": "e451be892822c2f5ed5d65c7ccf41befd7b2df5abc6fb3fd0ed3405e2361afb5",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/v3/additional.lock.json",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/v3/additional.lock.json",
+      "previous_sha256": "25f4f889a1dc8530da33ff0ce4cb9f8731911af9155168c705745e0dce3a487b",
+      "current_sha256": "25f4f889a1dc8530da33ff0ce4cb9f8731911af9155168c705745e0dce3a487b",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/v3/design.py",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/v3/design.py",
+      "previous_sha256": "61d29a123a0dc1bd562a1702d0633e762af54370aaa4e1dd4dc347eead68ee77",
+      "current_sha256": "61d29a123a0dc1bd562a1702d0633e762af54370aaa4e1dd4dc347eead68ee77",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/v3/evidence.sha256",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/v3/evidence.sha256",
+      "previous_sha256": "8d8bb68b176d2d2cab184cd8b676cb8cbf0dc30f0a60461a33cd1f33507361b2",
+      "current_sha256": "8d8bb68b176d2d2cab184cd8b676cb8cbf0dc30f0a60461a33cd1f33507361b2",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/v3/fixture.py",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/v3/fixture.py",
+      "previous_sha256": "401239f974e97349890e6fc0d48732dd9c9c30727882547b9f90169d01c9693c",
+      "current_sha256": "401239f974e97349890e6fc0d48732dd9c9c30727882547b9f90169d01c9693c",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/v3/manifest.json",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/v3/manifest.json",
+      "previous_sha256": "86d848b86e95d0f8fbf52b4ac6252b080db7ae60451eb16569f840b898ea0d8f",
+      "current_sha256": "86d848b86e95d0f8fbf52b4ac6252b080db7ae60451eb16569f840b898ea0d8f",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/v3/preflight.json",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/v3/preflight.json",
+      "previous_sha256": "cde4b362c6bc1f1a593bd3ac0c50861eaf30e2a25e56a20b8072e0740b156f78",
+      "current_sha256": "cde4b362c6bc1f1a593bd3ac0c50861eaf30e2a25e56a20b8072e0740b156f78",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/v3/prepare.py",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/v3/prepare.py",
+      "previous_sha256": "aaa80055caa650766d79d537e5fbf97b320611a5d41c95a3ec47f20e858e6b5b",
+      "current_sha256": "aaa80055caa650766d79d537e5fbf97b320611a5d41c95a3ec47f20e858e6b5b",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/v3/replay.py",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/v3/replay.py",
+      "previous_sha256": "68192ad474361ebfea06056f78f35358eb8c1b5ba56cf78834cd932e448ba8a7",
+      "current_sha256": "68192ad474361ebfea06056f78f35358eb8c1b5ba56cf78834cd932e448ba8a7",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/v3/results.json",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/v3/results.json",
+      "previous_sha256": "5357f602e4fba42e6ea3c0a84bccf0dd618c13a62ef7df8ad461a237853395bb",
+      "current_sha256": "5357f602e4fba42e6ea3c0a84bccf0dd618c13a62ef7df8ad461a237853395bb",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/v3/run.py",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/v3/run.py",
+      "previous_sha256": "3a5b141ca9a88bd5ee6d8af2e62d767d552762a16a2bbf2a92d9267e0a3f4ef7",
+      "current_sha256": "3a5b141ca9a88bd5ee6d8af2e62d767d552762a16a2bbf2a92d9267e0a3f4ef7",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/v3/summary.csv",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/v3/summary.csv",
+      "previous_sha256": "f1ad26f89ca6186d9a77253ae3718086195f975342432929b5bc4b8c5319bf24",
+      "current_sha256": "f1ad26f89ca6186d9a77253ae3718086195f975342432929b5bc4b8c5319bf24",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/v3/test_replay.py",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/v3/test_replay.py",
+      "previous_sha256": "9124e12ee1e9a78743473d9604b48141fb210a775e7866d023d7d523c629feda",
+      "current_sha256": "9124e12ee1e9a78743473d9604b48141fb210a775e7866d023d7d523c629feda",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/v3/worker.py",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/v3/worker.py",
+      "previous_sha256": "5be282bd450e7346afbf64434dc9e96880d5800d13a81d9590298392651179c0",
+      "current_sha256": "5be282bd450e7346afbf64434dc9e96880d5800d13a81d9590298392651179c0",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/wheels.lock",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/wheels.lock",
+      "previous_sha256": "1cc36a152792da3a88a02a69bd609246e3013eb9a026eb1d2038b8a33b018124",
+      "current_sha256": "1cc36a152792da3a88a02a69bd609246e3013eb9a026eb1d2038b8a33b018124",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/wide-table/README.md",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/wide-table/README.md",
+      "previous_sha256": "315980b6695903c931c3dba154d70e3dd6ba8961510df1b51e56ae0333e96ca5",
+      "current_sha256": "315980b6695903c931c3dba154d70e3dd6ba8961510df1b51e56ae0333e96ca5",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/wide-table/RESULTS.md",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/wide-table/RESULTS.md",
+      "previous_sha256": "c2a3c1ce03d59f1c555420ae2f411da9bf8a6665fa0e797706c38fc43754d157",
+      "current_sha256": "c2a3c1ce03d59f1c555420ae2f411da9bf8a6665fa0e797706c38fc43754d157",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/wide-table/design.py",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/wide-table/design.py",
+      "previous_sha256": "5778bf5a552359bde17a2072d0fc7c6676a4d5bdf3eb851fcd3358d5ce16459b",
+      "current_sha256": "5778bf5a552359bde17a2072d0fc7c6676a4d5bdf3eb851fcd3358d5ce16459b",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/wide-table/evidence.sha256.json",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/wide-table/evidence.sha256.json",
+      "previous_sha256": "22917a060d1eeea7962606be4c07a9a1857527b42048899f3403d733e431784d",
+      "current_sha256": "22917a060d1eeea7962606be4c07a9a1857527b42048899f3403d733e431784d",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/wide-table/full.json",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/wide-table/full.json",
+      "previous_sha256": "7cf0ad343f923f79bc8cab4def1b03498a6a408b5313c467b8236a7aebc62a66",
+      "current_sha256": "7cf0ad343f923f79bc8cab4def1b03498a6a408b5313c467b8236a7aebc62a66",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/wide-table/manifest.json",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/wide-table/manifest.json",
+      "previous_sha256": "f6ae41dab7e00394bcda78028c60ea506aeb1575c860bb479cfabe8c7c6631a8",
+      "current_sha256": "f6ae41dab7e00394bcda78028c60ea506aeb1575c860bb479cfabe8c7c6631a8",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/wide-table/replay.py",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/wide-table/replay.py",
+      "previous_sha256": "88f598fb5c1662e73eb14d4625e4a3e510cfaf8f46dfe8a21f8bcf1ba4feb486",
+      "current_sha256": "88f598fb5c1662e73eb14d4625e4a3e510cfaf8f46dfe8a21f8bcf1ba4feb486",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/wide-table/report.py",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/wide-table/report.py",
+      "previous_sha256": "3b811abcde917b01d6d7bd6195ebdae1c9f989795815845b6d45ada38d5952ee",
+      "current_sha256": "3b811abcde917b01d6d7bd6195ebdae1c9f989795815845b6d45ada38d5952ee",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/wide-table/run.py",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/wide-table/run.py",
+      "previous_sha256": "a8e1c741cc8265b9cab6248fb0f475d8502a44f55d88df45c6585221cda357d3",
+      "current_sha256": "a8e1c741cc8265b9cab6248fb0f475d8502a44f55d88df45c6585221cda357d3",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/wide-table/smoke.json",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/wide-table/smoke.json",
+      "previous_sha256": "4a453af9c09f409456a0bf02f7a4d00a4c3359fe512360bc6a3e0eb6d23f395c",
+      "current_sha256": "4a453af9c09f409456a0bf02f7a4d00a4c3359fe512360bc6a3e0eb6d23f395c",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/wide-table/summary.csv",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/wide-table/summary.csv",
+      "previous_sha256": "94bb77fccbfe547b230b3dc07ae6c6f3234f67ebfa3f60af2142b51e66446c44",
+      "current_sha256": "94bb77fccbfe547b230b3dc07ae6c6f3234f67ebfa3f60af2142b51e66446c44",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/wide-table/test_replay.py",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/wide-table/test_replay.py",
+      "previous_sha256": "6291fc59aa21036cd3adaa2c8bec96d3fc7d56a6c22fc5b44c297be34ec73050",
+      "current_sha256": "6291fc59aa21036cd3adaa2c8bec96d3fc7d56a6c22fc5b44c297be34ec73050",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/wide-table/worker.py",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/wide-table/worker.py",
+      "previous_sha256": "26832c19434f70384094b729142ce3db2f021004bc559fbc704dc7c8e9fde89a",
+      "current_sha256": "26832c19434f70384094b729142ce3db2f021004bc559fbc704dc7c8e9fde89a",
+      "same_bytes": true
+    },
+    {
+      "previous": "docs/benchmarks/trishul-snmp-0.7.4_vs_pysnmp-7.1.38/worker.py",
+      "current": "docs/benchmarks/trishul-snmp-0.7.4/worker.py",
+      "previous_sha256": "3afb868415493fb75d19ee40585a003dfb88e32bffd3a11b862b96f4c3cb5875",
+      "current_sha256": "3afb868415493fb75d19ee40585a003dfb88e32bffd3a11b862b96f4c3cb5875",
+      "same_bytes": true
+    }
+  ]
+}
