@@ -1,0 +1,15 @@
+{
+  "id": "tsmi",
+  "protocol": 1,
+  "capabilities": [
+    "smi.v2.compile.local-dependency"
+  ],
+  "interface": "python-api",
+  "argv": [
+    "{runtime}",
+    "-I",
+    "-B",
+    "compiler.py",
+    "tsmi"
+  ]
+}
