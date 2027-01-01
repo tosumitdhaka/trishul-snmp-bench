@@ -3,6 +3,18 @@
 All notable changes to `trishul-snmp-bench` are documented in this file.
 Versions identify the **benchmark harness**, not any participant library or CLI.
 
+## [0.1.5] - 2027-01-02
+
+Patch release landing 4 live-dogfooded fixes for multi-client SNMP benchmarking and summary reporting.
+
+### Fixed
+- **Summary statistics passthrough (`core/schedule.py`):** Forwarded `count`, `min_ns`, and `max_ns` through `compare_by_cohort()` so `tools/render_summary.py` displays real sample counts, `Min–Max (ms)`, and `n < 20` tail suppression.
+- **Optional `.close()` compatibility (`adapters/snmp/client.py`, `adapters/snmp/python_clients.py`):** Guarded optional `.close()` calls for `trishul-snmp-rust 0.2.1` compatibility.
+- **`puresnmp 2.x` adapter (`adapters/snmp/python_clients.py`):** Updated the `puresnmp` adapter to wrap `Client(...)` with `PyWrapper(Client(...))` for string OIDs.
+
+### Added
+- **Ephemeral source-port opt-in (`suites/snmp/suite.py`):** Added optional boolean `profile.params.allow_ephemeral_ports` (default `false`) for stateless CLI adapters (`netsnmp-cli`) and per-request UDP clients (`puresnmp`) that open a fresh ephemeral UDP source port per GET.
+
 ## [0.1.4] - 2027-01-02
 
 Audit-driven hotfix release addressing issues identified in the `v0.1.3` full-repository audit.

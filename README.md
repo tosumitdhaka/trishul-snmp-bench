@@ -2,7 +2,7 @@
 
 Compare **specific work**, not package names. This Python 3.11–3.15 harness runs
 trusted local SNMP clients or SMI compilers against independent fixtures.
-Version `0.1.4` identifies the **harness**, not any participant. The
+Version `0.1.5` identifies the **harness**, not any participant. The
 controller uses only the Python standard library (`dependencies = []`).
 Participants run from separate installations; running the harness does not
 install packages or fetch data.
@@ -42,7 +42,7 @@ receipts.
   recording optional `build` provenance and `version_mode` (`json`, `regex`, or
   `wrapper`) when locking the executable with `bench.py inspect`.
 - **Cross-repo CI automation**: Call
-  `tosumitdhaka/trishul-snmp-bench/.github/workflows/reusable-bench.yml@v0.1.4`
+  `tosumitdhaka/trishul-snmp-bench/.github/workflows/reusable-bench.yml@v0.1.5`
   via `workflow_call` to run `plan`, `run`, `replay`, `compare`, and
   Markdown summary rendering on pull requests or scheduled jobs.
 
@@ -94,7 +94,7 @@ machine-local manifests outside the repository.
 - [Controls and strict replay](docs/evidence.md) — resource controls, `schema: 1`/`schema: 2` receipts, and strict replay
 - [Capability decisions and exclusions](docs/coverage.md) — supported scopes and deferred items
 - [Historical evidence](docs/history.md) — archival records and exact SHA-256 hashes (archived results do not establish current competitor comparisons)
-- [Changelog](CHANGELOG.md) — release history (`v0.1.0`–`v0.1.4`)
+- [Changelog](CHANGELOG.md) — release history (`v0.1.0`–`v0.1.5`)
 
 ## Releases
 

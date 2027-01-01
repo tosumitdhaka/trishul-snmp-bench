@@ -15,7 +15,7 @@ name: Reusable Benchmark
         description: Tag, branch, or commit SHA of tosumitdhaka/trishul-snmp-bench to check out
         required: false
         type: string
-        default: "v0.1.4"
+        default: "v0.1.5"
       python-version:
         description: Python version for the pure-stdlib benchmark controller, 3.11-3.15
         required: false

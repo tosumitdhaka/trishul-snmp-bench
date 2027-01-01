@@ -1,6 +1,6 @@
 # Using `trishul-snmp-bench` with Python, Rust, and Native CLI Tools
 
-This guide covers configuring, locking, running, replaying, and comparing Python libraries, PyO3 bindings, native Rust runner binaries, and native CLI tools using the real descriptors and commands in this repository (`v0.1.4`).
+This guide covers configuring, locking, running, replaying, and comparing Python libraries, PyO3 bindings, native Rust runner binaries, and native CLI tools using the real descriptors and commands in this repository (`v0.1.5`).
 
 ---
 
@@ -192,7 +192,7 @@ For `native-executable` descriptors, `core/identity.py` supports three `executab
      "runtime": "/path/to/runners/snmp-native/target/release/snmp-native",
      "executable": {
        "name": "snmp-native",
-       "version": "0.1.4",
+       "version": "0.1.5",
        "version_mode": "json",
        "version_args": ["--version-json"],
        "build": {
@@ -240,6 +240,7 @@ Optional `executable.build` provenance fields validated by `core/identity.py`:
 ### 3. Running Native CLI Peers
 
 - **Net-SNMP CLI (`adapters/snmp/netsnmp_cli.json`, cohort `cli-snmp`)**: Wraps `snmpget`, `snmpbulkwalk`, and `snmpset` via `adapters/snmp/netsnmp_cli.py` with `-m "" -On -r 0` and `extra_env={"MIBDIRS": ""}` to disable host MIB loading and retries for apples-to-apples timing. Returns `status: "unavailable"` cleanly if the binary is absent.
+- **Ephemeral source ports (`profile.params.allow_ephemeral_ports: true`)**: Optional boolean (default `false`) in `suites/snmp/suite.py` for stateless CLI adapters (`netsnmp-cli`) or per-request UDP clients (`puresnmp`) that open a fresh ephemeral UDP source port per GET instead of reusing a single socket.
 - **Native SMI CLIs (`adapters/smi/trishul_smi_rust_cli.json` and `adapters/smi/smidump.json`, cohort `native-smi-cli`)**: Wrap `trishul-smi` and `smidump` via `adapters/smi/native_smi_cli.py` with isolated `SMIPATH=""` (plus explicit staged input directories per run).
 
 ---
@@ -266,7 +267,7 @@ Adding a **new tool**:
 
 Repositories such as `trishul-snmp`, `trishul-snmp-rust`, `trishul-smi`, and
 `trishul-smi-rust` can reuse
-`tosumitdhaka/trishul-snmp-bench/.github/workflows/reusable-bench.yml@v0.1.4`
+`tosumitdhaka/trishul-snmp-bench/.github/workflows/reusable-bench.yml@v0.1.5`
 via GitHub Actions `workflow_call`.
 
 Use a two-job pattern:
@@ -274,7 +275,7 @@ Use a two-job pattern:
 1. **`prepare`**: Build the PR wheel or native binary alongside your baseline
    in isolated venvs/paths, run `bench.py inspect` to produce verified locks,
    stage the manifest and fixtures, and upload them as `inputs-artifact`.
-2. **`benchmark`**: Invoke `reusable-bench.yml@v0.1.4` to run `plan`, `run`,
+2. **`benchmark`**: Invoke `reusable-bench.yml@v0.1.5` to run `plan`, `run`,
    `replay`, `compare`, and upload the resulting receipts and summary.
 
 ```yaml
@@ -292,7 +293,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: tosumitdhaka/trishul-snmp-bench
-          ref: v0.1.4
+          ref: v0.1.5
           path: .bench
 
       - name: Build isolated participants and stage manifest
@@ -309,11 +310,11 @@ jobs:
 
   benchmark:
     needs: prepare
-    uses: tosumitdhaka/trishul-snmp-bench/.github/workflows/reusable-bench.yml@v0.1.4
+    uses: tosumitdhaka/trishul-snmp-bench/.github/workflows/reusable-bench.yml@v0.1.5
     with:
       manifest-path: manifest.json
       inputs-artifact: bench-inputs
-      bench-ref: v0.1.4
+      bench-ref: v0.1.5
       python-version: "3.12"
       warmup: 1
       repeats: 5
