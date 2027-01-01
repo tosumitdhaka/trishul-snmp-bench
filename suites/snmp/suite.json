@@ -1,0 +1,1 @@
+{"id":"snmp","protocol":1,"entry":"suite.py","capabilities":["snmp.v2c.get.integer","snmp.v2c.get.mixed","snmp.v2c.get.mixed-values"]}

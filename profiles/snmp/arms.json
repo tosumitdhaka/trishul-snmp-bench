@@ -1,0 +1,105 @@
+{
+  "arms": [
+    {
+      "id": "trishul-snmp-0.7.2",
+      "runtime": "trishul_snmp-0.7.2/bin/python",
+      "adapter": "manager",
+      "packages": [
+        {
+          "distribution": "trishul-snmp",
+          "module": "trishul_snmp",
+          "version": "0.7.2",
+          "wheel": {
+            "filename": "trishul_snmp-0.7.2-py3-none-any.whl",
+            "sha256": "333b8225691d1babfa5dde6aefc46d80781052b9978177e85c7eac7587dedd6d"
+          }
+        }
+      ]
+    },
+    {
+      "id": "trishul-snmp-0.7.3",
+      "runtime": "trishul_snmp-0.7.3/bin/python",
+      "adapter": "manager",
+      "packages": [
+        {
+          "distribution": "trishul-snmp",
+          "module": "trishul_snmp",
+          "version": "0.7.3",
+          "wheel": {
+            "filename": "trishul_snmp-0.7.3-py3-none-any.whl",
+            "sha256": "ce15bc0fc00640e5ae559915ebdf7679368c0600bbab16e3413ccf62f7a15c59"
+          }
+        }
+      ]
+    },
+    {
+      "id": "pysnmp-7.1.37",
+      "runtime": "pysnmp-7.1.37/bin/python",
+      "adapter": "dispatcher",
+      "packages": [
+        {
+          "distribution": "pysnmp",
+          "module": "pysnmp",
+          "version": "7.1.37",
+          "wheel": {
+            "filename": "pysnmp-7.1.37-py3-none-any.whl",
+            "sha256": "c7e42f6ba4eae0d3b17514600d64f5c66c97ff3d4a68f68905cd24c4629d31a7"
+          }
+        },
+        {
+          "distribution": "pyasn1",
+          "module": "pyasn1",
+          "version": "0.6.5",
+          "wheel": {
+            "filename": "pyasn1-0.6.5-py3-none-any.whl",
+            "sha256": "4017b0fce125096b8573b39c989fdb1a4b19cf761e683398184550fea0e66587"
+          }
+        }
+      ]
+    },
+    {
+      "id": "pysnmp-7.1.38",
+      "runtime": "pysnmp-7.1.38/bin/python",
+      "adapter": "dispatcher",
+      "packages": [
+        {
+          "distribution": "pysnmp",
+          "module": "pysnmp",
+          "version": "7.1.38",
+          "wheel": {
+            "filename": "pysnmp-7.1.38-py3-none-any.whl",
+            "sha256": "215a8351169ece2b45f26f9d46e6c91f54bcc3ff4b498e9e11c745d95e0b0d5e"
+          }
+        },
+        {
+          "distribution": "pyasn1",
+          "module": "pyasn1",
+          "version": "0.6.5",
+          "wheel": {
+            "filename": "pyasn1-0.6.5-py3-none-any.whl",
+            "sha256": "4017b0fce125096b8573b39c989fdb1a4b19cf761e683398184550fea0e66587"
+          }
+        }
+      ]
+    },
+    {
+      "id": "trishul-snmp-rust-0.2.4",
+      "runtime": "trishul_snmp_rust-0.2.4/bin/python",
+      "adapter": "binding",
+      "packages": [
+        {
+          "distribution": "trishul-snmp-rust",
+          "module": "trishul_snmp_rust.trishul_snmp_rust",
+          "version": "0.2.4",
+          "wheel": {
+            "filename": "trishul_snmp_rust-0.2.4-cp310-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+            "sha256": "ad6fd3bc0ced28073dbf8d31686990f80b46f0cebbca5c34c96c6f0e9edc2b3e"
+          },
+          "modules": [
+            "trishul_snmp_rust"
+          ]
+        }
+      ]
+    }
+  ]
+}
