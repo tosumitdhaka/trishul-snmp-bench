@@ -2,7 +2,7 @@
 
 Compare **specific work**, not package names. This Python 3.11–3.15 harness runs
 trusted local SNMP clients or SMI compilers against independent fixtures.
-Version `0.1.2` identifies the **harness**, not any participant. The
+Version `0.1.3` identifies the **harness**, not any participant. The
 controller uses only the Python standard library (`dependencies = []`).
 Participants run from separate installations; running the harness does not
 install packages or fetch data.
@@ -39,9 +39,13 @@ content-addressed `aux_proofs` artifacts (`core/artifacts.py`). Single-shot runs
   wrappers (`adapters/snmp/netsnmp_cli.py`, `adapters/smi/native_smi_cli.py`),
   recording optional `build` provenance and `version_mode` (`json`, `regex`, or
   `wrapper`) when locking the executable with `bench.py inspect`.
+- **Cross-repo CI automation**: Call
+  `tosumitdhaka/trishul-snmp-bench/.github/workflows/reusable-bench.yml@v0.1.3`
+  via `workflow_call` to run `plan`, `run`, `replay`, `compare`, and
+  Markdown summary rendering on pull requests or scheduled jobs.
 
 See the [Python & Rust/CLI usage guide](docs/usage-python-and-rust.md) for
-end-to-end setup and manifest examples.
+end-to-end setup, manifest, and `workflow_call` examples.
 
 ## Generic N-way cohorts
 
