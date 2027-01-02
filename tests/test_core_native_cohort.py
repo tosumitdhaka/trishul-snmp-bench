@@ -21,18 +21,20 @@ def _write_exec(path: Path, content: str) -> None:
 
 class CohortTests(unittest.TestCase):
     def test_standard_constants(self):
+        self.assertEqual(cohort.SNMP_PYTHON_NATIVE, "snmp-python-native")
         self.assertEqual(cohort.SNMP_PYTHON_TYPED, "snmp-python-typed")
         self.assertEqual(cohort.SNMP_PYTHON_VALUES, "snmp-python-values")
         self.assertEqual(cohort.SNMP_PYTHON_PYO3, "snmp-python-pyo3")
-        self.assertEqual(cohort.SNMP_PYTHON_V1ARCH, "snmp-python-v1arch")
-        self.assertEqual(cohort.SNMP_PYTHON_V3ARCH, "snmp-python-v3arch")
         self.assertEqual(cohort.SNMP_RUST_NATIVE, "snmp-rust-native")
         self.assertEqual(cohort.SNMP_CLI, "snmp-cli")
-        self.assertEqual(cohort.SMI_PYTHON, "smi-python")
+        self.assertEqual(cohort.SMI_PYTHON_NATIVE, "smi-python-native")
         self.assertEqual(cohort.SMI_PYTHON_PYO3, "smi-python-pyo3")
-        self.assertEqual(cohort.SMI_RUST_LIB, "smi-rust-lib")
+        self.assertEqual(cohort.SMI_RUST_NATIVE, "smi-rust-native")
         self.assertEqual(cohort.SMI_CLI, "smi-cli")
-        self.assertEqual(len(cohort.KNOWN_COHORTS), 11)
+        self.assertEqual(len(cohort.PRIMARY_COHORTS), 8)
+        self.assertEqual(len(cohort.KNOWN_COHORTS), 10)
+        self.assertEqual(cohort.COHORT_BRANCHES[cohort.SNMP_PYTHON_TYPED], cohort.SNMP_PYTHON_NATIVE)
+        self.assertEqual(cohort.COHORT_BRANCHES[cohort.SNMP_PYTHON_VALUES], cohort.SNMP_PYTHON_NATIVE)
 
     def test_validate_cohort(self):
         for valid in (cohort.SNMP_PYTHON_TYPED, cohort.SNMP_PYTHON_TYPED, "custom-123", "a", "0-9"):
@@ -43,11 +45,11 @@ class CohortTests(unittest.TestCase):
 
     def test_infer_cohort(self):
         self.assertEqual(
-            cohort.infer_cohort("snmp-pilot", "python-api", "get-typed"),
-            cohort.SNMP_PYTHON_TYPED,
+            cohort.infer_cohort("snmp-pilot", "python-api", "snmp.v2c.get.integer"),
+            cohort.SNMP_PYTHON_NATIVE,
         )
         self.assertEqual(
-            cohort.infer_cohort("snmp-pilot", "python-api", "get-values"),
+            cohort.infer_cohort("snmp-pilot", "python-api", "snmp.v2c.get.mixed-values"),
             cohort.SNMP_PYTHON_VALUES,
         )
         self.assertEqual(
@@ -56,7 +58,7 @@ class CohortTests(unittest.TestCase):
         )
         self.assertEqual(
             cohort.infer_cohort("smi-pilot", "python-api", "compile"),
-            cohort.SMI_PYTHON,
+            cohort.SMI_PYTHON_NATIVE,
         )
         self.assertEqual(
             cohort.infer_cohort("smi-pilot", "python-native-binding", "compile"),
@@ -314,7 +316,7 @@ class ManifestCohortTests(unittest.TestCase):
             # Inferred from suite + interface + capability.
             m1 = self._build_fixture(d, suite_id="snmp-demo", cap="get-typed")
             info1, *_ = manifest.load(m1)
-            self.assertEqual(info1["slots"][0]["cohort"], cohort.SNMP_PYTHON_TYPED)
+            self.assertEqual(info1["slots"][0]["cohort"], cohort.SNMP_PYTHON_NATIVE)
 
             # Adapter descriptor overrides inference.
             m2 = self._build_fixture(d, adapter_cohort=cohort.SNMP_RUST_NATIVE)

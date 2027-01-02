@@ -2,8 +2,15 @@
   "id": "pysnmp-v3arch",
   "protocol": 1,
   "interface": "python-api",
-  "cohort": "snmp-python-v3arch",
-  "argv": ["{runtime}", "-I", "-B", "python_clients.py", "pysnmp_v3arch"],
+  "cohort": "snmp-python-native",
+  "value_contract": "typed",
+  "argv": [
+    "{runtime}",
+    "-I",
+    "-B",
+    "python_clients.py",
+    "pysnmp_v3arch"
+  ],
   "capabilities": [
     "snmp.v1.get.integer",
     "snmp.v2c.get.integer",

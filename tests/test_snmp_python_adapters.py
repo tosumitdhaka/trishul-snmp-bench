@@ -10,11 +10,11 @@ ROOT = Path(__file__).resolve().parents[1]
 ADAPTER_DIR = ROOT / "adapters" / "snmp"
 
 EXPECTED_DESCRIPTORS = [
-    ("trishul_snmp.json", "trishul-snmp", "python-api", "snmp-python-typed"),
+    ("trishul_snmp.json", "trishul-snmp", "python-api", "snmp-python-native"),
     ("trishul_snmp_rust_py.json", "trishul-snmp-rust-py", "python-native-binding", "snmp-python-pyo3"),
-    ("pysnmp_v3arch.json", "pysnmp-v3arch", "python-api", "snmp-python-v3arch"),
-    ("pysnmp_v1arch.json", "pysnmp-v1arch", "python-api", "snmp-python-v1arch"),
-    ("puresnmp.json", "puresnmp", "python-api", "snmp-python-values"),
+    ("pysnmp_v3arch.json", "pysnmp-v3arch", "python-api", "snmp-python-native"),
+    ("pysnmp_v1arch.json", "pysnmp-v1arch", "python-api", "snmp-python-native"),
+    ("puresnmp.json", "puresnmp", "python-api", "snmp-python-native"),
 ]
 
 
@@ -33,16 +33,7 @@ class SnmpPythonAdapterTests(unittest.TestCase):
             self.assertTrue(len(data["capabilities"]) >= 3)
             cohorts.add(data["cohort"])
 
-        self.assertEqual(
-            cohorts,
-            {
-                "snmp-python-typed",
-                "snmp-python-pyo3",
-                "snmp-python-values",
-                "snmp-python-v3arch",
-                "snmp-python-v1arch",
-            },
-        )
+        self.assertEqual(cohorts, {"snmp-python-native", "snmp-python-pyo3"})
         rust_desc = json.loads((ADAPTER_DIR / "trishul_snmp_rust_py.json").read_text(encoding="utf-8"))
         self.assertIn("snmp.v2c.get.mixed-values", rust_desc["capabilities"])
         self.assertNotIn("snmp.v2c.get.mixed", rust_desc["capabilities"])

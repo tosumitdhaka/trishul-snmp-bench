@@ -2,8 +2,15 @@
   "id": "puresnmp",
   "protocol": 1,
   "interface": "python-api",
-  "cohort": "snmp-python-values",
-  "argv": ["{runtime}", "-I", "-B", "python_clients.py", "puresnmp"],
+  "cohort": "snmp-python-native",
+  "value_contract": "values",
+  "argv": [
+    "{runtime}",
+    "-I",
+    "-B",
+    "python_clients.py",
+    "puresnmp"
+  ],
   "capabilities": [
     "snmp.v2c.get.integer",
     "snmp.v2c.get.mixed-values",

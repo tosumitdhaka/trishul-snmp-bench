@@ -1,6 +1,6 @@
 # Using `trishul-snmp-bench` with Python, Rust, and Native CLI Tools
 
-This guide covers configuring, locking, running, replaying, and comparing Python libraries, PyO3 bindings, native Rust runner binaries, and native CLI tools using the canonical descriptors and commands in `v0.2.0`.
+This guide covers configuring, locking, running, replaying, and comparing Python libraries, PyO3 bindings, native Rust runner binaries, and CLI tools using the canonical descriptors and commands in `v0.2.0`.
 
 ---
 
@@ -13,28 +13,24 @@ This guide covers configuring, locking, running, replaying, and comparing Python
 - **Python runtime isolation**: Python adapters launch with `-I` (isolated mode) and `-B` (no bytecode) against the arm's locked virtualenv interpreter (`{runtime}`).
 - **Strict verification & replay**: Every run writes a receipt containing locked binary/package hashes, adapter file hashes, expected-answer (`oracle`) hashes, and verified observations. `bench.py replay` (with optional `--artifact-dir DIR` for `aux_proofs`) re-checks the receipt offline without re-running participants.
 
-### Canonical Apples-to-Apples Cohorts (`core/cohort.py`)
+### Symmetric 4-Class Cohorts (`core/cohort.py`)
 
-A **cohort** groups implementations that perform the same work over the same API surface, value representation, and process boundary. Every cohort slug follows `<domain>-<runtime>[-<variant>]` and is registered in `core/cohort.py:KNOWN_COHORTS`. `infer_cohort()` raises `ValueError` instead of guessing on unknown combinations (it infers 7 of the 11 cohorts; `snmp-python-v1arch`, `snmp-python-v3arch`, `snmp-rust-native`, and `smi-rust-lib` must be declared explicitly in the adapter descriptor), and `require_single_cohort()` rejects cross-cohort rankings:
+Both SNMP and SMI use the same **4 runtime-boundary classes** registered in `core/cohort.py:PRIMARY_COHORTS`, plus 2 sub-branch cohorts (`snmp-python-typed` and `snmp-python-values`) under `snmp-python-native`. `infer_cohort()` raises `ValueError` instead of guessing on unknown combinations, and `require_single_cohort()` rejects cross-cohort rankings:
 
 | Constant | Slug | Meaning |
 | --- | --- | --- |
-| `SNMP_PYTHON_TYPED` | `snmp-python-typed` | Pure-Python async SNMP clients preserving public ASN.1/SMI wrapper types (`Integer32`, `Counter64`, `IpAddress`, etc.) |
-| `SNMP_PYTHON_VALUES` | `snmp-python-values` | Pure-Python SNMP clients returning plain Python primitives (`int`, `bytes`) without ASN.1 wrapper construction |
+| `SNMP_PYTHON_NATIVE` | `snmp-python-native` | Pure-Python SNMP libraries (`trishul-snmp`, `pysnmp-v1arch`, `pysnmp-v3arch`, `puresnmp`); `value_contract` flags `"typed"` vs `"values"` |
+| `SNMP_PYTHON_TYPED` | `snmp-python-typed` | Sub-branch of `snmp-python-native` isolating ASN.1/SMI typed wrapper clients |
+| `SNMP_PYTHON_VALUES` | `snmp-python-values` | Sub-branch of `snmp-python-native` isolating plain-primitive (`int`, `bytes`) clients |
 | `SNMP_PYTHON_PYO3` | `snmp-python-pyo3` | Rust-backed PyO3 SNMP Python bindings (`trishul-snmp-rust`; pays Python + FFI boundary) |
-| `SNMP_PYTHON_V1ARCH` | `snmp-python-v1arch` | `pysnmp` `v1arch` `SnmpDispatcher` (lightweight v1/v2c without SNMPv3 USM/LCD engine state) |
-| `SNMP_PYTHON_V3ARCH` | `snmp-python-v3arch` | `pysnmp` `v3arch` `SnmpEngine` (full RFC 3411 USM/LCD engine lifecycle even on v1/v2c) |
 | `SNMP_RUST_NATIVE` | `snmp-rust-native` | Native compiled Rust SNMP binaries built via `runners/snmp-native` (no Python or FFI in hot path) |
-| `SNMP_CLI` | `snmp-cli` | External OS subprocess CLI SNMP tools (`snmpget`, `snmpbulkwalk`, `snmpset`) |
-| `SMI_PYTHON` | `smi-python` | Pure-Python SMI compilers (`trishul-smi`, `pysmi`) |
+| `SNMP_CLI` | `snmp-cli` | External OS subprocess CLI SNMP tools (`tsnmp-py-cli`, `tsnmp-rust-cli`, `netsnmp-cli`) |
+| `SMI_PYTHON_NATIVE` | `smi-python-native` | Pure-Python SMI compilers (`trishul-smi`, `pysmi`) |
 | `SMI_PYTHON_PYO3` | `smi-python-pyo3` | Rust-backed PyO3 SMI bindings (`trishul-smi-rust`; pays Python + FFI boundary) |
-| `SMI_RUST_LIB` | `smi-rust-lib` | Native compiled Rust SMI libraries built via `runners/smi-native` (no Python or FFI in hot path) |
-| `SMI_CLI` | `smi-cli` | External OS subprocess CLI SMI tools (`smidump`, `trishul-smi` CLI) |
+| `SMI_RUST_NATIVE` | `smi-rust-native` | Native compiled Rust SMI libraries built via `runners/smi-native` (no Python or FFI in hot path) |
+| `SMI_CLI` | `smi-cli` | External OS subprocess CLI SMI tools (`tsmi-py-cli`, `tsmi-rust-cli`, `smidump`, `pysmi-cli`) |
 
-Why cohorts stay separate:
-- **`typed` vs `values`:** Constructing and validating ASN.1/SMI wrapper objects costs extra allocations compared to returning raw `int`/`bytes`.
-- **`v1arch` vs `v3arch`:** `pysnmp` exposes two distinct APIs — `v1arch` (`SnmpDispatcher`) sends v1/v2c packets without SNMPv3's **USM** (User-based Security Model) or **LCD** (Local Configuration Datastore), whereas `v3arch` (`SnmpEngine`) runs the full RFC 3411 engine lifecycle even for v1/v2c.
-- **`pyo3` vs `rust-native`/`smi-rust-lib` vs `cli`:** `pyo3` calls Rust *in-process from Python* (Python + FFI marshalling); `rust-native` / `smi-rust-lib` are standalone compiled Rust binaries; `cli` spawns a new OS subprocess per invocation and parses text stdout.
+Library-specific architectures (`pysnmp-v1arch` vs `pysnmp-v3arch`) and language-specific CLIs (`tsnmp-py-cli` vs `tsnmp-rust-cli`, `tsmi-py-cli` vs `tsmi-rust-cli`) are distinct **adapters/arms** inside their shared runtime class rather than separate library-branded cohorts.
 
 ---
 
@@ -42,7 +38,7 @@ Why cohorts stay separate:
 
 ### 1. Create One Isolated Virtual Environment per Participant / Version
 
-Place downloaded wheels in `$WHEELS` and install strictly with `--no-index --no-deps` inside `$VENV_DIR` (example versions shown below):
+Place downloaded wheels in `$WHEELS` and install strictly with `--no-index --no-deps` inside `$VENV_DIR`:
 
 ```sh
 python3 -m venv "$VENV_DIR/trishul-snmp-0.7.4"
@@ -98,30 +94,34 @@ Legacy `adapters/snmp/{manager,dispatcher,binding}.json`, `adapters/snmp/client.
 
 #### SNMP Descriptors (`adapters/snmp/*.json`)
 
-| Descriptor | `id` | `interface` | `cohort` | Entry |
-| --- | --- | --- | --- | --- |
-| `trishul_snmp.json` | `trishul-snmp` | `python-api` | `snmp-python-typed` | `python_clients.py trishul_snmp` |
-| `trishul_snmp_rust_py.json` | `trishul-snmp-rust-py` | `python-native-binding` | `snmp-python-pyo3` | `python_clients.py trishul_snmp_rust_py` |
-| `puresnmp.json` | `puresnmp` | `python-api` | `snmp-python-values` | `python_clients.py puresnmp` |
-| `pysnmp_v1arch.json` | `pysnmp-v1arch` | `python-api` | `snmp-python-v1arch` | `python_clients.py pysnmp_v1arch` |
-| `pysnmp_v3arch.json` | `pysnmp-v3arch` | `python-api` | `snmp-python-v3arch` | `python_clients.py pysnmp_v3arch` |
-| `rust_native.json` | `rust-native` | `native-executable` | `snmp-rust-native` | `{runtime}` |
-| `netsnmp_cli.json` | `netsnmp-cli` | `native-executable` | `snmp-cli` | `netsnmp_cli.py` |
+| Descriptor | `id` | `interface` | `cohort` | `value_contract` | Entry |
+| --- | --- | --- | --- | --- | --- |
+| `trishul_snmp.json` | `trishul-snmp` | `python-api` | `snmp-python-native` | `typed` | `python_clients.py trishul_snmp` |
+| `pysnmp_v1arch.json` | `pysnmp-v1arch` | `python-api` | `snmp-python-native` | `typed` | `python_clients.py pysnmp_v1arch` |
+| `pysnmp_v3arch.json` | `pysnmp-v3arch` | `python-api` | `snmp-python-native` | `typed` | `python_clients.py pysnmp_v3arch` |
+| `puresnmp.json` | `puresnmp` | `python-api` | `snmp-python-native` | `values` | `python_clients.py puresnmp` |
+| `trishul_snmp_rust_py.json` | `trishul-snmp-rust-py` | `python-native-binding` | `snmp-python-pyo3` | `values` | `python_clients.py trishul_snmp_rust_py` |
+| `rust_native.json` | `rust-native` | `native-executable` | `snmp-rust-native` | — | `{runtime}` |
+| `tsnmp_py_cli.json` | `tsnmp-py-cli` | `native-executable` | `snmp-cli` | — | `tsnmp_cli.py tsnmp-py` |
+| `tsnmp_rust_cli.json` | `tsnmp-rust-cli` | `native-executable` | `snmp-cli` | — | `tsnmp_cli.py tsnmp-rust` |
+| `netsnmp_cli.json` | `netsnmp-cli` | `native-executable` | `snmp-cli` | — | `netsnmp_cli.py` |
 
 #### SMI Descriptors (`adapters/smi/*.json`)
 
 | Descriptor | `id` | `interface` | `cohort` | Entry |
 | --- | --- | --- | --- | --- |
-| `trishul_smi.json` | `trishul-smi` | `python-api` | `smi-python` | `compiler.py trishul_smi` |
-| `pysmi.json` | `pysmi` | `python-api` | `smi-python` | `compiler.py pysmi` |
+| `trishul_smi.json` | `trishul-smi` | `python-api` | `smi-python-native` | `compiler.py trishul_smi` |
+| `pysmi.json` | `pysmi` | `python-api` | `smi-python-native` | `compiler.py pysmi` |
 | `trishul_smi_rust_py.json` | `trishul-smi-rust-py` | `python-native-binding` | `smi-python-pyo3` | `compiler.py binding` |
-| `mib_rs.json` | `mib-rs` | `native-executable` | `smi-rust-lib` | `{runtime}` |
-| `trishul_smi_rust_cli.json` | `trishul-smi-rust-cli` | `native-executable` | `smi-cli` | `native_smi_cli.py trishul-smi` |
+| `mib_rs.json` | `mib-rs` | `native-executable` | `smi-rust-native` | `{runtime}` |
+| `tsmi_py_cli.json` | `tsmi-py-cli` | `native-executable` | `smi-cli` | `native_smi_cli.py tsmi-py` |
+| `tsmi_rust_cli.json` | `tsmi-rust-cli` | `native-executable` | `smi-cli` | `native_smi_cli.py tsmi-rust` |
 | `smidump.json` | `smidump` | `native-executable` | `smi-cli` | `native_smi_cli.py smidump` |
+| `pysmi_cli.json` | `pysmi-cli` | `native-executable` | `smi-cli` | `native_smi_cli.py pysmi-cli` |
 
 ### 4. Profile Options (`allow_ephemeral_ports`, `transport`, `timing_scope`)
 
-- **`allow_ephemeral_ports` (`bool`, default `false`)**: Set in `profile.params` for stateless CLI adapters (`netsnmp-cli`) or per-request UDP clients (`puresnmp`) that open a fresh ephemeral UDP source port per GET.
+- **`allow_ephemeral_ports` (`bool`, default `false`)**: Set in `profile.params` for stateless CLI adapters (`netsnmp-cli`, `tsnmp-py-cli`) or per-request UDP clients (`puresnmp`) that open a fresh ephemeral UDP source port per GET.
 - **`transport` (`"udp" | "udp6" | "tcp"`, default `"udp"`)**: Opt-in transport selector in SNMP `profile.params`.
 - **`controls.timing_scope` (`"startup-inclusive" | "steady-state"`, default `"startup-inclusive"`)**: Requires `controls.mode: "controlled"` with a nonnegative `cpu` (`core/controls.py`).
   - `startup-inclusive`: measures outer fixture setup, process/interpreter startup, API work, and teardown.
@@ -167,10 +167,10 @@ cargo build --release --manifest-path runners/smi-native/Cargo.toml --features a
 
 Optional `executable.build` provenance fields: `source_vcs_rev`, `lockfile_sha256`, `compiler`, `features` (sorted unique), and `linked_libs`.
 
-### 3. Native CLI Peers
+### 3. CLI Peers (`snmp-cli` & `smi-cli`)
 
-- **Net-SNMP CLI (`adapters/snmp/netsnmp_cli.json`, cohort `snmp-cli`)**: Invokes `snmpget`, `snmpbulkwalk`, and `snmpset` with `-m "" -On -r 0` and `MIBDIRS=""` (disables system MIB search paths, outputs numeric OIDs, disables retries for offline reproducibility).
-- **Native SMI CLIs (`adapters/smi/trishul_smi_rust_cli.json`, `adapters/smi/smidump.json`, cohort `smi-cli`)**: Invokes `trishul-smi` and `smidump` with `SMIPATH=""` (disables system SMI search paths) and explicit staged input directories.
+- **SNMP CLIs (`cohort: snmp-cli`):** `tsnmp-py-cli` (`adapters/snmp/tsnmp_py_cli.json`), `tsnmp-rust-cli` (`adapters/snmp/tsnmp_rust_cli.json`), and `netsnmp-cli` (`adapters/snmp/netsnmp_cli.json`, invoking `snmpget`/`snmpbulkwalk`/`snmpset` with `-m "" -On -r 0` and `MIBDIRS=""`).
+- **SMI CLIs (`cohort: smi-cli`):** `tsmi-py-cli` (`adapters/smi/tsmi_py_cli.json`), `tsmi-rust-cli` (`adapters/smi/tsmi_rust_cli.json`), `smidump` (`adapters/smi/smidump.json`), and `pysmi-cli` (`adapters/smi/pysmi_cli.json`, invoking `mibdump`), all isolated with `SMIPATH=""` and explicit staged input directories.
 
 ---
 

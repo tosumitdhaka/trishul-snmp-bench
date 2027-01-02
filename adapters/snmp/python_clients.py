@@ -6,31 +6,51 @@ import json
 import sys
 import time
 
+V1_GET_INT = "snmp.v1.get.integer"
 V2C_GET_INT = "snmp.v2c.get.integer"
 V2C_GET_MIXED = "snmp.v2c.get.mixed"
 V2C_GET_MIXED_TYPED = "snmp.v2c.get.mixed-typed"
 V2C_GET_MIXED_VALUES = "snmp.v2c.get.mixed-values"
 V2C_GET_BATCH20 = "snmp.v2c.get.batch20"
 V2C_GET_CONCURRENT32 = "snmp.v2c.get.concurrent32"
-V1_GET_INT = "snmp.v1.get.integer"
+V2C_WALK_GETNEXT = "snmp.v2c.walk.getnext"
+V2C_WALK_BULK200 = "snmp.v2c.walk.bulk200"
+V2C_SET_READBACK = "snmp.v2c.set.readback"
+V1_TRAP_SEND = "snmp.v1.trap.send"
+V2C_TRAP_SEND = "snmp.v2c.trap.send"
+V2C_INFORM_SEND = "snmp.v2c.inform.send"
 
 FLAVORS = {
     "trishul_snmp": (
         "trishul-snmp",
         "trishul_snmp",
         {
+            V1_GET_INT,
             V2C_GET_INT,
             V2C_GET_MIXED,
             V2C_GET_MIXED_TYPED,
             V2C_GET_MIXED_VALUES,
             V2C_GET_BATCH20,
             V2C_GET_CONCURRENT32,
+            V2C_WALK_GETNEXT,
+            V2C_WALK_BULK200,
+            V2C_SET_READBACK,
+            V1_TRAP_SEND,
+            V2C_TRAP_SEND,
+            V2C_INFORM_SEND,
         },
     ),
     "trishul_snmp_rust_py": (
         "trishul-snmp-rust",
         "trishul_snmp_rust.trishul_snmp_rust",
-        {V2C_GET_INT, V2C_GET_MIXED_VALUES, V2C_GET_BATCH20},
+        {
+            V2C_GET_INT,
+            V2C_GET_MIXED_VALUES,
+            V2C_GET_BATCH20,
+            V2C_GET_CONCURRENT32,
+            V2C_WALK_GETNEXT,
+            V2C_WALK_BULK200,
+        },
     ),
     "pysnmp_v3arch": (
         "pysnmp",
@@ -137,36 +157,103 @@ def _encode_pysnmp_varbinds(result, Integer32, OctetString):
 
 
 async def _run_trishul_snmp(profile: str, c: dict) -> tuple[list, dict | None]:
-    from trishul_snmp import IntegerValue, OctetStringValue, V2cManager
+    import trishul_snmp as t
 
+    IntegerValue = t.IntegerValue
+    OctetStringValue = t.OctetStringValue
     steady, warmup, measure = _timing_params(c)
-    m = V2cManager(
-        host=c["host"],
-        port=c["port"],
-        community=c.get("community", "public"),
-        retries=0,
-        timeout=1,
-    )
+    host = c["host"]
+    port = c["port"]
+    community = c.get("community", "public")
+
+    if profile in {V1_TRAP_SEND, V2C_TRAP_SEND, V2C_INFORM_SEND}:
+        notifier_cls = t.V1Notifier if profile == V1_TRAP_SEND else t.V2cNotifier
+        n = notifier_cls(host=host, port=port, community=community)
+        replies = []
+        timing = None
+        await n.open()
+        try:
+            async def _send_once():
+                if profile == V1_TRAP_SEND:
+                    await n.send_trap((1, 3, 6, 1, 4, 1, 99999), generic_trap=6, specific_trap=1)
+                    return [["1.3.6.1.4.1.99999", "INTEGER", 1]]
+                if profile == V2C_TRAP_SEND:
+                    await n.send_trap((1, 3, 6, 1, 6, 3, 1, 1, 5, 3))
+                    return [["1.3.6.1.6.3.1.1.5.3", "INTEGER", 1]]
+                res = await n.send_inform((1, 3, 6, 1, 6, 3, 1, 1, 5, 3))
+                if int(res.error_status) or int(res.error_index):
+                    raise ValueError("SNMP inform status/index")
+                return _encode_trishul_varbinds(res.varbinds, IntegerValue, OctetStringValue)
+
+            if steady:
+                for _ in range(warmup):
+                    await _send_once()
+                per_op_ns = []
+                t_start = time.perf_counter_ns()
+                for _ in range(measure):
+                    t0 = time.perf_counter_ns()
+                    row = await _send_once()
+                    per_op_ns.append(max(1, time.perf_counter_ns() - t0))
+                    replies.append(row)
+                elapsed_ns = max(sum(per_op_ns), time.perf_counter_ns() - t_start, 1)
+                timing = {"scope": "steady-state", "elapsed_ns": elapsed_ns, "ops": measure, "per_op_ns": per_op_ns}
+            else:
+                for _ in range(measure):
+                    replies.append(await _send_once())
+        finally:
+            await n.close()
+        return replies, timing
+
+    mgr_cls = t.V1Manager if profile == V1_GET_INT else t.V2cManager
+    m = mgr_cls(host=host, port=port, community=community, retries=0, timeout=1)
     replies = []
     timing = None
     await m.open()
     try:
-        oids = [_oid_tuple(s) for s in c["oids"]]
+        async def _op_once():
+            if profile == V2C_WALK_GETNEXT:
+                root = _oid_tuple(c.get("root_oid") or c["oids"][0])
+                vbs = await m.walk(root, bulk=False)
+                return _encode_trishul_varbinds(vbs, IntegerValue, OctetStringValue)
+            if profile == V2C_WALK_BULK200:
+                root = _oid_tuple(c.get("root_oid") or c["oids"][0])
+                vbs = await m.bulkwalk(root, max_repetitions=int(c.get("max_repetitions", 25)))
+                return _encode_trishul_varbinds(vbs, IntegerValue, OctetStringValue)
+            if profile == V2C_SET_READBACK:
+                raw_assign = c.get("assignments") or [c["oids"][0], "i", "42"]
+                triples = (
+                    [raw_assign[i : i + 3] for i in range(0, len(raw_assign), 3)]
+                    if raw_assign and isinstance(raw_assign[0], str)
+                    else raw_assign
+                )
+                vbs_in = []
+                for oid_s, vtype, val in triples:
+                    vt = str(vtype).lower()
+                    if vt in {"i", "integer"}:
+                        vbs_in.append((_oid_tuple(oid_s), IntegerValue(int(val))))
+                    else:
+                        raw = bytes.fromhex(val) if vt == "x" else str(val).encode("utf-8")
+                        vbs_in.append((_oid_tuple(oid_s), OctetStringValue(raw)))
+                res = await m.set(*vbs_in)
+                if int(res.error_status) or int(res.error_index):
+                    raise ValueError("SNMP SET status/index")
+                return _encode_trishul_varbinds(res.varbinds, IntegerValue, OctetStringValue)
+            oids = [_oid_tuple(s) for s in c["oids"]]
+            res = await m.get(*oids)
+            if int(res.error_status) or int(res.error_index):
+                raise ValueError("SNMP status/index")
+            return _encode_trishul_varbinds(res.varbinds, IntegerValue, OctetStringValue)
+
         if steady:
             for _ in range(warmup):
-                res = await m.get(*oids)
-                if int(res.error_status) or int(res.error_index):
-                    raise ValueError("SNMP status/index")
+                await _op_once()
             per_op_ns = []
             t_start = time.perf_counter_ns()
             for _ in range(measure):
                 t0 = time.perf_counter_ns()
-                res = await m.get(*oids)
-                dt = max(1, time.perf_counter_ns() - t0)
-                per_op_ns.append(dt)
-                if int(res.error_status) or int(res.error_index):
-                    raise ValueError("SNMP status/index")
-                replies.append(_encode_trishul_varbinds(res.varbinds, IntegerValue, OctetStringValue))
+                row = await _op_once()
+                per_op_ns.append(max(1, time.perf_counter_ns() - t0))
+                replies.append(row)
             elapsed_ns = max(sum(per_op_ns), time.perf_counter_ns() - t_start, 1)
             timing = {
                 "scope": "steady-state",
@@ -176,13 +263,9 @@ async def _run_trishul_snmp(profile: str, c: dict) -> tuple[list, dict | None]:
             }
         else:
             if profile == V2C_GET_CONCURRENT32:
-                results = await asyncio.gather(*[m.get(*oids) for _ in range(measure)])
+                replies = list(await asyncio.gather(*[_op_once() for _ in range(measure)]))
             else:
-                results = [await m.get(*oids) for _ in range(measure)]
-            for res in results:
-                if int(res.error_status) or int(res.error_index):
-                    raise ValueError("SNMP status/index")
-                replies.append(_encode_trishul_varbinds(res.varbinds, IntegerValue, OctetStringValue))
+                replies = [await _op_once() for _ in range(measure)]
     finally:
         await m.close()
     return replies, timing
@@ -203,6 +286,13 @@ def _run_trishul_rust_py(profile: str, c: dict) -> tuple[list, dict | None]:
     timing = None
 
     def _call():
+        if profile == V2C_WALK_GETNEXT:
+            return client.walk(c.get("root_oid") or c["oids"][0])
+        if profile == V2C_WALK_BULK200:
+            return client.bulkwalk(
+                c.get("root_oid") or c["oids"][0],
+                int(c.get("max_repetitions", 25)),
+            )
         return [client.get(c["oids"][0])] if len(c["oids"]) == 1 else client.get_many(c["oids"])
 
     def _decode(bindings):

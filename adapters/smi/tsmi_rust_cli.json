@@ -1,0 +1,23 @@
+{
+  "id": "tsmi-rust-cli",
+  "protocol": 1,
+  "interface": "native-executable",
+  "cohort": "smi-cli",
+  "argv": [
+    "{runtime}",
+    "-I",
+    "-B",
+    "native_smi_cli.py",
+    "tsmi-rust"
+  ],
+  "capabilities": [
+    "smi.v2.parse",
+    "smi.v2.load",
+    "smi.v2.emit",
+    "smi.v2.compile.local-dependency",
+    "smi.v2.compile.corpus",
+    "smi.v2.parity.strict-permissive",
+    "smi.v2.determinism.cold",
+    "smi.v2.ir.validate"
+  ]
+}

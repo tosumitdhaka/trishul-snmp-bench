@@ -2,14 +2,28 @@
   "id": "trishul-snmp",
   "protocol": 1,
   "interface": "python-api",
-  "cohort": "snmp-python-typed",
-  "argv": ["{runtime}", "-I", "-B", "python_clients.py", "trishul_snmp"],
+  "cohort": "snmp-python-native",
+  "value_contract": "typed",
+  "argv": [
+    "{runtime}",
+    "-I",
+    "-B",
+    "python_clients.py",
+    "trishul_snmp"
+  ],
   "capabilities": [
+    "snmp.v1.get.integer",
     "snmp.v2c.get.integer",
     "snmp.v2c.get.mixed",
     "snmp.v2c.get.mixed-typed",
     "snmp.v2c.get.mixed-values",
     "snmp.v2c.get.batch20",
-    "snmp.v2c.get.concurrent32"
+    "snmp.v2c.get.concurrent32",
+    "snmp.v2c.walk.getnext",
+    "snmp.v2c.walk.bulk200",
+    "snmp.v2c.set.readback",
+    "snmp.v1.trap.send",
+    "snmp.v2c.trap.send",
+    "snmp.v2c.inform.send"
   ]
 }

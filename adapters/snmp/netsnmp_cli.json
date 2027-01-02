@@ -3,7 +3,12 @@
   "protocol": 1,
   "interface": "native-executable",
   "cohort": "snmp-cli",
-  "argv": ["{runtime}", "-I", "-B", "netsnmp_cli.py"],
+  "argv": [
+    "{runtime}",
+    "-I",
+    "-B",
+    "netsnmp_cli.py"
+  ],
   "capabilities": [
     "snmp.v1.get.integer",
     "snmp.v2c.get.integer",

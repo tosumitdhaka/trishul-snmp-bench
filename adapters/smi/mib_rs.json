@@ -2,8 +2,10 @@
   "id": "mib-rs",
   "protocol": 1,
   "interface": "native-executable",
-  "cohort": "smi-rust-lib",
-  "argv": ["{runtime}"],
+  "cohort": "smi-rust-native",
+  "argv": [
+    "{runtime}"
+  ],
   "capabilities": [
     "smi.v2.parse",
     "smi.v2.load",

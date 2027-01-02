@@ -14,7 +14,7 @@ def strings(items):
 def descriptor(path, suite):
     data = read(path)
     fields = ["id", "protocol", "capabilities"] + (["entry"] if suite else ["argv", "interface"])
-    optional = ["files"] if suite else ["files", "cohort"]
+    optional = ["files"] if suite else ["files", "cohort", "value_contract"]
     keys(data, fields, optional)
     need(type(data["protocol"]) is int and data["protocol"] == 1, "unknown descriptor protocol")
     caps = data["capabilities"]
@@ -22,6 +22,8 @@ def descriptor(path, suite):
          "invalid descriptor/capability declaration")
     if "cohort" in data:
         validate_cohort(data["cohort"])
+    if "value_contract" in data:
+        need(data["value_contract"] in ("typed", "values"), "invalid value_contract")
     files = data.get("files", [])
     need(strings(files), "invalid files list")
     if suite:

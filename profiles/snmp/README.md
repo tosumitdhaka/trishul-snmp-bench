@@ -4,15 +4,17 @@ These synthetic profiles run isolated clients against an independent pure-stdlib
 
 ## Canonical adapters and cohorts
 
-| Descriptor | Cohort | Interface |
-| --- | --- | --- |
-| `adapters/snmp/trishul_snmp.json` | `snmp-python-typed` | `python-api` |
-| `adapters/snmp/trishul_snmp_rust_py.json` | `snmp-python-pyo3` | `python-native-binding` |
-| `adapters/snmp/puresnmp.json` | `snmp-python-values` | `python-api` |
-| `adapters/snmp/pysnmp_v1arch.json` | `snmp-python-v1arch` | `python-api` |
-| `adapters/snmp/pysnmp_v3arch.json` | `snmp-python-v3arch` | `python-api` |
-| `adapters/snmp/netsnmp_cli.json` | `snmp-cli` | `native-executable` |
-| `adapters/snmp/rust_native.json` | `snmp-rust-native` | `native-executable` *(feature-gated via `runners/snmp-native`)* |
+| Descriptor | Cohort | `value_contract` | Interface |
+| --- | --- | --- | --- |
+| `adapters/snmp/trishul_snmp.json` | `snmp-python-native` | `typed` | `python-api` |
+| `adapters/snmp/pysnmp_v1arch.json` | `snmp-python-native` | `typed` | `python-api` |
+| `adapters/snmp/pysnmp_v3arch.json` | `snmp-python-native` | `typed` | `python-api` |
+| `adapters/snmp/puresnmp.json` | `snmp-python-native` | `values` | `python-api` |
+| `adapters/snmp/trishul_snmp_rust_py.json` | `snmp-python-pyo3` | `values` | `python-native-binding` |
+| `adapters/snmp/rust_native.json` | `snmp-rust-native` | — | `native-executable` *(feature-gated via `runners/snmp-native`)* |
+| `adapters/snmp/tsnmp_py_cli.json` | `snmp-cli` | — | `native-executable` |
+| `adapters/snmp/tsnmp_rust_cli.json` | `snmp-cli` | — | `native-executable` |
+| `adapters/snmp/netsnmp_cli.json` | `snmp-cli` | — | `native-executable` |
 
 Legacy `v0.1` descriptors (`manager.json`, `dispatcher.json`, `binding.json`, and `client.py`) have been retired.
 
@@ -30,7 +32,7 @@ Legacy `v0.1` descriptors (`manager.json`, `dispatcher.json`, `binding.json`, an
 
 Optional profile `params` & controls:
 - `transport`: `"udp"` (default), `"udp6"`, or `"tcp"`.
-- `allow_ephemeral_ports`: `false` (default) or `true` (for clients like `puresnmp` or `netsnmp-cli` that open a new socket per call).
+- `allow_ephemeral_ports`: `false` (default) or `true` (for stateless CLI adapters like `netsnmp-cli`/`tsnmp-py-cli` or clients like `puresnmp` that open a new socket per call).
 - `controls.timing_scope`: `"startup-inclusive"` (default) or `"steady-state"` with `warmup_ops` and `measure_ops` (requires `controls.mode: "controlled"` and a nonnegative `cpu`).
 
 ## Use an existing local installation

@@ -3,10 +3,20 @@
   "protocol": 1,
   "interface": "python-native-binding",
   "cohort": "snmp-python-pyo3",
-  "argv": ["{runtime}", "-I", "-B", "python_clients.py", "trishul_snmp_rust_py"],
+  "value_contract": "values",
+  "argv": [
+    "{runtime}",
+    "-I",
+    "-B",
+    "python_clients.py",
+    "trishul_snmp_rust_py"
+  ],
   "capabilities": [
     "snmp.v2c.get.integer",
     "snmp.v2c.get.mixed-values",
-    "snmp.v2c.get.batch20"
+    "snmp.v2c.get.batch20",
+    "snmp.v2c.get.concurrent32",
+    "snmp.v2c.walk.getnext",
+    "snmp.v2c.walk.bulk200"
   ]
 }

@@ -1,11 +1,15 @@
 # Capability decisions and `v0.2.0` scope
 
 In `v0.2.0`, the harness expands beyond the initial `v0.1.0` lean GET/compile
-pilot to 11 canonical `<domain>-<runtime>[-<variant>]` cohorts,
-`steady-state` timing ([`docs/evidence.md`](evidence.md)), **18 SNMP suite
-capabilities**, and **5 SMI suite capabilities**, plus standalone helper
-modules (`core/quiet.py` and `core/memory_floor.py`) and the Rust `snmp-peer`
-target (`runners/snmp-native/src/peer.rs`). See the matrices in
+pilot to **4 symmetric runtime-boundary cohort classes** for both SNMP and SMI
+(`*-python-native`, `*-python-pyo3`, `*-rust-native`, `*-cli`, plus the two
+flagged `snmp-python-typed` and `snmp-python-values` sub-branches under
+`snmp-python-native`), `steady-state` timing ([`docs/evidence.md`](evidence.md)),
+**18 SNMP suite capabilities**, and **5 SMI suite capabilities**, plus
+standalone helper modules (`core/quiet.py` and `core/memory_floor.py`),
+distinct Python and Rust CLI adapters (`tsnmp-py-cli`, `tsnmp-rust-cli`,
+`tsmi-py-cli`, `tsmi-rust-cli`, `pysmi-cli`), and the Rust `snmp-peer` target
+(`runners/snmp-native/src/peer.rs`). See the matrices in
 [`README.md`](../README.md) and active adapter descriptors in `adapters/snmp/`
 and `adapters/smi/`.
 
@@ -47,12 +51,12 @@ No audit file is needed to run, test or replay this harness.
 | Audit scope (observations) | Status in `v0.2.0` | Remaining deferred work |
 | --- | --- | --- |
 | N1 · suite/participant registration (19) | External manifests, canonical capability descriptors (`adapters/{snmp,smi}/*.json`), and material locks (`bench.py lock`). | Demonstrate launch and mismatch paths when onboarding a new platform or runtime interface. |
-| N2 · Python clients (207) | Separate cohorts for `snmp-python-typed` (`trishul-snmp`), `snmp-python-values` (`puresnmp`), `snmp-python-v1arch`, and `snmp-python-v3arch`. | Expand Python adapter descriptors beyond GET profiles (`walk`, `set`, traps/informs) as client APIs align. |
-| N3 · Rust and CLI roles (45) | Added `netsnmp_cli.json` (`snmp-cli`), `rust_native.json` (`snmp-rust-native`), `runners/snmp-native`, and `snmp-peer` (`src/peer.rs`); see [historical correction](history.md#erratum-pyo3-multi-get). | Publish live multi-repeat `snmp-rust-native` receipts from CI `native-smoke`. |
-| N4 · width and operations (696) | Suite supports all 18 SNMP capabilities (`v1`, `v2c` GET/batch20/concurrent32/toobig, `walk.{getnext,bulk200}`, `set.readback`, traps, informs, `agent.capacity`, `v3.usm.get`, `udp6`/`tcp`). | Live multi-client runs for `toobig`, traps/informs, `agent.capacity`, and `v3.usm.get` beyond `netsnmp-cli` and unit tests. |
+| N2 · Python clients (207) | Unified `snmp-python-native` cohort with explicit `value_contract` (`typed` vs `values`) and optional `snmp-python-typed`/`snmp-python-values` sub-branches; `trishul-snmp` wired across 13 capabilities (`v1`, `v2c` GET/batch20/concurrent32, `walk.{getnext,bulk200}`, `set.readback`, traps/informs) alongside `pysnmp` (`v1arch`/`v3arch`) and `puresnmp`. | Expand `pysnmp` and `puresnmp` descriptors beyond GET profiles (`walk`, `set`, traps/informs) as client APIs align. |
+| N3 · Rust and CLI roles (45) | Added `tsnmp_py_cli.json`, `tsnmp_rust_cli.json`, `netsnmp_cli.json` (`snmp-cli`), `trishul_snmp_rust_py.json` (`snmp-python-pyo3`), `rust_native.json` (`snmp-rust-native`), `runners/snmp-native`, and `snmp-peer` (`src/peer.rs`); see [historical correction](history.md#erratum-pyo3-multi-get). | Publish live multi-repeat `snmp-rust-native` and `tsnmp-rust-cli` receipts from CI `native-smoke`. |
+| N4 · width and operations (696) | Suite supports all 18 SNMP capabilities (`v1`, `v2c` GET/batch20/concurrent32/toobig, `walk.{getnext,bulk200}`, `set.readback`, traps, informs, `agent.capacity`, `v3.usm.get`, `udp6`/`tcp`), with live replay-verified runs across `v1.get`, `v2c.get`, `mixed-typed`, `batch20`, `walk.getnext`, `walk.bulk200`, and `set.readback`. | Live multi-client runs for `toobig`, traps/informs, `agent.capacity`, and `v3.usm.get` beyond unit tests. |
 | N5 · measurement (32) | Added `schema: 2` balanced AB/BA repeats, `--drift-control`, `steady-state` timing, `aux_proofs`, and standalone `core/quiet.py` / `core/memory_floor.py` helpers. | Wire `core/quiet.py` and `core/memory_floor.py` directly into `bench.py run` receipts and collect `n >= 20` tail samples. |
-| M1 · Python compilers (56) | `trishul-smi` and `pysmi` share `smi-python` with all 5 SMI capabilities declared and live `steady-state` results. | Add corpus-scale multi-vendor diagnostic receipts beyond `local-dependency`. |
-| M2 · Rust / other compilers (136) | Added `trishul_smi_rust_py.json` (`smi-python-pyo3`), `mib_rs.json` (`smi-rust-lib`), `trishul_smi_rust_cli.json`, and `smidump.json` (`smi-cli`). | Publish live `smi-rust-lib` (`mib-rs`) and `smi-cli` (`smidump`, `trishul-smi` CLI) receipts. |
+| M1 · Python compilers (56) | `trishul-smi` and `pysmi` share `smi-python-native` with all 5 SMI capabilities declared and live `steady-state` results. | Add corpus-scale multi-vendor diagnostic receipts beyond `local-dependency`. |
+| M2 · Rust / other compilers (136) | Added `trishul_smi_rust_py.json` (`smi-python-pyo3`), `mib_rs.json` (`smi-rust-native`), and `tsmi_py_cli.json`, `tsmi_rust_cli.json`, `pysmi_cli.json`, `smidump.json` (`smi-cli`), with live `tsmi-py-cli` vs `pysmi-cli` receipts. | Publish live `smi-rust-native` (`mib-rs`) and native `tsmi-rust-cli` / `smidump` receipts. |
 | M3 · grammar, corpus and consumers (84) | Added `smi.v2.compile.corpus`, `smi.v2.parity.strict-permissive`, `smi.v2.determinism.cold`, and `smi.v2.ir.validate` suite profiles. | Vendor MIB corpora, full SMIv1/table/TC/SARIF lint profiles, and downstream SNMP consumer integration. |
 | M4 · oracle and modularity (18) | Neutral semantic projection and optional IR validation; records emitted vs supplied-but-not-emitted standards. | Preserve separate-work accounting as new SMI adapters are added. |
 
