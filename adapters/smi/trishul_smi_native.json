@@ -1,0 +1,19 @@
+{
+  "id": "trishul-smi-native",
+  "protocol": 1,
+  "interface": "native-executable",
+  "cohort": "smi-rust",
+  "runtime": "rust-native",
+  "argv": [
+    "{runtime}"
+  ],
+  "capabilities": [
+    "smi.v2.parse",
+    "smi.v2.load",
+    "smi.v2.emit",
+    "smi.v2.compile.local-dependency",
+    "smi.v2.compile.corpus",
+    "smi.v2.coverage.corpus",
+    "smi.v2.interop.bundle"
+  ]
+}
