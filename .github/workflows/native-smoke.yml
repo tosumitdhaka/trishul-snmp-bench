@@ -24,12 +24,15 @@ jobs:
           checked=0
           for manifest in runners/snmp-native/Cargo.toml runners/smi-native/Cargo.toml; do
             if [ -f "$manifest" ]; then
-              cargo check --manifest-path "$manifest"
+              cargo check --manifest-path "$manifest" --all-targets
               checked=1
             else
               echo "Skipping missing manifest: $manifest"
             fi
           done
+          if [ -f runners/snmp-native/src/peer.rs ]; then
+            cargo check --manifest-path runners/snmp-native/Cargo.toml --bin snmp-peer
+          fi
           if [ "$checked" -eq 0 ]; then
             echo "No native Rust runner manifests present yet."
           fi

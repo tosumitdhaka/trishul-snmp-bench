@@ -45,4 +45,4 @@ jobs:
           PY
       - name: Cohort comparison smoke check
         run: |
-          python -B -c "import core.cohort, core.schedule; r = core.schedule.compare_by_cohort([{'arm_id': 'a', 'cohort': core.cohort.PYTHON_SNMP_TYPED, 'timing_scope': 'startup-inclusive', 'median_ns': 100, 'p95_ns': 120, 'p99_ns': 130, 'median_ops_per_sec': 10000000.0}, {'arm_id': 'b', 'cohort': core.cohort.CLI_SNMP, 'timing_scope': 'startup-inclusive', 'median_ns': 50, 'p95_ns': 60, 'p99_ns': 70, 'median_ops_per_sec': 20000000.0}]); assert len(r) == 2, r"
+          python -B -c "import core.cohort, core.schedule; r = core.schedule.compare_by_cohort([{'arm_id': 'a', 'cohort': core.cohort.SNMP_PYTHON_TYPED, 'timing_scope': 'startup-inclusive', 'median_ns': 100, 'p95_ns': 120, 'p99_ns': 130, 'median_ops_per_sec': 10000000.0}, {'arm_id': 'b', 'cohort': core.cohort.SNMP_CLI, 'timing_scope': 'startup-inclusive', 'median_ns': 50, 'p95_ns': 60, 'p99_ns': 70, 'median_ops_per_sec': 20000000.0}]); assert len(r) == 2, r"

@@ -1,6 +1,10 @@
+//! Protocol-1 native Rust SMI runner supporting mutually exclusive feature-gated arms.
 use serde::{Deserialize, Serialize};
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use std::io::{self, Read, Write};
+
+#[cfg(all(feature = "arm-trishul-smi", feature = "arm-mib-rs"))]
+compile_error!("Enable at most one SMI arm feature: arm-trishul-smi or arm-mib-rs");
 
 const RUNNER_NAME: &str = "smi-native";
 const RUNNER_VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -20,22 +24,41 @@ struct Profile {
     id: String,
 }
 
+#[allow(dead_code)]
+#[derive(Serialize)]
+struct Timing {
+    scope: &'static str,
+    elapsed_ns: u64,
+    ops: u64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    per_op_ns: Option<Vec<u64>>,
+}
+
 #[derive(Serialize)]
 struct Response {
     protocol: u32,
-    status: String,
+    status: &'static str,
     reason: String,
     identity: Value,
     observed: Value,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    timing: Option<Timing>,
 }
 
-fn reply(status: &str, reason: &str, identity: Value, observed: Value) -> Response {
+fn reply(
+    status: &'static str,
+    reason: String,
+    identity: Value,
+    observed: Value,
+    timing: Option<Timing>,
+) -> Response {
     Response {
         protocol: 1,
-        status: status.to_string(),
-        reason: reason.to_string(),
+        status,
+        reason,
         identity,
         observed,
+        timing,
     }
 }
 
@@ -43,15 +66,39 @@ fn stage_for_profile(profile_id: &str) -> Option<&'static str> {
     match profile_id {
         "smi.v2.parse" => Some("parse"),
         "smi.v2.load" => Some("load"),
-        "smi.v2.emit" | "smi.v2.compile.local-dependency" => Some("emit"),
+        "smi.v2.emit" | "smi.v2.compile.local-dependency" | "smi.v2.compile.corpus" => Some("emit"),
+        "smi.v2.parity.strict-permissive" => Some("parity"),
+        "smi.v2.determinism.cold" => Some("determinism"),
+        "smi.v2.ir.validate" => Some("validate"),
         _ => None,
+    }
+}
+
+fn validate_timing_scope(context: &Value) -> Result<&'static str, String> {
+    let scope = context
+        .get("timing_scope")
+        .and_then(Value::as_str)
+        .unwrap_or("startup-inclusive");
+    match scope {
+        "startup-inclusive" => Ok("startup-inclusive"),
+        "steady-state" => {
+            let measure_ops = context
+                .get("measure_ops")
+                .and_then(Value::as_u64)
+                .ok_or_else(|| "steady-state requires positive integer measure_ops".to_string())?;
+            if measure_ops == 0 {
+                return Err("steady-state measure_ops must be >= 1".to_string());
+            }
+            Ok("steady-state")
+        }
+        other => Err(format!("unsupported timing_scope: {other}")),
     }
 }
 
 fn identity() -> Value {
     let origin = std::env::current_exe()
         .map(|p| p.display().to_string())
-        .unwrap_or_default();
+        .unwrap_or_else(|_| RUNNER_NAME.to_string());
     json!({
         "name": RUNNER_NAME,
         "version": RUNNER_VERSION,
@@ -64,11 +111,11 @@ fn active_arm() -> Option<&'static str> {
     {
         return Some("trishul-smi");
     }
-    #[cfg(all(not(feature = "arm-trishul-smi"), feature = "arm-mib-rs"))]
+    #[cfg(feature = "arm-mib-rs")]
     {
         return Some("mib-rs");
     }
-    #[cfg(all(not(feature = "arm-trishul-smi"), not(feature = "arm-mib-rs")))]
+    #[cfg(not(any(feature = "arm-trishul-smi", feature = "arm-mib-rs")))]
     {
         None
     }
@@ -77,20 +124,36 @@ fn active_arm() -> Option<&'static str> {
 fn handle(req: Request) -> Response {
     let ident = identity();
     if req.protocol != 1 || !matches!(req.op.as_str(), "probe" | "run") {
-        return reply("error", "unsupported protocol or operation", ident, json!({}));
+        return reply(
+            "error",
+            "unsupported protocol or operation".to_string(),
+            ident,
+            json!({}),
+            None,
+        );
     }
     let Some(stage) = stage_for_profile(&req.profile.id) else {
-        return reply("unsupported", "unknown SMI profile", ident, json!({}));
+        return reply("unsupported", "unknown SMI profile".to_string(), ident, json!({}), None);
+    };
+    let timing_scope = match validate_timing_scope(&req.context) {
+        Ok(scope) => scope,
+        Err(reason) => return reply("error", reason, ident, json!({}), None),
     };
     let Some(arm) = active_arm() else {
-        return reply("unavailable", "built without arm-trishul-smi or arm-mib-rs feature", ident, json!({ "stage": stage }));
+        return reply(
+            "unavailable",
+            "built without arm-trishul-smi or arm-mib-rs feature".to_string(),
+            ident,
+            json!({ "stage": stage }),
+            None,
+        );
     };
-    let _ = &req.context;
     reply(
         "unsupported",
-        &format!("{arm} {stage} execution requires native SMI compiler wiring"),
+        format!("{arm} {stage} execution requires native SMI compiler wiring"),
         ident,
-        json!({ "arm": arm, "stage": stage }),
+        json!({ "arm": arm, "stage": stage, "timing_scope": timing_scope }),
+        None,
     )
 }
 
@@ -105,8 +168,16 @@ fn main() -> io::Result<()> {
     io::stdin().take(MAX_STDIN_BYTES).read_to_string(&mut raw)?;
     let resp = match serde_json::from_str::<Request>(&raw) {
         Ok(req) => handle(req),
-        Err(err) => reply("error", &format!("invalid request JSON: {err}"), identity(), json!({})),
+        Err(err) => reply(
+            "error",
+            format!("invalid request JSON: {err}"),
+            identity(),
+            json!({}),
+            None,
+        ),
     };
-    writeln!(io::stdout(), "{}", serde_json::to_string(&resp).unwrap())?;
+    let encoded = serde_json::to_string(&resp)
+        .map_err(|err| io::Error::new(io::ErrorKind::InvalidData, err))?;
+    writeln!(io::stdout(), "{encoded}")?;
     Ok(())
 }
