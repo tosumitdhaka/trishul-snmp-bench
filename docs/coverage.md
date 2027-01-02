@@ -1,18 +1,25 @@
-# Capability decisions for the lean pilot
+# Capability decisions and `v0.2.0` scope
 
-| Current proof boundary | What qualifies | What does **not** follow |
+In `v0.2.0`, the harness expands beyond the initial lean GET/compile pilot to
+standardized `<domain>-<runtime>[-<variant>]` cohorts, `steady-state` timing,
+full SNMP wire operations (v1, v2c GET/mixed-typed/mixed-values/batch20/concurrent32/toobig,
+GETNEXT, row-major GETBULK, SET readback, traps, informs, agent capacity, and
+optional SNMPv3 USM / `udp6` / `tcp`), and disk-verified SMI suites (local
+dependency, corpus, strict-permissive parity, cold determinism, and IR
+validation). See the matrices in [`README.md`](../README.md) and active
+adapter descriptors in `adapters/snmp/` and `adapters/smi/`.
+
+| Pilot proof boundary (baseline `v0.1.0`) | What qualifies | What does **not** follow |
 |---|---|---|
-| SNMP, numeric IPv4 loopback, v2c GET | A fresh client session performs two GETs. A suite-owned fixture checks the request and response and the returned OID/value. Scalar: two Python TSNMP versions, two PySNMP dispatcher versions, one synchronous Rust-backed Python client. | No request percentile, network-device, v1/v3, walk, SET, saturation or native Cargo claim. Different interfaces are not one timing tier. |
-| SNMP, mixed v2c GET | The four pure-Python arms return a public ASN.1-tagged INTEGER and binary OCTET STRING in one PDU per request. | The PyO3 binding returns primitives, not public ASN.1 tags; its strict-typed exclusion is not a multi-GET limitation. |
-| SNMP, mixed-values v2c GET | All five arms return the ordered values with independently verified wire tags, including the PyO3 binding using one `get_many` per PDU. | This is not the strict typed-wrapper profile, and two bindings are not a wide table. |
-| SMIv2, target plus local dependency | Four builds (two Python TSMI, a PyO3 compiler and PySMI) receive the same two original modules and three checked external standards files. Their emitted target/dependency must match an independently specified four-symbol OID, kind, scalar syntax/access/status and local-import projection. | The observed arms emitted **2, 2, 3 and 5** module artifacts. Same inputs and semantic result do not make identical compile work. No compiler speed ratio, full IR equivalence, error-corpus or native-Rust coverage. |
+| SNMP, numeric IPv4 loopback, v2c GET | A fresh client session performs two GETs. A suite-owned fixture checks the request and response and the returned OID/value. Scalar: two Python TSNMP versions, two PySNMP dispatcher versions, one synchronous Rust-backed Python client. | No request percentile, network-device, v1/v3, walk, SET, saturation or native Cargo claim from the baseline pilot alone. Different cohorts are not one timing tier. |
+| SNMP, mixed-typed v2c GET | Pure-Python typed arms return a public ASN.1-tagged INTEGER and binary OCTET STRING in one PDU per request. | PyO3 bindings return primitives, not public ASN.1 tags; strict-typed exclusion is not a multi-GET limitation. |
+| SNMP, mixed-values v2c GET | Ordered values with independently verified wire tags, including PyO3 `get_many` per PDU and primitive-returning `puresnmp`. | Not the strict typed-wrapper profile, and two bindings are not a wide table. |
+| SMIv2, target plus local dependency | Builds receive the same two original modules and three checked external standards files. Their emitted target/dependency must match an independently specified four-symbol OID, kind, scalar syntax/access/status and local-import projection. | Observed baseline arms emitted **2, 2, 3 and 5** module artifacts. Same inputs and semantic result do not make identical compile work. |
 
-Participants are named with their actual interfaces. A new compatible version
-uses a new manifest arm; adding an unrelated API may require an adapter.
-Functional checks, resource diagnostics and comparable repeated timing are
-separate claims. All supplied profiles are bounded correctness checks. The SNMP pilot has
-14 applicable functional slots and one strict-type exclusion across three
-profiles. The SMI pilot has four applicable functional slots. No ranking.
+Participants are named with their actual interfaces and explicit cohorts. A new
+compatible version uses a new manifest arm; adding an unrelated API may require
+an adapter. Functional checks, resource diagnostics and comparable repeated
+timing are separate claims. No cross-cohort ranking is ever emitted.
 
 ## Disposition of the earlier audit
 
