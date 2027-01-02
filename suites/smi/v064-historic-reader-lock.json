@@ -1,0 +1,100 @@
+{
+  "artifacts": {
+    "permissive": {
+      "accepted": 4602,
+      "failed": 218,
+      "id": 18459946347,
+      "inner_sha256": "9f78dc2959c39bc292d2f2afe13948bfdf0437b129290ad178efba40658da34b",
+      "outer_sha256": "a9ccc5c98fef9b3b5d62861a36b76b24c79dbd290f682527a6770e7ee82f95eb"
+    },
+    "strict": {
+      "accepted": 4177,
+      "failed": 643,
+      "id": 18458802658,
+      "inner_sha256": "abf947af4c035d7fc84db5c3ec2ed152717ae613debe1e7d4e10d50deec6e922",
+      "outer_sha256": "2706220160ad036a8c4d93eafbe597fab20c8144f70702e343299b1168a6ff04"
+    }
+  },
+  "method_commit": "ac7fbbb4aafeacdce4472a8e818767e02bb21e63",
+  "reader": {
+    "FINAL_REVIEWED_METHOD": {
+      "bytes": 41,
+      "git_blob": "6793e15d6ae9b76929d8cb4f682198452cd2ae32",
+      "sha256": "fbf002a275e043fadf1ea630c054754c2330c7cae9ed10e036874b5a20d21e8d"
+    },
+    "SHA256SUMS": {
+      "bytes": 1139,
+      "git_blob": "126dee274417d5936bfc45630ab04d0f6423fa3d",
+      "sha256": "dfb6ca3cd89b7451af83ca63a65ee7b4f96c34d9983078e0d9578cbd13a614b9"
+    },
+    "build_source.py": {
+      "bytes": 5183,
+      "git_blob": "383777a4f5ce8968d3977d7c12951509780b141b",
+      "sha256": "d8f6fb6d5cb829bc76aedb29c3fd42340b95c9159fdf51392a509e2045e8e00a"
+    },
+    "case.json": {
+      "bytes": 947,
+      "git_blob": "d37c276813c57f99ded4d0df4a36d130fbf21589",
+      "sha256": "9be6fe9079e445e7644149fa9cb796d344e8197279c34abd5d537021a2471e3d"
+    },
+    "child.py": {
+      "bytes": 4885,
+      "git_blob": "66871d42ad2726c71353c9ad192794360bc7d118",
+      "sha256": "fb4cf03680589a058c99874796a26848e620d4ed1aeaa1fd8b573280933ad4c4"
+    },
+    "corpus_job.py": {
+      "bytes": 23363,
+      "git_blob": "b13b1635c4cc142091f74bf989cfa81cf8c5a728",
+      "sha256": "d898e1571f6113d0166c4eee9ecac2360c4cd4a7b9eb90370457ea4ee6873f05"
+    },
+    "evidence.py": {
+      "bytes": 4627,
+      "git_blob": "7736bbd09b571a8f0b5f2d9551d7f8f7b8a8d0ed",
+      "sha256": "c4ee83d2b64659a9d125d4d750c3a456906705a348a81326abb47f5eb47d2d3f"
+    },
+    "focused_policy.py": {
+      "bytes": 4408,
+      "git_blob": "9098182a64e1ee2850e6d9258faaf57c9545c77e",
+      "sha256": "fb0661c51e48ed56f2bdf9ca47d4984533ff9381773c65651d9089618d0382e2"
+    },
+    "launch.sh": {
+      "bytes": 19128,
+      "git_blob": "07fa9d47ea95ac18f2183cc67eb040b78a44b749",
+      "sha256": "73bb20207b9e5b069f3205ecd952b98577a037dbd25fd6cd7a46db8cebd2af80"
+    },
+    "oracle.py": {
+      "bytes": 2571,
+      "git_blob": "ed0002378f2dd6624759434bd2e2696aed0c3415",
+      "sha256": "53a0b6645dc1dc722438421fbf30ebc96b5cea0f69ee99269dd5eeb063a25d6d"
+    },
+    "proof_core.py": {
+      "bytes": 14687,
+      "git_blob": "2ed726de6eaa9d55eab635fa67d917c624eb4b33",
+      "sha256": "dc8fa359454f33aa99a9c6e52b1b122e6065b3fddcd7e1a0839a6a38f4c3280b"
+    },
+    "public_proof.py": {
+      "bytes": 32540,
+      "git_blob": "f9ea3006a0993eac0b47a74b608cd95b46cac026",
+      "sha256": "ea3afba308e62916867486e489a2155beb2683a292812b0e343a36d25e24430a"
+    },
+    "release-checked-commitments.json": {
+      "bytes": 29499,
+      "git_blob": "2cb39be8501dea64b40c2d50c5687b040b7fd769",
+      "sha256": "c1cd09f9950523345c98759680f4a0e3c1cb5dff7ff251ee26496912a7522e67"
+    },
+    "safe_export.py": {
+      "bytes": 9219,
+      "git_blob": "9f8323d01ebc7a188fec730813afb2c7441ecbe0",
+      "sha256": "59b793d8b65751303e60a0d299646f4cd8bb9dd389edcfb83ca7f2b1092e8752"
+    },
+    "stage_inputs.py": {
+      "bytes": 7916,
+      "git_blob": "fbefbec0e3c020cb5553c62ae076452a546c69c1",
+      "sha256": "32457bada31117975dd5dfef691e6120964e2340849669019c5a4b7094f29f58"
+    }
+  },
+  "repository": "tosumitdhaka/trishul-smi",
+  "run_id": 53279967828,
+  "schema": 1,
+  "source_subdir": ".github/v064-focused-corpus"
+}

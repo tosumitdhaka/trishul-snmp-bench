@@ -87,6 +87,7 @@ fn stage_for_profile(profile_id: &str) -> Option<&'static str> {
         "smi.v2.ir.validate" => Some("validate"),
         "smi.compile.coverage.v1" => Some("coverage"),
         "smi.compile.local-cache.v1" => Some("cache-control"),
+        "smi.compile.ordered-batch.v1" => Some("ordered-batch"),
         _ => None,
     }
 }
@@ -177,6 +178,7 @@ fn handle(req: Request) -> Response {
         "smi.v2.compile.local-dependency"
             | "smi.compile.coverage.v1"
             | "smi.compile.local-cache.v1"
+            | "smi.compile.ordered-batch.v1"
     ) {
         if timing_scope != "startup-inclusive" {
             return reply(
@@ -194,6 +196,8 @@ fn handle(req: Request) -> Response {
             trishul::coverage(&req.context)
         } else if stage == "cache-control" {
             trishul::cache_control(&req.context)
+        } else if stage == "ordered-batch" {
+            trishul::ordered_batch(&req.context)
         } else {
             trishul::local(&req.context)
         };

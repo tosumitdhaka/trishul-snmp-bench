@@ -406,6 +406,33 @@ fn cache_control_artifacts(
     Ok(hashes)
 }
 
+fn safe_relative_path(value: &str) -> Result<&Path, String> {
+    let path = Path::new(value);
+    if path.is_absolute()
+        || value.is_empty()
+        || path
+            .components()
+            .any(|c| !matches!(c, std::path::Component::Normal(_)))
+    {
+        return Err("unsafe staged relative path".into());
+    }
+    Ok(path)
+}
+
+fn batch_source_witness(source: &Path, path: &str) -> Option<Value> {
+    let path = Path::new(path);
+    let canonical = path.canonicalize().ok()?;
+    if canonical != path {
+        return None;
+    }
+    let relative = canonical.strip_prefix(source).ok()?.to_str()?;
+    let bytes = source_bytes(path).ok()?;
+    let decoded = trishul_smi::parser::lexer::decode_bytes_lossy(&bytes);
+    Some(
+        json!({"relative_path":relative,"sha256":digest(&bytes),"text_sha256":digest(decoded.as_bytes())}),
+    )
+}
+
 /// Validate an isolated released-v0.1.2 cache root before reading any native entry.
 /// No mutation/deletion of unknown or foreign producer data; return only receipts.
 fn ordered_cache_inventory(root: &Path, mode: CompileMode) -> Result<Vec<Value>, String> {
@@ -472,4 +499,182 @@ fn ordered_cache_inventory(root: &Path, mode: CompileMode) -> Result<Vec<Value>,
             "schema":entry.cache_schema_version,"mode":entry.compile_mode.as_str(),"include_texts":entry.include_texts}));
     }
     Ok(rows)
+}
+
+/// One explicit ordered-name invocation, using the caller-owned isolated per-arm
+/// native cache and reader order. This is an untimed extraction boundary, NOT
+/// proof of complete/usable compilation. External independent ledger verification
+/// binds the exact full-corpus schedule, targets, closures, and cache evolution.
+pub fn ordered_batch(ctx: &Value) -> Result<Value, String> {
+    if ctx.get("version").and_then(Value::as_u64) != Some(1)
+        || string(ctx, "cache_mode")? != "ordered-warm-batches"
+    {
+        return Err("require ordered-batch v1".into());
+    }
+    let batch = ctx
+        .get("batch")
+        .and_then(Value::as_u64)
+        .ok_or("missing batch index")?;
+    if batch > 9 {
+        return Err("batch index out of range".into());
+    }
+    let manifest = string(ctx, "manifest_sha256")?;
+    if manifest.len() != 64
+        || !manifest
+            .bytes()
+            .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
+    {
+        return Err("invalid manifest digest".into());
+    }
+    let mode = match string(ctx, "mode")? {
+        "strict" => CompileMode::Strict,
+        "permissive" => CompileMode::Permissive,
+        _ => return Err("unknown mode".into()),
+    };
+    let source = local_dir(string(ctx, "source")?)?;
+    let output = local_dir(string(ctx, "output")?)?;
+    let cache = local_dir(string(ctx, "cache_root")?)?;
+    for (a, b) in [(&source, &output), (&source, &cache), (&output, &cache)] {
+        if a.starts_with(b) || b.starts_with(a) {
+            return Err("source, output and cache roots must be disjoint".into());
+        }
+    }
+    ensure_empty(&output)?;
+    if batch == 0 {
+        ensure_empty(&cache)?;
+    }
+    // Validate all previously retained native state before invoking the engine.
+    // The trusted controller checks the receipts against the preceding batch.
+    let cache_before = ordered_cache_inventory(&cache, mode)?;
+    let dirs = ctx
+        .get("ordered_reader_dirs")
+        .and_then(Value::as_array)
+        .ok_or("missing reader directory order")?;
+    if dirs.is_empty() || dirs.len() > 5000 {
+        return Err("reader directory count limit".into());
+    }
+    let mut readers = Vec::new();
+    let mut seen_dirs = std::collections::BTreeSet::new();
+    for item in dirs {
+        let rel = item.as_str().ok_or("invalid reader directory")?;
+        let path = if rel == "." {
+            source.clone()
+        } else {
+            source.join(safe_relative_path(rel)?)
+        };
+        let canon = path.canonicalize().map_err(|e| e.to_string())?;
+        if canon != path
+            || !canon.starts_with(&source)
+            || !canon.is_dir()
+            || !seen_dirs.insert(canon.clone())
+        {
+            return Err("redirected, repeated, or foreign reader directory".into());
+        }
+        readers.push(canon);
+    }
+    let targets = ctx
+        .get("targets")
+        .and_then(Value::as_array)
+        .ok_or("missing targets")?;
+    if targets.is_empty() || targets.len() > 500 {
+        return Err("batch root count must be 1..500".into());
+    }
+    let mut ids = Vec::new();
+    let mut names = Vec::new();
+    let mut expected = std::collections::BTreeMap::new();
+    let mut seen_ids = std::collections::BTreeSet::new();
+    for item in targets {
+        let id = string(item, "target_id")?;
+        let requested = string(item, "requested_name")?;
+        if !safe_component(id) || !seen_ids.insert(id) || expected.contains_key(requested) {
+            return Err("duplicate or unsafe requested target identity".into());
+        }
+        trishul_smi::validate_mib_name(requested).map_err(|e| e.to_string())?;
+        let rel = string(item, "relative_path")?;
+        let path = source.join(safe_relative_path(rel)?);
+        let witness = batch_source_witness(&source, path.to_str().ok_or("non-UTF8 target path")?)
+            .ok_or("no staged source witness")?;
+        if witness["sha256"].as_str() != Some(string(item, "source_sha256")?)
+            || witness["text_sha256"].as_str() != Some(string(item, "text_sha256")?)
+            || witness["relative_path"].as_str() != Some(rel)
+            || !readers.iter().any(|r| path.starts_with(r))
+        {
+            return Err("staged raw/decoded source mismatch or outside readers".into());
+        }
+        ids.push(id);
+        names.push(requested.to_owned());
+        expected.insert(requested, witness);
+    }
+    let config = CompilerConfig {
+        output_dir: output.clone(),
+        reproducible: true,
+        permissive: mode == CompileMode::Permissive,
+        cache_dir: Some(cache.clone()),
+        emit_manifest: true,
+        emit_oid_index: true,
+        jobs: Some(1),
+        ..CompilerConfig::default()
+    };
+    let mut compiler = MibCompiler::new(config);
+    for reader in readers {
+        compiler = compiler.add_mib_dir(reader).map_err(|e| e.to_string())?;
+    }
+    // One actual native call with the exact requested names; native resolver
+    // internally sorts frontiers. Do not claim identical internal traversal.
+    let results = compiler
+        .compile_modules(&names)
+        .map_err(|e| e.to_string())?;
+    let mut observed_rows = Vec::new();
+    for row in results {
+        let witness = row
+            .source_path
+            .as_deref()
+            .and_then(|p| batch_source_witness(&source, p));
+        let requested = if !row.is_dependency
+            && expected
+                .get(row.name.as_str())
+                .is_some_and(|e| witness.as_ref() == Some(e))
+        {
+            Some(row.name.as_str())
+        } else {
+            None
+        };
+        let mut outputs = Vec::new();
+        for path in &row.output_paths {
+            let meta = fs::symlink_metadata(path).map_err(|e| e.to_string())?;
+            let canonical = path.canonicalize().map_err(|e| e.to_string())?;
+            if !meta.is_file()
+                || meta.file_type().is_symlink()
+                || canonical != *path
+                || !canonical.starts_with(&output)
+            {
+                return Err("unverified native output path".into());
+            }
+            outputs.push(
+                canonical
+                    .strip_prefix(&output)
+                    .map_err(|_| "foreign output")?
+                    .to_str()
+                    .ok_or("non-UTF8 output")?
+                    .to_owned(),
+            );
+        }
+        let diagnostics_truncated = row.warnings.len() > 100
+            || row.warnings.iter().any(|w| w.chars().count() > 4096)
+            || row.error.as_ref().is_some_and(|e| e.chars().count() > 4096);
+        observed_rows.push(json!({"name":&row.name,"requested_name":requested,"status":status_label(row.status),"is_dependency":row.is_dependency,
+            "source":witness,"error":row.error.as_ref().map(|e|e.chars().take(4096).collect::<String>()),
+            "warnings":row.warnings.iter().take(100).map(|w|w.chars().take(4096).collect::<String>()).collect::<Vec<_>>(),
+            "diagnostics_truncated":diagnostics_truncated,"missing_dependencies":row.missing_dependencies,"outputs":outputs}));
+    }
+    let (_, files) = artifacts(&output, &output)?;
+    let native_cache = ordered_cache_inventory(&cache, mode)?;
+    // Compact predecessor link: the independent controller retains the full
+    // preceding cache inventory and checks this digest from the ordered receipts.
+    let before_digest = digest(&serde_json::to_vec(&cache_before).map_err(|e| e.to_string())?);
+    Ok(
+        json!({"batch":{"version":1,"mode":mode.as_str(),"batch":batch,"manifest_sha256":manifest,
+        "cache_mode":"ordered-warm-batches","requested":ids,"results":observed_rows,"cache":native_cache,
+        "cache_before_sha256":before_digest,"artifacts":files}}),
+    )
 }
