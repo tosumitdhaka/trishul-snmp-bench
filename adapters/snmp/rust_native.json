@@ -2,7 +2,7 @@
   "id": "rust-native",
   "protocol": 1,
   "interface": "native-executable",
-  "cohort": "rust-snmp-native",
+  "cohort": "snmp-rust-native",
   "argv": ["{runtime}"],
   "capabilities": [
     "snmp.v2c.get.integer",

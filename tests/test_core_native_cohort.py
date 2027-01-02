@@ -33,13 +33,9 @@ class CohortTests(unittest.TestCase):
         self.assertEqual(cohort.SMI_RUST_LIB, "smi-rust-lib")
         self.assertEqual(cohort.SMI_CLI, "smi-cli")
         self.assertEqual(len(cohort.KNOWN_COHORTS), 11)
-        # Temporary Wave 1 transition aliases remain available
-        self.assertEqual(cohort.PYTHON_SNMP_TYPED, "python-snmp-typed")
-        self.assertEqual(cohort.CLI_SNMP, "cli-snmp")
-        self.assertEqual(cohort.NATIVE_SMI_CLI, "native-smi-cli")
 
     def test_validate_cohort(self):
-        for valid in (cohort.SNMP_PYTHON_TYPED, cohort.PYTHON_SNMP_TYPED, "custom-123", "a", "0-9"):
+        for valid in (cohort.SNMP_PYTHON_TYPED, cohort.SNMP_PYTHON_TYPED, "custom-123", "a", "0-9"):
             self.assertEqual(cohort.validate_cohort(valid), valid)
         for bad in ("", "Python-SNMP", "has_underscore", "has space", "bad/slug", None, 42):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
@@ -84,12 +80,12 @@ class CohortTests(unittest.TestCase):
                 cohort.infer_cohort(suite, iface)
 
     def test_group_by_cohort_and_require_single(self):
-        r1 = {"id": "a", "cohort": cohort.CLI_SNMP}
-        r2 = {"id": "b", "cohort": cohort.PYTHON_SNMP_VALUES}
-        r3 = {"id": "c", "cohort": cohort.CLI_SNMP}
+        r1 = {"id": "a", "cohort": cohort.SNMP_CLI}
+        r2 = {"id": "b", "cohort": cohort.SNMP_PYTHON_VALUES}
+        r3 = {"id": "c", "cohort": cohort.SNMP_CLI}
         grouped = cohort.group_by_cohort([r1, r2, r3])
-        self.assertEqual(grouped, {cohort.CLI_SNMP: [r1, r3], cohort.PYTHON_SNMP_VALUES: [r2]})
-        self.assertEqual(cohort.require_single_cohort([r1, r3]), cohort.CLI_SNMP)
+        self.assertEqual(grouped, {cohort.SNMP_CLI: [r1, r3], cohort.SNMP_PYTHON_VALUES: [r2]})
+        self.assertEqual(cohort.require_single_cohort([r1, r3]), cohort.SNMP_CLI)
         with self.assertRaises(ValueError):
             cohort.require_single_cohort([])
         with self.assertRaisesRegex(ValueError, "cross-cohort"):

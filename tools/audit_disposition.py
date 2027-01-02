@@ -1,12 +1,12 @@
 """Optional, offline crosswalk. The audit snapshot is not a runner dependency."""
 import argparse
-from collections import Counter
 import csv
 import hashlib
 import io
 import json
-from pathlib import Path
 import sys
+from collections import Counter
+from pathlib import Path
 from zipfile import ZipFile
 
 DIGEST = "9c34104014a9f2248b8f325daf5832b9489ffddb9089c4e64a50fc45d3b342d6"
@@ -56,9 +56,9 @@ def decisions(rows):
         raise ValueError("missing, duplicate or unexpected audit rows")
     if not mapping.keys() <= expected.keys():
         raise ValueError("unmatched decision ID")
-    return [dict(id=r["id"], lane=r["lane"], participant=r["participant"],
-                 feature=r["feature"], original_status=r["status"],
-                 decision=mapping.get(r["id"], DEFAULT[r["status"]])) for r in rows]
+    return [{"id": r["id"], "lane": r["lane"], "participant": r["participant"],
+                 "feature": r["feature"], "original_status": r["status"],
+                 "decision": mapping.get(r["id"], DEFAULT[r["status"]])} for r in rows]
 
 
 def main():

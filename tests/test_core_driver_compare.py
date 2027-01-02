@@ -2,13 +2,14 @@
 import copy
 import json
 import os
-from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import unittest
+from pathlib import Path
 
 import test_core
+
 from core import artifacts, cohort, controls, proof, schedule
 
 
@@ -74,13 +75,13 @@ class DriverScheduleCompareTests(unittest.TestCase):
         case.setUp()
         arm1 = copy.deepcopy(case.plan["arms"][0])
         arm1["id"] = "arm-typed-1"
-        arm1["cohort"] = cohort.PYTHON_SNMP_TYPED
+        arm1["cohort"] = cohort.SNMP_PYTHON_TYPED
         arm2 = copy.deepcopy(case.plan["arms"][0])
         arm2["id"] = "arm-typed-2"
-        arm2["cohort"] = cohort.PYTHON_SNMP_TYPED
+        arm2["cohort"] = cohort.SNMP_PYTHON_TYPED
         arm3 = copy.deepcopy(case.plan["arms"][0])
         arm3["id"] = "arm-values-1"
-        arm3["cohort"] = cohort.PYTHON_SNMP_VALUES
+        arm3["cohort"] = cohort.SNMP_PYTHON_VALUES
         case.plan["arms"] = [arm1, arm2, arm3]
         manifest = case.d / "multi_cohort.json"
         manifest.write_text(json.dumps(case.plan), encoding="utf-8")
@@ -98,11 +99,11 @@ class DriverScheduleCompareTests(unittest.TestCase):
         report = test_core.cli("compare", str(manifest), str(out))
         self.assertTrue(report["valid"])
         self.assertEqual(set(report["cohorts"].keys()), {
-            f"{cohort.PYTHON_SNMP_TYPED}::startup-inclusive",
-            f"{cohort.PYTHON_SNMP_VALUES}::startup-inclusive",
+            f"{cohort.SNMP_PYTHON_TYPED}::startup-inclusive",
+            f"{cohort.SNMP_PYTHON_VALUES}::startup-inclusive",
         })
-        typed_arms = report["cohorts"][f"{cohort.PYTHON_SNMP_TYPED}::startup-inclusive"]["arms"]
-        values_arms = report["cohorts"][f"{cohort.PYTHON_SNMP_VALUES}::startup-inclusive"]["arms"]
+        typed_arms = report["cohorts"][f"{cohort.SNMP_PYTHON_TYPED}::startup-inclusive"]["arms"]
+        values_arms = report["cohorts"][f"{cohort.SNMP_PYTHON_VALUES}::startup-inclusive"]["arms"]
         self.assertEqual(len(typed_arms), 2)
         self.assertEqual(len(values_arms), 1)
         for arm in (*typed_arms, *values_arms):
@@ -113,5 +114,5 @@ class DriverScheduleCompareTests(unittest.TestCase):
         md = render_summary.render_markdown(report)
         self.assertIn("_p95/p99 suppressed for arms with n < 20._", md)
         self.assertIn("| 2 |", md)
-        self.assertNotIn("| — |", md.split("### python-snmp-typed")[1].splitlines()[2])
+        self.assertNotIn("| — |", md.split("### snmp-python-typed")[1].splitlines()[2])
 

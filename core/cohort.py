@@ -28,15 +28,6 @@ KNOWN_COHORTS = frozenset({
     SMI_CLI,
 })
 
-# Temporary deprecated Wave 1 transition aliases (removed in integration cleanup after Wave 2).
-PYTHON_SNMP_TYPED = "python-snmp-typed"
-PYTHON_SNMP_VALUES = "python-snmp-values"
-RUST_SNMP_NATIVE = "rust-snmp-native"
-CLI_SNMP = "cli-snmp"
-PYTHON_SMI = "python-smi"
-RUST_SMI_LIB = "rust-smi-lib"
-NATIVE_SMI_CLI = "native-smi-cli"
-
 _SLUG = re.compile(r"[a-z0-9-]+\Z")
 
 

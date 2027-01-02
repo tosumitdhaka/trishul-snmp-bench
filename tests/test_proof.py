@@ -86,14 +86,14 @@ class EvidenceTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 proof.replay(proof.receipt(self.lock,[row]),self.lock,[expected],verify,policy)
         excluded = {**row, "status":"blocked","reason":"unavailable control",
-                    **dict.fromkeys(("raw","fixture","metrics","controls","proof"), {})}
+                    **{key: {} for key in ("raw", "fixture", "metrics", "controls", "proof")}}
         with self.assertRaisesRegex(ValueError,"locked adapter"):
             proof.replay(proof.receipt(self.lock,[excluded]),self.lock,[dict(target,eligible=False)],verify,policy)
 
     def test_exclusion_never_scored_as_a_success(self):
         target = {"id": "B", "arm": "B", "identity": {"interface": "unavailable"}}
         row = {**target, "status": "unsupported", "reason": "adapter lacks capability",
-               **dict.fromkeys(("raw", "fixture", "metrics", "controls", "proof"), {})}
+               **{key: {} for key in ("raw", "fixture", "metrics", "controls", "proof")}}
         def must_not_run(_):
             self.fail("attempted to verify absent or execute participant")
         result = proof.replay(proof.receipt(self.lock, [row]), self.lock, [dict(target,eligible=False)], must_not_run, {"mode":"functional"})
@@ -155,7 +155,7 @@ print(json.dumps({"calls":calls, "wraps":wraps}))
                 test_core.dump(case.manifest, case.plan)
                 dest = case.d/(mode+".json")
                 proc = subprocess.run([sys.executable,"-B","-c",code,"run",str(case.manifest),
-                                       "--out",str(dest)], cwd=test_core.ROOT,
+                                       "--out",str(dest)], check=False, cwd=test_core.ROOT,
                                       capture_output=True,text=True,timeout=35)
                 self.assertEqual(proc.returncode,0,proc.stderr)
                 census = json.loads(proc.stdout.splitlines()[-1])
@@ -189,8 +189,8 @@ print(json.dumps({"calls":calls, "wraps":wraps}))
         with tempfile.TemporaryDirectory() as work, controls.slot(policy) as sample:
             path = Path(work, "worker.json")
             cmd = [sys.executable, "-I", "-c",
-                   "import resource,os,json; print(json.dumps([list(os.sched_getaffinity(0)),"
-                   "list(resource.getrlimit(resource.RLIMIT_AS)),os.getpid()]))"]
+                   ("import resource,os,json; print(json.dumps([list(os.sched_getaffinity(0)),"
+                   "list(resource.getrlimit(resource.RLIMIT_AS)),os.getpid()]))")]
             out = subprocess.check_output(controls.wrap(cmd, policy, path), timeout=10)
             seen = sample.observations([path])
             self.assertEqual(json.loads(out), [[cpu], [controls.GIB, controls.GIB], seen["participant_pre_exec"]["pid"]])

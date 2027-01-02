@@ -1,10 +1,10 @@
 import hashlib
 import json
 import os
-from pathlib import Path
 import sys
 import tempfile
 import unittest
+from pathlib import Path
 from unittest import mock
 
 from core import artifacts, common
@@ -157,9 +157,8 @@ class ArtifactsTests(unittest.TestCase):
             "space name.json",
             None,
         ):
-            with self.subTest(name=bad):
-                with self.assertRaises(ValueError):
-                    artifacts.safe_artifact_name(bad)
+            with self.subTest(name=bad), self.assertRaises(ValueError):
+                artifacts.safe_artifact_name(bad)
 
     def test_put_artifact_and_verify(self):
         data = b"bulk-walk-payload\n" * 10
