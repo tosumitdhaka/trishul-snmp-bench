@@ -2,16 +2,27 @@
 import copy
 import json
 import os
-from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 import test_core
 import test_core_driver_compare as tdc
-from core import artifacts, attest, common, controls, driver, identity, manifest, proof, schedule
+
+from core import (
+    artifacts,
+    attest,
+    common,
+    controls,
+    driver,
+    identity,
+    manifest,
+    proof,
+    schedule,
+)
 
 
 class ControlsAndManifestTests(unittest.TestCase):
@@ -44,7 +55,7 @@ class ControlsAndManifestTests(unittest.TestCase):
                     "memory_limit_bytes": 512 * 1024 * 1024,
                     "timing_scope": "steady-state",
                 },
-                "arms": [{"id": "arm1", "adapter": "adapter.json", "identity": ident}],
+                "arms": [{"id": "arm1", "adapter": "adapter.json", "cohort": "snmp-python-typed", "identity": ident}],
             }
             mpath = d / "manifest.json"
             mpath.write_text(json.dumps(plan), encoding="utf-8")

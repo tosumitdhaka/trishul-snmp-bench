@@ -1,5 +1,6 @@
 """Resolve explicit trusted descriptors only; no auto-discovery or network."""
 from pathlib import Path
+
 from .cohort import infer_cohort, validate_cohort
 from .common import filehash, need, read
 from .controls import policy_mode

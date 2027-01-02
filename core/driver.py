@@ -1,12 +1,17 @@
 """Execute plans serially or on a balanced schedule; compare receipts per cohort."""
-from contextlib import nullcontext
 import hashlib
 import importlib.util
-from pathlib import Path
 import tempfile
+from contextlib import nullcontext
+from pathlib import Path
 
 from .common import LIMIT, digest, encode, need, protocol, read
-from .controls import ControlError
+from .controls import (
+    DEFAULT_MEASURE_OPS,
+    DEFAULT_WARMUP_OPS,
+    ControlError,
+    validate_steady_state_timing,
+)
 from .identity import inspect, keys, resolved
 from .manifest import load
 
@@ -26,8 +31,9 @@ def hooks():
 
 def suite_module(desc):
     spec = importlib.util.spec_from_file_location("_harness_suite", desc["entry"])
+    need(spec is not None and spec.loader is not None, "failed to load suite module spec")
     mod = importlib.util.module_from_spec(spec)
-    exec(compile(Path(desc["entry"]).read_bytes(), desc["entry"], "exec"), mod.__dict__)
+    spec.loader.exec_module(mod)
     return mod
 
 
@@ -37,9 +43,20 @@ def _make_verifier(profile, suite):
     return _verify
 
 
-def response(argv, op, profile, context, subject, origin):
+def _build_run_context(context, policy):
+    scope = policy.get("timing_scope", "startup-inclusive")
+    enriched = dict(context)
+    enriched["timing_scope"] = scope
+    if scope == "steady-state":
+        enriched["warmup_ops"] = policy.get("warmup_ops", DEFAULT_WARMUP_OPS)
+        enriched["measure_ops"] = policy.get("measure_ops", DEFAULT_MEASURE_OPS)
+    return enriched
+
+
+def response(argv, op, profile, context, subject, origin, *, timing_scope="startup-inclusive",
+             measure_ops=DEFAULT_MEASURE_OPS):
     r = protocol(argv, {"protocol": 1, "op": op, "profile": profile, "context": context})
-    keys(r, ["protocol", "status", "identity", "observed", "reason"])
+    keys(r, ["protocol", "status", "identity", "observed", "reason"], ["timing"])
     need(type(r["protocol"]) is int and r["protocol"] == 1 and
          isinstance(r["reason"], str) and isinstance(r["observed"], dict), "invalid participant reply")
     if r["status"] in {"unsupported", "unavailable", "error"}:
@@ -50,12 +67,20 @@ def response(argv, op, profile, context, subject, origin):
     if (any(actual[k] != subject[k] for k in subject) or
             not isinstance(actual["origin"], str) or Path(actual["origin"]).resolve() != Path(origin)):
         raise Exclusion("mismatch", "participant identity differs from independent installation check")
-    return r["observed"]
+    timing = None
+    if op == "run" and timing_scope == "steady-state":
+        need("timing" in r, "steady-state run response missing required timing object")
+        timing = validate_steady_state_timing(r["timing"], measure_ops)
+    elif "timing" in r and r["timing"] is not None:
+        timing = r["timing"]
+    return (r["observed"], timing) if op == "run" and timing_scope == "steady-state" else r["observed"]
 
 
 def execute(a, adapter, ident, base, suite, profile, policy, controls):
     empty = {k: {} for k in ("raw", "proof", "fixture", "metrics", "controls")}
     slot = {"id": a["id"], "arm": a["id"], "identity": ident}
+    scope = policy.get("timing_scope", "startup-inclusive")
+    measure_ops = policy.get("measure_ops", DEFAULT_MEASURE_OPS)
     try:
         if profile["id"] not in adapter["capabilities"]:
             raise Exclusion("unsupported", "profile absent from this adapter descriptor")
@@ -84,7 +109,15 @@ def execute(a, adapter, ident, base, suite, profile, policy, controls):
                 with suite.prepare(profile, wd) as session:
                     if obs and hasattr(obs, "mark"):
                         obs.mark("fixture_ready")
-                    raw = response(wrap(argv, "run"), "run", profile, session.context, subj, origin)
+                    run_ctx = _build_run_context(session.context, policy)
+                    res = response(
+                        wrap(argv, "run"), "run", profile, run_ctx, subj, origin,
+                        timing_scope=scope, measure_ops=measure_ops,
+                    )
+                    if scope == "steady-state":
+                        raw, timing = res
+                    else:
+                        raw, timing = res, None
                     if obs and hasattr(obs, "mark"):
                         obs.mark("participant_returned")
                     fixture = session.finish()
@@ -92,8 +125,11 @@ def execute(a, adapter, ident, base, suite, profile, policy, controls):
                 observed = obs.observations([wd / "run"]) if obs else {}
             normalized = suite.verify(profile, fixture, raw)
             need(isinstance(normalized, dict) and normalized, "missing independent suite proof")
-            return dict(slot, status=policy["mode"] + "_ok", reason="", raw=raw, fixture=fixture,
-                        proof=normalized, metrics=metrics, controls=observed)
+            result_slot = dict(slot, status=policy["mode"] + "_ok", reason="", raw=raw, fixture=fixture,
+                               proof=normalized, metrics=metrics, controls=observed)
+            if timing is not None:
+                result_slot["timing"] = timing
+            return result_slot
     except Exclusion as ex:
         return dict(slot, **empty, status=ex.status, reason=str(ex))
     except ControlError:
@@ -171,11 +207,12 @@ def dispatch(args):
     warmup = getattr(args, "warmup", 0)
     repeats = getattr(args, "repeats", 1)
     order = getattr(args, "order", "balanced-serial")
+    drift_control = getattr(args, "drift_control", None)
     need(type(warmup) is int and warmup >= 0, "invalid warmup count")
     need(type(repeats) is int and repeats >= 1, "invalid repeat count")
     need(order in ("balanced-serial", "serial"), "invalid schedule order")
 
-    if repeats == 1 and warmup == 0:
+    if repeats == 1 and warmup == 0 and drift_control is None:
         slots = [execute(a, adapter, ident, base, suite, profile, policy, controls)
                  for a, adapter, ident in arms]
         result = (proof.receipt(plan_hash, slots) if proof else
@@ -185,7 +222,14 @@ def dispatch(args):
         from .schedule import build_schedule, summarize_ns
         arm_map = {a["id"]: (a, adapter, ident) for a, adapter, ident in arms}
         arm_ids = [a["id"] for a, _, _ in arms]
-        sched = build_schedule(arm_ids, warmup_runs=warmup, measured_repeats=repeats, order=order)
+        sched = build_schedule(
+            arm_ids,
+            warmup_runs=warmup,
+            measured_repeats=repeats,
+            order=order,
+            drift_control_id=drift_control,
+        )
+        scope = policy.get("timing_scope", "startup-inclusive")
         samples = {arm_id: [] for arm_id in arm_ids}
         latest = {}
         first_failure = {}
@@ -193,11 +237,17 @@ def dispatch(args):
             arm_id = step["arm_id"]
             a, adapter, ident = arm_map[arm_id]
             row = execute(a, adapter, ident, base, suite, profile, policy, controls)
-            if step.get("phase") == "warmup":
+            if step.get("phase") != "measured":
                 continue
-            if row["status"].endswith("_ok") and "wall_ns" in row["metrics"]:
-                samples[arm_id].append(row["metrics"]["wall_ns"])
-                latest[arm_id] = row
+            if row["status"].endswith("_ok"):
+                if scope == "steady-state" and "timing" in row:
+                    samples[arm_id].append(row["timing"]["elapsed_ns"])
+                    latest[arm_id] = row
+                elif "wall_ns" in row["metrics"]:
+                    samples[arm_id].append(row["metrics"]["wall_ns"])
+                    latest[arm_id] = row
+                else:
+                    first_failure.setdefault(arm_id, row)
             else:
                 first_failure.setdefault(arm_id, row)
         slots = []

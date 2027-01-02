@@ -2,13 +2,13 @@ import base64
 import hashlib
 import json
 import os
-from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import unittest
 import venv
 import zipfile
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CLI = [sys.executable, "-B", str(ROOT/"bench.py")]
@@ -91,7 +91,7 @@ class Controller(unittest.TestCase):
         for ver in ("2.2","9.0"):
             draft=self.d/"draft.json"
             dump(draft,isolated_wheel(self.d,ver))
-            self.plan["arms"].append(dict(id=ver,adapter="bridge.json",identity=cli("inspect",draft)))
+            self.plan["arms"].append(dict(id=ver,adapter="bridge.json",cohort="snmp-python-typed",identity=cli("inspect",draft)))
         dump(self.manifest,self.plan)
 
     def test_version_order_and_extension_without_core_change(self):
@@ -225,7 +225,7 @@ int main(int argc,char** argv) {
             dump(d/"oracle.json",{"value":42})
             dump(d/"plan.json",{"schema":1,"profile":{"id":"answer","params":{},"suite":"suite.json",
                 "oracle":"oracle.json"},"controls":{"mode":"functional"},
-                "arms":[{"id":"n","adapter":"adapter.json","identity":lock}]})
+                "arms":[{"id":"n","adapter":"adapter.json","cohort":"snmp-cli","identity":lock}]})
             out=cli("run",d/"plan.json","--out",d/"evidence.json")
             self.assertEqual(out["status"],[["n","functional_ok"]])
 

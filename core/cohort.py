@@ -1,6 +1,34 @@
 """Apples-to-apples benchmark cohort identifiers and validation."""
 import re
 
+# Canonical v0.2.0 cohort slugs (<domain>-<runtime>[-<variant>])
+SNMP_PYTHON_TYPED = "snmp-python-typed"
+SNMP_PYTHON_VALUES = "snmp-python-values"
+SNMP_PYTHON_PYO3 = "snmp-python-pyo3"
+SNMP_PYTHON_V1ARCH = "snmp-python-v1arch"
+SNMP_PYTHON_V3ARCH = "snmp-python-v3arch"
+SNMP_RUST_NATIVE = "snmp-rust-native"
+SNMP_CLI = "snmp-cli"
+SMI_PYTHON = "smi-python"
+SMI_PYTHON_PYO3 = "smi-python-pyo3"
+SMI_RUST_LIB = "smi-rust-lib"
+SMI_CLI = "smi-cli"
+
+KNOWN_COHORTS = frozenset({
+    SNMP_PYTHON_TYPED,
+    SNMP_PYTHON_VALUES,
+    SNMP_PYTHON_PYO3,
+    SNMP_PYTHON_V1ARCH,
+    SNMP_PYTHON_V3ARCH,
+    SNMP_RUST_NATIVE,
+    SNMP_CLI,
+    SMI_PYTHON,
+    SMI_PYTHON_PYO3,
+    SMI_RUST_LIB,
+    SMI_CLI,
+})
+
+# Temporary deprecated Wave 1 transition aliases (removed in integration cleanup after Wave 2).
 PYTHON_SNMP_TYPED = "python-snmp-typed"
 PYTHON_SNMP_VALUES = "python-snmp-values"
 RUST_SNMP_NATIVE = "rust-snmp-native"
@@ -8,16 +36,6 @@ CLI_SNMP = "cli-snmp"
 PYTHON_SMI = "python-smi"
 RUST_SMI_LIB = "rust-smi-lib"
 NATIVE_SMI_CLI = "native-smi-cli"
-
-KNOWN_COHORTS = frozenset({
-    PYTHON_SNMP_TYPED,
-    PYTHON_SNMP_VALUES,
-    RUST_SNMP_NATIVE,
-    CLI_SNMP,
-    PYTHON_SMI,
-    RUST_SMI_LIB,
-    NATIVE_SMI_CLI,
-})
 
 _SLUG = re.compile(r"[a-z0-9-]+\Z")
 
@@ -30,26 +48,28 @@ def validate_cohort(value: str) -> str:
 
 
 def infer_cohort(suite_name: str, interface: str, capability: str | None = None) -> str:
-    """Derive a deterministic default cohort for v0.1.0 descriptors without 'cohort'."""
+    """Derive a canonical cohort for unambiguous suites, or fail closed with ValueError."""
     suite = (suite_name or "").lower()
     iface = (interface or "").lower()
     cap = (capability or "").lower()
     if "smi" in suite:
         if iface == "native-executable":
-            return NATIVE_SMI_CLI
-        return PYTHON_SMI
+            return SMI_CLI
+        if iface == "python-native-binding":
+            return SMI_PYTHON_PYO3
+        if iface == "python-api":
+            return SMI_PYTHON
+        raise ValueError(f"cannot infer cohort for suite={suite_name!r}, interface={interface!r}")
     if "snmp" in suite:
         if iface == "native-executable":
-            return CLI_SNMP
-        if iface == "python-native-binding" or "values" in cap:
-            return PYTHON_SNMP_VALUES
-        if iface == "python-api" or "typed" in cap:
-            return PYTHON_SNMP_TYPED
-        return PYTHON_SNMP_VALUES
-    if iface == "native-executable":
-        return CLI_SNMP
-    if iface in ("python-api", "python-native-binding"):
-        return PYTHON_SNMP_VALUES
+            return SNMP_CLI
+        if iface == "python-native-binding":
+            return SNMP_PYTHON_PYO3
+        if iface == "python-api":
+            if "values" in cap:
+                return SNMP_PYTHON_VALUES
+            return SNMP_PYTHON_TYPED
+        raise ValueError(f"cannot infer cohort for suite={suite_name!r}, interface={interface!r}")
     raise ValueError(f"cannot infer cohort for suite={suite_name!r}, interface={interface!r}")
 
 

@@ -133,82 +133,86 @@ def summarize_ns(samples_ns: list[int], ops_per_sample: int = 1) -> dict:
     }
 
 
+def _validate_cohort_entry(entry: object) -> tuple[tuple[str, str], dict]:
+    if not isinstance(entry, dict):
+        raise ValueError("each cohort entry must be a dict")  # noqa: TRY004
+    missing = [k for k in _COHORT_ENTRY_KEYS if k not in entry]
+    if missing:
+        raise ValueError(f"missing required cohort entry keys: {missing}")
+
+    arm_id = _require_nonempty_str(entry["arm_id"], "arm_id")
+    cohort = _require_nonempty_str(entry["cohort"], "cohort")
+    timing_scope = _require_nonempty_str(entry["timing_scope"], "timing_scope")
+    if timing_scope not in VALID_TIMING_SCOPES:
+        raise ValueError(f"timing_scope must be one of {VALID_TIMING_SCOPES}")
+
+    median_ns = _require_int(entry["median_ns"], "median_ns", minimum=1)
+    p95_ns = _require_int(entry["p95_ns"], "p95_ns", minimum=1)
+    p99_ns = _require_int(entry["p99_ns"], "p99_ns", minimum=1)
+    if not (median_ns <= p95_ns <= p99_ns):
+        raise ValueError("median_ns <= p95_ns <= p99_ns invariant violated")
+    ops = entry["median_ops_per_sec"]
+    if type(ops) not in (int, float) or not math.isfinite(ops) or ops <= 0:
+        raise ValueError("median_ops_per_sec must be a finite positive number")
+
+    entry_row = {
+        "arm_id": arm_id,
+        "median_ns": median_ns,
+        "p95_ns": p95_ns,
+        "p99_ns": p99_ns,
+        "median_ops_per_sec": ops,
+    }
+    if "count" in entry:
+        entry_row["count"] = _require_int(entry["count"], "count", minimum=1)
+    if "min_ns" in entry:
+        min_ns = _require_int(entry["min_ns"], "min_ns", minimum=0)
+        if min_ns > median_ns:
+            raise ValueError("min_ns <= median_ns invariant violated")
+        entry_row["min_ns"] = min_ns
+    if "max_ns" in entry:
+        max_ns = _require_int(entry["max_ns"], "max_ns", minimum=0)
+        if max_ns < p99_ns:
+            raise ValueError("p99_ns <= max_ns invariant violated")
+        entry_row["max_ns"] = max_ns
+    return (cohort, timing_scope), entry_row
+
+
+def _rank_cohort_bucket(cohort: str, timing_scope: str, rows: list[dict]) -> dict:
+    ordered = sorted(rows, key=lambda r: (r["median_ns"], r["arm_id"]))
+    fastest = ordered[0]
+    fastest_ns = fastest["median_ns"]
+    ranked = [
+        {**row, "relative_to_fastest": round(row["median_ns"] / fastest_ns, 4)}
+        for row in ordered
+    ]
+    return {
+        "cohort": cohort,
+        "timing_scope": timing_scope,
+        "fastest_arm_id": fastest["arm_id"],
+        "fastest_median_ns": fastest_ns,
+        "arms": ranked,
+    }
+
+
 def compare_by_cohort(entries: list[dict]) -> dict[str, dict]:
     """Group and rank entries strictly within matching (cohort, timing_scope) buckets."""
     if not isinstance(entries, list):
-        raise ValueError("entries must be a list")
+        raise ValueError("entries must be a list")  # noqa: TRY004
 
     grouped: dict[tuple[str, str], list[dict]] = {}
     seen_arms: dict[tuple[str, str], set[str]] = {}
 
     for entry in entries:
-        if not isinstance(entry, dict):
-            raise ValueError("each cohort entry must be a dict")
-        missing = [k for k in _COHORT_ENTRY_KEYS if k not in entry]
-        if missing:
-            raise ValueError(f"missing required cohort entry keys: {missing}")
-
-        arm_id = _require_nonempty_str(entry["arm_id"], "arm_id")
-        cohort = _require_nonempty_str(entry["cohort"], "cohort")
-        timing_scope = _require_nonempty_str(entry["timing_scope"], "timing_scope")
-        if timing_scope not in VALID_TIMING_SCOPES:
-            raise ValueError(f"timing_scope must be one of {VALID_TIMING_SCOPES}")
-
-        median_ns = _require_int(entry["median_ns"], "median_ns", minimum=1)
-        p95_ns = _require_int(entry["p95_ns"], "p95_ns", minimum=1)
-        p99_ns = _require_int(entry["p99_ns"], "p99_ns", minimum=1)
-        if not (median_ns <= p95_ns <= p99_ns):
-            raise ValueError("median_ns <= p95_ns <= p99_ns invariant violated")
-        ops = entry["median_ops_per_sec"]
-        if type(ops) not in (int, float) or not math.isfinite(ops) or ops <= 0:
-            raise ValueError("median_ops_per_sec must be a finite positive number")
-
-        key = (cohort, timing_scope)
+        key, entry_row = _validate_cohort_entry(entry)
+        cohort, timing_scope = key
+        arm_id = entry_row["arm_id"]
         seen = seen_arms.setdefault(key, set())
         if arm_id in seen:
             raise ValueError(f"duplicate arm_id {arm_id!r} in cohort {cohort!r} ({timing_scope!r})")
         seen.add(arm_id)
-
-        entry_row = {
-            "arm_id": arm_id,
-            "median_ns": median_ns,
-            "p95_ns": p95_ns,
-            "p99_ns": p99_ns,
-            "median_ops_per_sec": ops,
-        }
-        if "count" in entry:
-            entry_row["count"] = _require_int(entry["count"], "count", minimum=1)
-        if "min_ns" in entry:
-            min_ns = _require_int(entry["min_ns"], "min_ns", minimum=0)
-            if min_ns > median_ns:
-                raise ValueError("min_ns <= median_ns invariant violated")
-            entry_row["min_ns"] = min_ns
-        if "max_ns" in entry:
-            max_ns = _require_int(entry["max_ns"], "max_ns", minimum=0)
-            if max_ns < p99_ns:
-                raise ValueError("p99_ns <= max_ns invariant violated")
-            entry_row["max_ns"] = max_ns
-
         grouped.setdefault(key, []).append(entry_row)
 
-    report: dict[str, dict] = {}
-    for cohort, timing_scope in sorted(grouped):
-        rows = sorted(grouped[(cohort, timing_scope)], key=lambda r: (r["median_ns"], r["arm_id"]))
-        fastest = rows[0]
-        fastest_ns = fastest["median_ns"]
-        ranked = [
-            {
-                **row,
-                "relative_to_fastest": round(row["median_ns"] / fastest_ns, 4),
-            }
-            for row in rows
-        ]
-        report[f"{cohort}::{timing_scope}"] = {
-            "cohort": cohort,
-            "timing_scope": timing_scope,
-            "fastest_arm_id": fastest["arm_id"],
-            "fastest_median_ns": fastest_ns,
-            "arms": ranked,
-        }
-
-    return report
+    return {
+        f"{cohort}::{timing_scope}": _rank_cohort_bucket(cohort, timing_scope, grouped[(cohort, timing_scope)])
+        for cohort, timing_scope in sorted(grouped)
+    }

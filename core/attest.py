@@ -3,11 +3,11 @@ import hashlib
 import importlib
 import importlib.metadata as md
 import json
-from pathlib import Path, PurePosixPath
 import re
 import sys
 import sysconfig
 import zipfile
+from pathlib import Path, PurePosixPath
 
 
 def name(s):
@@ -125,5 +125,5 @@ def inspect(items):
 if __name__ == "__main__":
     try:
         print(json.dumps(inspect(json.load(sys.stdin))))
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 - top-level isolated JSON error boundary
         print(json.dumps({"error": type(exc).__name__ + ": " + str(exc)[:256]}))

@@ -1,10 +1,10 @@
 """Unit tests for cohort governance, native executable build provenance, and version modes."""
 import json
 import os
-from pathlib import Path
 import stat
 import tempfile
 import unittest
+from pathlib import Path
 
 from core import cohort, identity, manifest
 from core.common import filehash
@@ -21,16 +21,25 @@ def _write_exec(path: Path, content: str) -> None:
 
 class CohortTests(unittest.TestCase):
     def test_standard_constants(self):
+        self.assertEqual(cohort.SNMP_PYTHON_TYPED, "snmp-python-typed")
+        self.assertEqual(cohort.SNMP_PYTHON_VALUES, "snmp-python-values")
+        self.assertEqual(cohort.SNMP_PYTHON_PYO3, "snmp-python-pyo3")
+        self.assertEqual(cohort.SNMP_PYTHON_V1ARCH, "snmp-python-v1arch")
+        self.assertEqual(cohort.SNMP_PYTHON_V3ARCH, "snmp-python-v3arch")
+        self.assertEqual(cohort.SNMP_RUST_NATIVE, "snmp-rust-native")
+        self.assertEqual(cohort.SNMP_CLI, "snmp-cli")
+        self.assertEqual(cohort.SMI_PYTHON, "smi-python")
+        self.assertEqual(cohort.SMI_PYTHON_PYO3, "smi-python-pyo3")
+        self.assertEqual(cohort.SMI_RUST_LIB, "smi-rust-lib")
+        self.assertEqual(cohort.SMI_CLI, "smi-cli")
+        self.assertEqual(len(cohort.KNOWN_COHORTS), 11)
+        # Temporary Wave 1 transition aliases remain available
         self.assertEqual(cohort.PYTHON_SNMP_TYPED, "python-snmp-typed")
-        self.assertEqual(cohort.PYTHON_SNMP_VALUES, "python-snmp-values")
-        self.assertEqual(cohort.RUST_SNMP_NATIVE, "rust-snmp-native")
         self.assertEqual(cohort.CLI_SNMP, "cli-snmp")
-        self.assertEqual(cohort.PYTHON_SMI, "python-smi")
-        self.assertEqual(cohort.RUST_SMI_LIB, "rust-smi-lib")
         self.assertEqual(cohort.NATIVE_SMI_CLI, "native-smi-cli")
 
     def test_validate_cohort(self):
-        for valid in (cohort.PYTHON_SNMP_TYPED, "custom-123", "a", "0-9"):
+        for valid in (cohort.SNMP_PYTHON_TYPED, cohort.PYTHON_SNMP_TYPED, "custom-123", "a", "0-9"):
             self.assertEqual(cohort.validate_cohort(valid), valid)
         for bad in ("", "Python-SNMP", "has_underscore", "has space", "bad/slug", None, 42):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
@@ -39,42 +48,40 @@ class CohortTests(unittest.TestCase):
     def test_infer_cohort(self):
         self.assertEqual(
             cohort.infer_cohort("snmp-pilot", "python-api", "get-typed"),
-            cohort.PYTHON_SNMP_TYPED,
+            cohort.SNMP_PYTHON_TYPED,
         )
         self.assertEqual(
             cohort.infer_cohort("snmp-pilot", "python-api", "get-values"),
-            cohort.PYTHON_SNMP_VALUES,
+            cohort.SNMP_PYTHON_VALUES,
         )
         self.assertEqual(
             cohort.infer_cohort("snmp-pilot", "native-executable", "get-values"),
-            cohort.CLI_SNMP,
+            cohort.SNMP_CLI,
         )
         self.assertEqual(
             cohort.infer_cohort("smi-pilot", "python-api", "compile"),
-            cohort.PYTHON_SMI,
+            cohort.SMI_PYTHON,
+        )
+        self.assertEqual(
+            cohort.infer_cohort("smi-pilot", "python-native-binding", "compile"),
+            cohort.SMI_PYTHON_PYO3,
         )
         self.assertEqual(
             cohort.infer_cohort("smi-pilot", "native-executable", "compile"),
-            cohort.NATIVE_SMI_CLI,
+            cohort.SMI_CLI,
         )
         self.assertEqual(
-            cohort.infer_cohort("third", "python-api"),
-            cohort.PYTHON_SNMP_VALUES,
+            cohort.infer_cohort("snmp-pilot", "python-api", "snmp.v2c.get.mixed-typed"),
+            cohort.SNMP_PYTHON_TYPED,
         )
         self.assertEqual(
-            cohort.infer_cohort("third", "native-executable"),
-            cohort.CLI_SNMP,
+            cohort.infer_cohort("snmp-pilot", "python-native-binding", "snmp.v2c.get.mixed-values"),
+            cohort.SNMP_PYTHON_PYO3,
         )
-        self.assertEqual(
-            cohort.infer_cohort("snmp-pilot", "python-api", "snmp.v2c.get.mixed"),
-            cohort.PYTHON_SNMP_TYPED,
-        )
-        self.assertEqual(
-            cohort.infer_cohort("snmp-pilot", "python-native-binding", "snmp.v2c.get.mixed"),
-            cohort.PYTHON_SNMP_VALUES,
-        )
-        with self.assertRaises(ValueError):
-            cohort.infer_cohort("third", "unknown-abi")
+        # Fail closed on unknown suites or unknown ABIs
+        for suite, iface in (("third", "python-api"), ("third", "native-executable"), ("third", "unknown-abi"), ("snmp-pilot", "unknown-abi"), ("smi-pilot", "unknown-abi")):
+            with self.subTest(suite=suite, iface=iface), self.assertRaises(ValueError):
+                cohort.infer_cohort(suite, iface)
 
     def test_group_by_cohort_and_require_single(self):
         r1 = {"id": "a", "cohort": cohort.CLI_SNMP}
@@ -311,21 +318,21 @@ class ManifestCohortTests(unittest.TestCase):
             # Inferred from suite + interface + capability.
             m1 = self._build_fixture(d, suite_id="snmp-demo", cap="get-typed")
             info1, *_ = manifest.load(m1)
-            self.assertEqual(info1["slots"][0]["cohort"], cohort.PYTHON_SNMP_TYPED)
+            self.assertEqual(info1["slots"][0]["cohort"], cohort.SNMP_PYTHON_TYPED)
 
             # Adapter descriptor overrides inference.
-            m2 = self._build_fixture(d, adapter_cohort=cohort.RUST_SNMP_NATIVE)
+            m2 = self._build_fixture(d, adapter_cohort=cohort.SNMP_RUST_NATIVE)
             info2, *_ = manifest.load(m2)
-            self.assertEqual(info2["slots"][0]["cohort"], cohort.RUST_SNMP_NATIVE)
+            self.assertEqual(info2["slots"][0]["cohort"], cohort.SNMP_RUST_NATIVE)
 
             # Arm cohort overrides adapter descriptor.
             m3 = self._build_fixture(
                 d,
-                adapter_cohort=cohort.RUST_SNMP_NATIVE,
-                arm_cohort=cohort.PYTHON_SNMP_VALUES,
+                adapter_cohort=cohort.SNMP_RUST_NATIVE,
+                arm_cohort=cohort.SNMP_PYTHON_VALUES,
             )
             info3, *_ = manifest.load(m3)
-            self.assertEqual(info3["slots"][0]["cohort"], cohort.PYTHON_SNMP_VALUES)
+            self.assertEqual(info3["slots"][0]["cohort"], cohort.SNMP_PYTHON_VALUES)
 
     def test_invalid_cohort_rejected_by_manifest(self):
         with tempfile.TemporaryDirectory() as tmp:
