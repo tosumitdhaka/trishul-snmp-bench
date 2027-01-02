@@ -107,3 +107,49 @@ def evaluate_host_quiet(
         "max_steal_fraction": max_steal_fraction,
         "load_avg": read_load_average(),
     }
+
+
+def read_psi_cpu(psi_path: str | Path = "/proc/pressure/cpu") -> dict | None:
+    """Read Linux CPU PSI some/full avg10 percentages, or None if unavailable."""
+    try:
+        text = Path(psi_path).read_text(encoding="utf-8")
+    except OSError:
+        return None
+    out: dict[str, float] = {}
+    for line in text.splitlines():
+        parts = line.split()
+        if not parts or parts[0] not in ("some", "full"):
+            continue
+        for token in parts[1:]:
+            if token.startswith("avg10="):
+                try:
+                    out[parts[0]] = float(token.split("=", 1)[1])
+                except ValueError:
+                    return None
+    return out if out else None
+
+
+def collect_host_telemetry(
+    before: tuple[int, int] | None,
+    after: tuple[int, int] | None,
+    *,
+    max_steal_fraction: float = 0.02,
+    max_psi_some_pct: float = 10.0,
+    max_psi_full_pct: float = 2.0,
+    control_mechanism: str = "rlimit_as+sched_setaffinity",
+) -> dict:
+    """Collect honest host noise & control-mechanism telemetry outside timed windows."""
+    base = evaluate_host_quiet(before, after, max_steal_fraction=max_steal_fraction)
+    psi = read_psi_cpu()
+    psi_ok = not (
+        psi is not None
+        and (psi.get("some", 0.0) > max_psi_some_pct or psi.get("full", 0.0) > max_psi_full_pct)
+    )
+    load_avg = list(base["load_avg"]) if base.get("load_avg") is not None else None
+    return {
+        **base,
+        "load_avg": load_avg,
+        "psi_cpu": psi,
+        "quiet": bool(base["quiet"] and psi_ok),
+        "control_mechanism": control_mechanism,
+    }

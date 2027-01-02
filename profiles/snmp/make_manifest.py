@@ -1,6 +1,7 @@
 """Materialize host-local arms from explicit pins; neither downloads nor installs anything."""
 import argparse
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -47,6 +48,7 @@ def main():
     p.add_argument("--warmup-ops", type=int, default=None)
     p.add_argument("--measure-ops", type=int, default=None)
     p.add_argument("--cpu", type=int, default=0)
+    p.add_argument("--required-arms", nargs="*", default=None)
     args = p.parse_args()
 
     profile_id = _resolve_profile_id(args.profile)
@@ -82,9 +84,19 @@ def main():
                 stdout=subprocess.PIPE,
                 check=True,
             )
+        out_dir = args.out.absolute().parent
+        def _rel(target: Path | str, base_dir: Path = out_dir) -> str:
+            return os.path.relpath(Path(target).absolute(), base_dir)
+        lock = json.loads(checked.stdout)
+        lock["runtime"] = _rel(identity["runtime"])
+        for pkg in lock.get("packages", []):
+            pkg["wheel"]["path"] = _rel(pkg["wheel"]["path"])
         descriptor = ROOT / "adapters" / "snmp" / (arm["adapter"] + ".json")
-        arms.append({"id": arm["id"], "adapter": str(descriptor), "identity": json.loads(checked.stdout)})
+        arms.append({"id": arm["id"], "adapter": _rel(descriptor), "identity": lock})
 
+    out_dir = args.out.absolute().parent
+    def _rel_path(target: Path) -> str:
+        return os.path.relpath(target.absolute(), out_dir)
     suite = ROOT / "suites" / "snmp"
     controls: dict = {"mode": "functional"}
     if args.timing_scope == "steady-state":
@@ -95,17 +107,27 @@ def main():
             "warmup_ops": args.warmup_ops or 0,
             "measure_ops": args.measure_ops or 1,
         }
-    manifest = {
+    manifest: dict = {
         "schema": 1,
         "profile": {
             "id": profile_id,
-            "suite": str(suite / "suite.json"),
-            "oracle": str(suite / "oracle.json"),
+            "suite": _rel_path(suite / "suite.json"),
+            "oracle": _rel_path(suite / "oracle.json"),
             "params": params,
         },
         "controls": controls,
         "arms": arms,
     }
+    if args.required_arms:
+        manifest["required_arms"] = list(args.required_arms)
+    with tempfile.NamedTemporaryFile(dir=out_dir, mode="w", encoding="utf-8") as tmp:
+        json.dump(manifest, tmp)
+        tmp.flush()
+        subprocess.run(
+            [sys.executable, "-B", str(ROOT / "bench.py"), "plan", tmp.name],
+            check=True,
+            stdout=subprocess.DEVNULL,
+        )
     with args.out.open("x", encoding="utf-8") as f:
         json.dump(manifest, f, indent=2)
         f.write("\n")

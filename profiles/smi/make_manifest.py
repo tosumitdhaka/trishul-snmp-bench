@@ -19,6 +19,7 @@ def main():
     parser.add_argument("--wheelhouse", type=Path, required=True)
     parser.add_argument("--standards", type=Path, required=True, help="directory of the three locked .txt files")
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--required-arms", nargs="*", default=None)
     args = parser.parse_args()
     if args.out.exists():
         raise ValueError("output already exists")
@@ -53,6 +54,8 @@ def main():
     pins = [{"path": relative((suite / "fixtures" if n.endswith(".mib") else standards) / n),
              "sha256": h} for n, h in json.loads(oracle.read_text())["sources"].items()]
     result = {"schema": 1, "profile": profile, "arms": arms, "inputs": pins, "controls": {"mode": "functional"}}
+    if args.required_arms:
+        result["required_arms"] = list(args.required_arms)
     # Invoke actual plan, validating all local pins before exposing a manifest.
     with tempfile.NamedTemporaryFile(dir=args.out.absolute().parent, mode="w", encoding="utf-8") as tmp:
         json.dump(result, tmp)

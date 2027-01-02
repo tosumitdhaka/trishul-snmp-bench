@@ -141,10 +141,9 @@ class NWayCohortE2ETests(unittest.TestCase):
             self.assertEqual(set(cmp["cohorts"]), {typed_key, values_key})
             self.assertEqual(len(cmp["cohorts"][typed_key]["arms"]), 2)
             self.assertEqual(len(cmp["cohorts"][values_key]["arms"]), 1)
-            self.assertEqual(
-                cmp["cohorts"][typed_key]["fastest_arm_id"],
-                cmp["cohorts"][typed_key]["arms"][0]["arm_id"],
-            )
+            self.assertEqual(cmp["verdict"], "DESCRIPTIVE")
+            self.assertFalse(cmp["cohorts"][typed_key]["ranking_eligible"])
+            self.assertIsNone(cmp["cohorts"][typed_key]["fastest_arm_id"])
 
             bad = d / "bad.json"
             tampered = json.loads(receipt_b.read_text(encoding="utf-8"))
