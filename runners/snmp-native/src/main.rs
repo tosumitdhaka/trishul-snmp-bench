@@ -342,42 +342,42 @@ fn run_trishul_snmp(profile_id: &str, context: &Value, cfg: &TimingConfig) -> Re
             None
         };
 
-        let exec_once = |mgr: &Manager| {
-            let oids_ref = &oids;
-            let root_ref = &root_oid;
-            async move {
-                if let Some(root) = root_ref {
-                    let rows = mgr
-                        .bulkwalk(root.clone(), WalkOptions::default())
-                        .await
-                        .map_err(|e| format!("bulkwalk failed: {e}"))?;
-                    Ok::<Value, String>(Value::Array(rows.iter().map(format_varbind).collect()))
-                } else if oids_ref.len() == 1 {
-                    let vb = mgr
-                        .get_one(oids_ref[0].clone())
-                        .await
-                        .map_err(|e| format!("get_one failed: {e}"))?;
-                    Ok::<Value, String>(Value::Array(vec![format_varbind(&vb)]))
-                } else {
-                    let resp = mgr
-                        .get(oids_ref)
-                        .await
-                        .map_err(|e| format!("get failed: {e}"))?;
-                    Ok::<Value, String>(Value::Array(resp.varbinds.iter().map(format_varbind).collect()))
-                }
+        async fn exec_once(
+            mgr: &Manager,
+            oids: &[Oid],
+            root_oid: Option<&Oid>,
+        ) -> Result<Value, String> {
+            if let Some(root) = root_oid {
+                let rows = mgr
+                    .bulkwalk(root.clone(), WalkOptions::default())
+                    .await
+                    .map_err(|e| format!("bulkwalk failed: {e}"))?;
+                Ok(Value::Array(rows.iter().map(format_varbind).collect()))
+            } else if oids.len() == 1 {
+                let vb = mgr
+                    .get_one(oids[0].clone())
+                    .await
+                    .map_err(|e| format!("get_one failed: {e}"))?;
+                Ok(Value::Array(vec![format_varbind(&vb)]))
+            } else {
+                let resp = mgr
+                    .get(oids)
+                    .await
+                    .map_err(|e| format!("get failed: {e}"))?;
+                Ok(Value::Array(resp.varbinds.iter().map(format_varbind).collect()))
             }
-        };
+        }
 
         if cfg.steady_state {
             for _ in 0..cfg.warmup_ops {
-                let _ = exec_once(&mgr).await?;
+                let _ = exec_once(&mgr, &oids, root_oid.as_ref()).await?;
             }
             let mut replies = Vec::with_capacity(cfg.measure_ops as usize);
             let mut per_op_ns = Vec::with_capacity(cfg.measure_ops as usize);
             let t_start = Instant::now();
             for _ in 0..cfg.measure_ops {
                 let op_start = Instant::now();
-                let reply_row = exec_once(&mgr).await?;
+                let reply_row = exec_once(&mgr, &oids, root_oid.as_ref()).await?;
                 let ns = u64::try_from(op_start.elapsed().as_nanos())
                     .unwrap_or(u64::MAX)
                     .max(1);
@@ -396,7 +396,7 @@ fn run_trishul_snmp(profile_id: &str, context: &Value, cfg: &TimingConfig) -> Re
                 }),
             ))
         } else {
-            let reply_row = exec_once(&mgr).await?;
+            let reply_row = exec_once(&mgr, &oids, root_oid.as_ref()).await?;
             Ok((vec![reply_row], None))
         }
     });
