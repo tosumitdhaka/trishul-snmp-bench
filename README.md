@@ -120,16 +120,67 @@ Canonical descriptors live under `adapters/smi/`. Legacy `tsmi.json` and
 
 ## Live Benchmark Results (`v0.2.0`)
 
-Results in this section are generated directly from `bench.py compare` +
-`tools/render_summary.py` on reproducible local runs. Warning banners appear
-whenever `controls.mode=functional` or `timing_scope=startup-inclusive`, and
-`p95`/`p99` tails are suppressed whenever `n < 20`.
+Measured on **Linux 6.12.105+ x86_64**, **Python 3.11.2**, 2 vCPUs, CPU-pinned
+`controlled` mode (`cpu=0`, `RLIMIT_AS=1 GiB`), `--order balanced-serial`,
+`--warmup 1`, with every receipt cryptographically verified via `bench.py replay`
+and summarized via `bench.py compare` + `tools/render_summary.py`. Because
+`n < 20` repeats per arm, `p95`/`p99` tails are intentionally suppressed.
+**Cohorts are never cross-ranked**: rows from different cohorts represent
+different API surfaces, value representations, or process boundaries and are
+shown side-by-side for transparency only.
 
-### SNMP (`snmp.v2c.get.*`)
-_Live `v0.2.0` tables will be populated during final integration verification._
+### SNMP Runtime Benchmarks (`snmp.v2c.get.integer` & `snmp.v2c.get.batch20`)
 
-### SMI (`smi.v2.compile.*`)
-_Live `v0.2.0` tables will be populated during final integration verification._
+Each `steady-state` repeat executes `warmup_ops=5` followed by `measure_ops=20`
+in-process operations (`n=5` measured repeats). The `startup-inclusive` column
+shows a single cold subprocess invocation (interpreter boot + import + 1 GET),
+illustrating why `steady-state` is required to separate library cost from
+process startup.
+
+| Cohort | Arm | Steady-State Batch (20 GETs) | Per-Op Latency | Per-Op Rate (ops/s) | Startup-Inclusive (1 GET, directional) | `batch20` Steady-State (20 × 20-OID PDU) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| `snmp-python-pyo3` | `trishul-snmp-rust 0.2.4` | 0.632 ms | 31.6 µs | 31,665 | 115.224 ms | 3.524 ms (176.2 µs/op) |
+| `snmp-python-typed` | `trishul-snmp 0.7.4` | 2.229 ms | 111.5 µs | 8,971 | 139.342 ms | 7.415 ms (370.7 µs/op) |
+| `snmp-python-values` | `puresnmp 2.0.2` | 4.917 ms | 245.8 µs | 4,068 | 128.003 ms | 15.840 ms (792.0 µs/op) |
+| `snmp-python-v1arch` | `pysnmp 7.1.32` (v1arch) | 8.402 ms | 420.1 µs | 2,380 | 141.271 ms | 39.868 ms (1.99 ms/op) |
+| `snmp-python-v3arch` | `pysnmp 7.1.32` (v3arch) | 9.963 ms | 498.1 µs | 2,007 | 189.331 ms | 42.295 ms (2.11 ms/op) |
+| `snmp-cli` | `net-snmp 5.9.3` (`snmpget`) | 85.730 ms | 4.29 ms | 233 | 104.262 ms | 91.555 ms (4.58 ms/op) |
+
+### Additional SNMP Operations (`mixed`, `v1`, `GETBULK walk-200`, `SET readback`)
+
+Measured in `steady-state` (`warmup_ops=5, measure_ops=20` for GET profiles;
+`warmup_ops=2, measure_ops=5` for 200-OID `GETBULK` walk and `SET` readback).
+
+| Profile | Cohort | Arm | Repeats (`n`) | Steady-State Batch Median | Per-Op Latency |
+| --- | --- | --- | ---: | ---: | ---: |
+| `snmp.v2c.get.mixed-typed` | `snmp-python-typed` | `trishul-snmp 0.7.4` | 5 | 2.407 ms | 120.4 µs |
+| `snmp.v2c.get.mixed-typed` | `snmp-python-v1arch` | `pysnmp 7.1.32` (v1arch) | 5 | 10.008 ms | 500.4 µs |
+| `snmp.v2c.get.mixed-typed` | `snmp-python-v3arch` | `pysnmp 7.1.32` (v3arch) | 5 | 11.851 ms | 592.5 µs |
+| `snmp.v2c.get.mixed-typed` | `snmp-cli` | `net-snmp 5.9.3` (`snmpget`) | 5 | 77.457 ms | 3.87 ms |
+| `snmp.v2c.get.mixed-values` | `snmp-python-pyo3` | `trishul-snmp-rust 0.2.4` | 5 | 0.835 ms | 41.8 µs |
+| `snmp.v2c.get.mixed-values` | `snmp-python-typed` | `trishul-snmp 0.7.4` | 5 | 2.481 ms | 124.0 µs |
+| `snmp.v2c.get.mixed-values` | `snmp-python-values` | `puresnmp 2.0.2` | 5 | 5.697 ms | 284.9 µs |
+| `snmp.v1.get.integer` | `snmp-python-v1arch` | `pysnmp 7.1.32` (v1arch) | 3 | 7.705 ms | 385.3 µs |
+| `snmp.v1.get.integer` | `snmp-python-v3arch` | `pysnmp 7.1.32` (v3arch) | 3 | 11.723 ms | 586.1 µs |
+| `snmp.v1.get.integer` | `snmp-cli` | `net-snmp 5.9.3` (`snmpget`) | 3 | 74.425 ms | 3.72 ms |
+| `snmp.v2c.walk.bulk200` (200 OIDs) | `snmp-cli` | `net-snmp 5.9.3` (`snmpbulkwalk`) | 3 | 73.682 ms | 14.74 ms |
+| `snmp.v2c.set.readback` | `snmp-cli` | `net-snmp 5.9.3` (`snmpset`) | 3 | 22.442 ms | 4.49 ms |
+
+### SMI Compiler Benchmarks (`smi.v2.compile.local-dependency`)
+
+Compiles `COUNTER-READOUT` + `COUNTER-BASE` offline against pinned RFC
+`SNMPv2-SMI`, `SNMPv2-TC`, and `SNMPv2-CONF` sources (`n=5` repeats;
+`steady-state` runs `warmup_ops=2, measure_ops=10` compilations per repeat).
+Within the shared **`smi-python`** cohort, `trishul-smi 0.6.3` is **84.55x
+faster** than `pysmi 2.0.2` in steady-state (`2.46 ms` vs `208.31 ms` per
+compile). Note that emitted module counts differ by compiler design
+(`trishul-smi`: 2, `trishul-smi-rust`: 3, `pysmi`: 5).
+
+| Cohort | Arm | Repeats (`n`) | Steady-State Batch (10 compiles) | Per-Compile Latency | Within-Cohort Relative | Startup-Inclusive (1 compile, directional) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| `smi-python` | `trishul-smi 0.6.3` | 5 | 24.637 ms | 2.46 ms | 1.00x | 196.338 ms |
+| `smi-python` | `pysmi 2.0.2` | 5 | 2083.091 ms | 208.31 ms | 84.55x | 445.830 ms |
+| `smi-python-pyo3` | `trishul-smi-rust 0.1.2` | 5 | 3.525 ms | 352.5 µs | 1.00x | 106.132 ms |
 
 ## Documentation & Attribution
 
