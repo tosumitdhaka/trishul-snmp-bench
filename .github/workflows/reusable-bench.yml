@@ -15,7 +15,7 @@ name: Reusable Benchmark
         description: Tag, branch, or commit SHA of tosumitdhaka/trishul-snmp-bench to check out
         required: false
         type: string
-        default: "v0.2.0"
+        default: "v0.3.0"
       python-version:
         description: Python version for the pure-stdlib benchmark controller, 3.11-3.15
         required: false
@@ -46,10 +46,18 @@ name: Reusable Benchmark
         required: false
         type: string
         default: "trishul-bench-evidence"
+      allow-hold:
+        description: If false (default), fail the job when bench.py compare returns verdict=HOLD
+        required: false
+        type: boolean
+        default: false
     outputs:
       receipt-sha256:
         description: SHA-256 digest of receipt.json
         value: ${{ jobs.benchmark.outputs.receipt-sha256 }}
+      verdict:
+        description: 5-state benchmark verdict (PASS, HOLD, INCONCLUSIVE, DESCRIPTIVE, SKIP)
+        value: ${{ jobs.benchmark.outputs.verdict }}
       artifact-name:
         description: Name of the uploaded benchmark evidence artifact
         value: ${{ jobs.benchmark.outputs.artifact-name }}
@@ -62,6 +70,7 @@ jobs:
     timeout-minutes: 30
     outputs:
       receipt-sha256: ${{ steps.run_bench.outputs.receipt-sha256 }}
+      verdict: ${{ steps.run_bench.outputs.verdict }}
       artifact-name: ${{ inputs.artifact-name }}
     steps:
       - name: Checkout caller repository
@@ -86,13 +95,14 @@ jobs:
         with:
           python-version: ${{ inputs.python-version }}
           allow-prereleases: true
-      - name: Plan, run, replay, and compare benchmark
+      - name: Plan, run, replay, compare, and pack benchmark evidence
         id: run_bench
         env:
           MANIFEST_PATH: ${{ inputs.manifest-path }}
           WARMUP: ${{ inputs.warmup }}
           REPEATS: ${{ inputs.repeats }}
           ORDER: ${{ inputs.order }}
+          ALLOW_HOLD: ${{ inputs.allow-hold }}
         run: |
           set -euo pipefail
           case "$ORDER" in
@@ -124,18 +134,26 @@ jobs:
           python -B .bench/bench.py run "$MANIFEST" --out "$OUT_DIR/receipt.json" --warmup "$WARMUP" --repeats "$REPEATS" --order "$ORDER"
           python -B .bench/bench.py replay "$MANIFEST" "$OUT_DIR/receipt.json"
           python -B .bench/bench.py compare "$MANIFEST" "$OUT_DIR/receipt.json" > "$OUT_DIR/compare.json"
+          python -B .bench/bench.py pack "$MANIFEST" "$OUT_DIR/receipt.json" --out "$OUT_DIR/evidence-pack.tar.gz"
           SHA="$(python -B -c 'import hashlib, pathlib, sys; print(hashlib.sha256(pathlib.Path(sys.argv[1]).read_bytes()).hexdigest())' "$OUT_DIR/receipt.json")"
+          VERDICT="$(python -B -c 'import json, pathlib, sys; print(json.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")).get("verdict", "PASS"))' "$OUT_DIR/compare.json")"
           printf '%s  receipt.json\n' "$SHA" > "$OUT_DIR/receipt.sha256"
           printf 'receipt-sha256=%s\n' "$SHA" >> "$GITHUB_OUTPUT"
+          printf 'verdict=%s\n' "$VERDICT" >> "$GITHUB_OUTPUT"
           if [ -f .bench/tools/render_summary.py ]; then
             python -B .bench/tools/render_summary.py "$OUT_DIR/compare.json" >> "$GITHUB_STEP_SUMMARY"
           else
             {
               echo "### Benchmark Evidence"
               echo ""
+              echo "- Verdict: \`$VERDICT\`"
               echo "- Receipt SHA-256: \`$SHA\`"
               echo "- Order: \`$ORDER\` (warmup \`$WARMUP\`, repeats \`$REPEATS\`)"
             } >> "$GITHUB_STEP_SUMMARY"
+          fi
+          if [ "$VERDICT" = "HOLD" ] && [ "$ALLOW_HOLD" != "true" ]; then
+            echo "Benchmark gate returned verdict=HOLD (set allow-hold: true to override)" >&2
+            exit 1
           fi
       - name: Upload benchmark evidence artifact
         if: ${{ !cancelled() }}

@@ -3,6 +3,24 @@
 All notable changes to `trishul-snmp-bench` are documented in this file.
 Versions identify the **benchmark harness**, not any participant library or CLI.
 
+## [0.3.0] - 2027-01-02
+
+Reliability, first-class SMI corpus coverage, real feature-gated Rust native runners, and 3-section scannable reporting UX, built across 5 child PRs targeting `integration/bench-v0.3.0`.
+
+### Fixed
+- **Throughput operation units (`core/schedule.py`, `core/driver.py`):** Fixed `ops/s` calculation when measuring batched steady-state loops (e.g., 4 operations in 4 ms now reports `1,000 ops/s` instead of `250 batches/s`) and separated explicit `throughput_unit` labels.
+- **Required-arm completeness & 5-state verdicts (`core/schedule.py`, `core/manifest.py`, `bench.py`):** Excluding required arms no longer produces a valid comparison; missing required evidence fails closed with `verdict = "HOLD"` across a 5-state verdict model (`PASS`, `HOLD`, `INCONCLUSIVE`, `DESCRIPTIVE`, `SKIP`).
+- **Transitive suite helper pinning & drift/host telemetry (`core/proof.py`, `core/quiet.py`, `core/driver.py`):** Transitive sibling `.py` helpers under `suites/` are pinned into receipt fingerprints, host quiet/drift telemetry is persisted in receipts, and manifests remain rebaseable via relative paths.
+- **Zero-denominator OID accounting & partial 0-OID negative controls (`suites/smi/accounting.py`, `suites/smi/corpus.py`):** Empty symbol maps no longer score `1.0`; pure type-only modules are classified `type-only-na` rather than failures, and modules emitting JSON with `0/N` resolved OIDs (e.g. `0/98`, `0/370`) are strictly classified `partial` and never count as usable coverage.
+- **Rust `tsmi` & `tsnmp` CLI adapters (`adapters/smi/native_smi_cli.py`, `adapters/snmp/tsnmp_cli.py`):** Added `"tsmi"` to `BINARIES["tsmi-rust"]`, wired the released `tsmi compile|lint|check` subcommands with `--cache-dir ""`, `--reproducible`, `--jobs 1`, `--permissive`, and `--no-texts`, excluded sidecars (`manifest.json`, `oid_index.json`) from module counts, parsed real emitted JSON IR OIDs, and fixed `tsnmp` `display_value` extraction.
+
+### Added
+- **Portable evidence archive (`bench.py pack`):** Packages manifest, receipt, comparison JSON, and SHA-256 verification metadata into a single `evidence-pack.tar.gz` for 1-command offline replay.
+- **Hardened SNMP oracles & steady-state concurrency (`suites/snmp/suite.py`, `adapters/snmp/python_clients.py`, `profiles/snmp/make_manifest.py`):** Wire + semantic value verification for walk/bulkwalk and SET/readback, true steady-state `concurrent32`, and dedicated `serial500` / `batch10` profiles.
+- **First-class SMI corpus coverage & downstream interop (`suites/smi/corpus.py`, `suites/smi/parity.py`, `suites/smi/suite.py`):** Added `smi.v2.coverage.corpus`, `librenms-full` (4,820-target pinned config + known oversize/collision holds), `librenms-pilot`, deterministic `chunk_corpus_targets()`, and `smi.v2.interop.bundle` (`verify_downstream_bundle_interop()`).
+- **Real feature-gated Rust native runners (`runners/snmp-native`, `runners/smi-native`, `adapters/smi/trishul_smi_native.json`, `.github/workflows/check.yml`):** Wired `arm-trishul-v2c`, `arm-trishul-v3`, and `arm-trishul-smi` with steady-state `Instant` timing and build provenance (`arm`, `feature`, `build_profile`, `crate_version`), kept `default = []` and `publish = false`, and added a `rust-check` CI job compiling default and feature-gated arms.
+- **3-section scannable reporting UX & CI fail-closed gate (`tools/render_summary.py`, `.github/workflows/reusable-bench.yml`):** Executive 5-state Verdict Banner, Section A (Correctness & Corpus Coverage), Section B (Same-Work Timing & Peak RSS with suppressed `n < 20` tails), Section C (Downstream Consumer Interop), normalized `N/A (product unsupported)` / `UNWIRED` / `BLOCKED` status codes, 1-command offline replay footer, `evidence-pack.tar.gz` upload, and fail-closed `verdict=HOLD` CI gate.
+
 ## [0.2.0] - 2027-01-02
 
 Major harness consolidation standardizing a symmetric 3-class cohort taxonomy, adding Python & Rust CLI adapters, expanding Trishul operational benchmarks, adding true `steady-state` timing and PR #1 rigor ports, redesigning `README.md`, adding `AGENTS.md`, and restoring upstream attribution notices.
