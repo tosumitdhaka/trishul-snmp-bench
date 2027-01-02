@@ -133,7 +133,10 @@ def _validate_params(profile: dict) -> dict:
     params = profile.get("params", {})
     if not isinstance(params, dict):
         raise TypeError("profile params must be a mapping")
-    allowed = {"allow_ephemeral_ports", "transport", "count", "timing_scope", "warmup_ops", "measure_ops"}
+    allowed = {
+        "allow_ephemeral_ports", "transport", "count", "timing_scope", "warmup_ops", "measure_ops",
+        "security_level", "auth_protocol", "username", "auth_password", "engine_id",
+    }
     extra = set(params) - allowed
     if extra:
         raise ValueError(f"unsupported profile params: {sorted(extra)}")
@@ -184,6 +187,8 @@ def oracle(profile: dict) -> list:
         return data[pid]
     if pid == "snmp.v2c.get.mixed-typed" and "snmp.v2c.get.mixed" in data:
         return data["snmp.v2c.get.mixed"]
+    if pid == "snmp.v3.usm.get" and "snmp.v2c.get.integer" in data:
+        return data["snmp.v2c.get.integer"]
     raise KeyError(f"oracle missing profile id: {pid}")
 
 
@@ -240,10 +245,22 @@ class Session:
                 max_resp = 32
             else:
                 max_resp = 65507
+            v3_engine_id = None
+            v3_users = None
+            if self.profile_id == "snmp.v3.usm.get":
+                sec_level = params.get("security_level", "authNoPriv")
+                auth_proto = "none" if sec_level == "noAuthNoPriv" else params.get("auth_protocol", "sha256")
+                uname = params.get("username", "benchuser")
+                auth_pw = "" if auth_proto == "none" else params.get("auth_password", "benchauthpass123")
+                eid_hex = params.get("engine_id", "80001f888000000000000001")
+                v3_engine_id = bytes.fromhex(eid_hex)
+                v3_users = {uname: {"auth_protocol": auth_proto, "auth_password": auth_pw}}
             self.responder = workloads.LocalSnmpResponder(
                 store,
                 transport=self.transport,
                 max_response_bytes=max_resp,
+                v3_engine_id=v3_engine_id,
+                v3_users=v3_users,
             )
             self.sock = self.responder.sock
             self.host = self.responder.host
@@ -264,6 +281,14 @@ class Session:
         if self.profile_id == "snmp.v2c.set.readback" and rows:
             oid, tag_name, val = rows[0]
             ctx["assignments"] = [oid, "i" if tag_name == "INTEGER" else "s", str(val)]
+        if self.profile_id == "snmp.v3.usm.get":
+            sec_level = params.get("security_level", "authNoPriv")
+            auth_proto = "none" if sec_level == "noAuthNoPriv" else params.get("auth_protocol", "sha256")
+            ctx["security_level"] = sec_level
+            ctx["auth_protocol"] = auth_proto
+            ctx["username"] = params.get("username", "benchuser")
+            ctx["auth_password"] = "" if auth_proto == "none" else params.get("auth_password", "benchauthpass123")
+            ctx["engine_id"] = params.get("engine_id", "80001f888000000000000001")
         if params.get("timing_scope"):
             ctx["timing_scope"] = params["timing_scope"]
             ctx["warmup_ops"] = params.get("warmup_ops", 0)
@@ -446,20 +471,27 @@ def verify(profile: dict, context_evidence: dict, adapter_observed: dict) -> dic
         return {"requests": received, "responses": acked, "source_count": 1, "bindings_per_pdu": 0}
 
     if pid == "snmp.v3.usm.get":
+        expected_calls = params.get("measure_ops", count) if params.get("timing_scope") == "steady-state" else count
+        if len(wire) < expected_calls:
+            raise ValueError(f"missing SNMPv3 wire exchanges: {len(wire)} < {expected_calls}")
+        for port, _req, _resp in wire:
+            if type(port) is not int or not 0 < port < 65536:
+                raise ValueError("invalid observed source")
+            ports.add(port)
         replies = adapter_observed.get("replies")
-        if type(replies) is not list or len(replies) < 1:
-            raise ValueError("missing SNMPv3 USM GET replies")
+        if type(replies) is not list or len(replies) != expected_calls:
+            raise ValueError(f"wrong SNMPv3 call count: {len(replies) if isinstance(replies, list) else type(replies)} != {expected_calls}")
         for call in replies:
             if type(call) is not list or len(call) != len(rows):
                 raise ValueError("wrong SNMPv3 binding count")
             for (oid, tag, value), expected in zip(call, rows):
-                _check_binding(oid, tag, value, expected, allow_python_primitives=False)
+                _check_binding(oid, tag, value, expected, allow_python_primitives=True)
         return {
-            "requests": len(wire) or len(replies),
-            "responses": len(wire) or len(replies),
-            "source_count": len({w[0] for w in wire}) or 1,
+            "requests": len(wire),
+            "responses": len(wire),
+            "source_count": len(ports),
             "bindings_per_pdu": len(rows),
-            "replies": [rows],
+            "replies": [rows] * expected_calls,
         }
 
     if pid == "snmp.v2c.get.toobig":

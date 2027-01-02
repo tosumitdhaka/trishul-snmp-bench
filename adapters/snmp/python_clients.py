@@ -19,6 +19,7 @@ V2C_SET_READBACK = "snmp.v2c.set.readback"
 V1_TRAP_SEND = "snmp.v1.trap.send"
 V2C_TRAP_SEND = "snmp.v2c.trap.send"
 V2C_INFORM_SEND = "snmp.v2c.inform.send"
+V3_USM_GET = "snmp.v3.usm.get"
 
 FLAVORS = {
     "trishul_snmp": (
@@ -38,6 +39,7 @@ FLAVORS = {
             V1_TRAP_SEND,
             V2C_TRAP_SEND,
             V2C_INFORM_SEND,
+            V3_USM_GET,
         },
     ),
     "trishul_snmp_rust_py": (
@@ -50,6 +52,7 @@ FLAVORS = {
             V2C_GET_CONCURRENT32,
             V2C_WALK_GETNEXT,
             V2C_WALK_BULK200,
+            V3_USM_GET,
         },
     ),
     "pysnmp_v3arch": (
@@ -63,6 +66,7 @@ FLAVORS = {
             V2C_GET_MIXED_VALUES,
             V2C_GET_BATCH20,
             V2C_GET_CONCURRENT32,
+            V3_USM_GET,
         },
     ),
     "pysnmp_v1arch": (
@@ -204,8 +208,23 @@ async def _run_trishul_snmp(profile: str, c: dict) -> tuple[list, dict | None]:
             await n.close()
         return replies, timing
 
-    mgr_cls = t.V1Manager if profile == V1_GET_INT else t.V2cManager
-    m = mgr_cls(host=host, port=port, community=community, retries=0, timeout=1)
+    if profile == V3_USM_GET:
+        proto_map = {
+            "none": t.AuthProtocol.NONE,
+            "sha1": t.AuthProtocol.SHA1,
+            "sha256": t.AuthProtocol.SHA256,
+        }
+        ap = proto_map[c.get("auth_protocol", "none").lower()]
+        pw = c.get("auth_password", "")
+        user = t.UsmUser(
+            username=c["username"],
+            auth_protocol=ap,
+            auth_key=pw.encode("utf-8") if ap != t.AuthProtocol.NONE else b"",
+        )
+        m = t.V3Manager(host=host, port=port, user=user, retries=0, timeout=1.0)
+    else:
+        mgr_cls = t.V1Manager if profile == V1_GET_INT else t.V2cManager
+        m = mgr_cls(host=host, port=port, community=community, retries=0, timeout=1)
     replies = []
     timing = None
     await m.open()
@@ -272,16 +291,32 @@ async def _run_trishul_snmp(profile: str, c: dict) -> tuple[list, dict | None]:
 
 
 def _run_trishul_rust_py(profile: str, c: dict) -> tuple[list, dict | None]:
-    from trishul_snmp_rust import V2cClient
-
     steady, warmup, measure = _timing_params(c)
-    client = V2cClient(
-        c["host"],
-        port=c["port"],
-        community=c.get("community", "public"),
-        retries=0,
-        timeout=1,
-    )
+    if profile == V3_USM_GET:
+        from trishul_snmp_rust import V3Client
+        auth_proto = c.get("auth_protocol", "none").lower()
+        auth_key = c.get("auth_password") if auth_proto != "none" else None
+        client = V3Client(
+            c["host"],
+            port=c["port"],
+            username=c["username"],
+            auth_protocol=auth_proto,
+            auth_key=auth_key,
+            priv_protocol="none",
+            priv_key=None,
+            timeout=1.0,
+            retries=0,
+        )
+    else:
+        from trishul_snmp_rust import V2cClient
+
+        client = V2cClient(
+            c["host"],
+            port=c["port"],
+            community=c.get("community", "public"),
+            retries=0,
+            timeout=1,
+        )
     replies = []
     timing = None
 
@@ -346,8 +381,22 @@ async def _run_pysnmp_v3arch(profile: str, c: dict) -> tuple[list, dict | None]:
     engine = api.SnmpEngine()
     timing = None
     try:
-        mp = 0 if profile == V1_GET_INT else 1
-        auth = api.CommunityData(c.get("community", "public"), mpModel=mp)
+        if profile == V3_USM_GET:
+            auth_proto = c.get("auth_protocol", "none").lower()
+            proto_map = {
+                "none": api.usmNoAuthProtocol,
+                "sha1": api.usmHMACSHAAuthProtocol,
+                "sha256": api.usmHMAC192SHA256AuthProtocol,
+            }
+            auth = api.UsmUserData(
+                c["username"],
+                authKey=c.get("auth_password") if auth_proto != "none" else None,
+                authProtocol=proto_map[auth_proto],
+                privProtocol=api.usmNoPrivProtocol,
+            )
+        else:
+            mp = 0 if profile == V1_GET_INT else 1
+            auth = api.CommunityData(c.get("community", "public"), mpModel=mp)
         transport = await api.UdpTransportTarget.create((c["host"], c["port"]), timeout=1, retries=0)
         objs = [api.ObjectType(api.ObjectIdentity(oid)) for oid in c["oids"]]
         replies = []

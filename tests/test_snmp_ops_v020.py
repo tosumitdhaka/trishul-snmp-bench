@@ -194,10 +194,10 @@ class SnmpOpsV020Tests(unittest.TestCase):
         )
 
         # 3. SNMPv3 USM GET verify branch
-        prof_v3 = {"id": "snmp.v3.usm.get", "params": {}, "oracle": str(ROOT / "suites/snmp/oracle.json")}
+        prof_v3 = {"id": "snmp.v3.usm.get", "params": {"count": 1}, "oracle": str(ROOT / "suites/snmp/oracle.json")}
         rows = suite.oracle(prof_v3)
-        res_v3 = suite.verify(prof_v3, {"exchanges": [], "errors": []}, {"replies": [rows]})
-        self.assertEqual(res_v3["requests"], 1)
+        res_v3 = suite.verify(prof_v3, {"exchanges": [[50000, "00", "00"], [50000, "00", "00"]], "errors": []}, {"replies": [rows]})
+        self.assertEqual(res_v3["requests"], 2)
 
 
 if __name__ == "__main__":

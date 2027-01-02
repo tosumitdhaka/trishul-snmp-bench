@@ -1,55 +1,52 @@
-# AGENTS.md — Contributor & Coding-Agent Guide for `trishul-snmp-bench`
+# AGENTS.md — Contributor & AI Agent Guidelines
 
-This file gives coding agents and contributors the non-negotiable engineering rules, architecture boundaries, and verification commands for `trishul-snmp-bench`.
+This document defines the architecture, invariants, and verification gates for automated agents and contributors working on `trishul-snmp-bench`.
 
-## Core Principles
+## 1. Repository Invariants (Non-Negotiable)
 
-1. **Zero third-party dependencies in the controller:** `pyproject.toml` declares `dependencies = []` and `requires-python = ">=3.11,<3.16"`. All files under `core/`, `suites/`, `tools/`, `profiles/`, `bench.py`, and adapter wrappers at import time MUST use the Python standard library only.
-2. **Process & environment isolation:** Never import benchmarked libraries into the controller process. Participants run in child processes with `-I -B`, minimal allowlisted env vars, and explicit offline isolation (`MIBDIRS=""`, `SMIPATH=""`, `--cache-dir ""`, `--retries 0`).
-3. **Never fabricate numbers, SHAs, or results:** Every benchmark figure in `README.md` or docs must come from a real `bench.py run` receipt verified offline via `bench.py replay`. Keep generated manifests and receipts outside the git repository (`$RUN_DIR`).
-4. **GitHub-only distribution:** Do not add PyPI publishing workflows; native Rust runners under `runners/` must keep `publish = false`, `edition = "2024"`, MSRV `1.88`, and `default = []`.
+1. **Zero third-party dependencies in core (`dependencies = []`)**: Everything under `bench.py`, `core/`, `suites/`, and `tests/` MUST remain pure Python 3.11–3.15 stdlib (including the RFC 3412/3414/7860 SNMPv3 USM responder in `suites/snmp/ber.py` and `workloads.py`). Never add runtime dependencies to `pyproject.toml`.
+2. **No fabricated evidence**: Every benchmark figure, SHA, version, or test count in docs, PRs, or issues must come from an actual executed command and offline `bench.py replay` verification.
+3. **Strict 3-class cohort isolation**: `core/cohort.py` defines 3 symmetric primary classes per domain (`PRIMARY_COHORTS` = 6) plus 2 optional `snmp-python` sub-branches (`COHORT_BRANCHES`, `KNOWN_COHORTS` = 8):
 
-## Symmetric 4-Class Cohort Taxonomy (`core/cohort.py`)
+| Class | SNMP | SMI | Boundary & Metadata |
+|---|---|---|---|
+| Python | `snmp-python` *(sub-branches: `snmp-python-typed`, `snmp-python-values`)* | `smi-python` | In-process Python API (`pure-python` and `pyo3` wrappers compete head-to-head; `runtime` and `value_contract` flagged on descriptors; unsupported features shown as `—`) |
+| Rust | `snmp-rust` | `smi-rust` | Standalone compiled native Rust binary/library (`runners/snmp-native`, `runners/smi-native`) |
+| CLI | `snmp-cli` | `smi-cli` | External OS CLI executable (`tsnmp-py-cli`, `tsnmp-rust-cli`, `netsnmp-cli`, `tsmi-py-cli`, `tsmi-rust-cli`, `pysmi-cli`, `smidump`) |
 
-Never invent library-branded cohorts (e.g., `v1arch`/`v3arch`). Both SNMP and SMI use the same 4 runtime-boundary classes:
+Never mix cohorts in a single comparison ranking (`core/cohort.py:require_single_cohort`). Every adapter descriptor under `adapters/` MUST declare explicit `"cohort"` and `"runtime"` (`"pure-python" | "pyo3" | "rust-native" | "cli"`), and SNMP Python descriptors MUST declare `"value_contract"` (`"typed" | "values"`).
 
-| Class | SNMP Slug | SMI Slug | Boundary |
-| --- | --- | --- | --- |
-| Pure Python | `snmp-python-native` *(branches: `snmp-python-typed`, `snmp-python-values`)* | `smi-python-native` | Pure-Python API; `typed` vs `values` contract flagged per adapter |
-| Python FFI / PyO3 | `snmp-python-pyo3` | `smi-python-pyo3` | Compiled native core called in-process from Python |
-| Native Rust | `snmp-rust-native` | `smi-rust-native` | Standalone compiled Rust binary/library |
-| CLI | `snmp-cli` | `smi-cli` | External OS subprocess CLI (`tsnmp-py-cli`, `tsnmp-rust-cli`, `netsnmp-cli`, `tsmi-py-cli`, `tsmi-rust-cli`, `smidump`, `pysmi-cli`) |
+4. **Distinct Python vs Rust CLI naming**: Never conflate Python and Rust CLI binaries under a single generic name. Keep `tsnmp-py-cli` vs `tsnmp-rust-cli` and `tsmi-py-cli` vs `tsmi-rust-cli` strictly separate.
+5. **Security & isolation**:
+   - All Python adapters launch with `-I -B` (`core/manifest.py`).
+   - All CLI adapters pass `--` before positional targets/OIDs/paths and reject leading `-` arguments (`_guard_arg`).
+   - `python-native-binding` adapters must resolve to a compiled `.so`/`.pyd`/`.dylib` or a package `__init__.py` whose directory contains a compiled `.so`/`.pyd`/`.dylib` (`core/driver.py`).
+   - GitHub Actions workflows MUST pin every third-party action to a full 40-character commit SHA.
+   - Rust runner crates (`runners/snmp-native`, `runners/smi-native`) MUST keep `publish = false` and `default = []`.
 
-- `bench.py compare` strictly replays every receipt and rejects cross-cohort rankings (`core/cohort.py:require_single_cohort`).
-- Library variants (like `pysnmp-v1arch` vs `pysnmp-v3arch`, or `tsnmp-py-cli` vs `tsnmp-rust-cli`) are distinct **adapters/arms** inside their shared cohort — not separate cohorts.
+## 2. Directory Layout
 
-## Protocol-1 & `steady-state` Contract
+- `bench.py` — CLI entry point (`run`, `replay`, `compare`, `lock`).
+- `core/` — Harness engine (`cohort.py`, `controls.py`, `driver.py`, `identity.py`, `manifest.py`, `proof.py`, `schedule.py`, `artifacts.py`).
+- `suites/snmp/` — Pure-stdlib BER/SNMPv1/v2c/v3-USM codec (`ber.py`), loopback responder (`workloads.py`), and suite verifier (`suite.py`).
+- `suites/smi/` — Offline SMIv2 compilation harness, corpus hashing, parity & IR validation.
+- `adapters/snmp/`, `adapters/smi/` — Protocol-1 adapter descriptors (`.json`) and isolated wrappers (`.py`).
+- `runners/snmp-native/`, `runners/smi-native/` — Feature-gated Rust native benchmark runners (`trishul-snmp` vs `snmp2` vs `async-snmp`; `trishul-smi` vs `mib-rs`).
+- `profiles/snmp/`, `profiles/smi/` — Reference arm definitions and manifest generators.
+- `tests/` — Pure-stdlib `unittest` suite.
 
-- Adapters communicate via JSON over stdin/stdout (`protocol: 1`, `op: "probe" | "run"`).
-- When `controls.mode == "controlled"` and `controls.timing_scope == "steady-state"`, `payload["context"]` carries `timing_scope`, `warmup_ops`, and `measure_ops`.
-- Every `"status": "ok"` steady-state response MUST return a top-level `"timing"` object:
-  `{"scope": "steady-state", "elapsed_ns": <int > 0>, "ops": measure_ops, "per_op_ns": [...]}`
-  with `len(per_op_ns) == ops` and `elapsed_ns >= sum(per_op_ns)`.
-- CLI wrappers must guard positional arguments against leading `-`, strip ambient `MIBDIRS`/`SMIPATH`, support `--version-json`, and fail closed on non-zero exit codes.
+## 3. Required Verification Before Any Commit or PR
 
-## Repository Layout
-
-- `bench.py` — CLI entry point (`lock`/`inspect`, `plan`, `run`, `replay`, `compare`).
-- `core/` — Pure-stdlib controller, manifest/identity attestation, controls, AB/BA scheduler (`schema: 2`), strict replay, cohorts, content-addressed artifacts.
-- `suites/snmp/` — Pure-stdlib BER codec, loopback UDP/UDP6/TCP responder, 18 SNMP capabilities, golden wire vectors, oracle.
-- `suites/smi/` — Offline SMIv2 suite, 5 SMI capabilities, disk artifact verifier, corpus/IR/parity/accounting modules, oracle.
-- `adapters/{snmp,smi}/` — Canonical JSON descriptors and protocol-1 Python/CLI runners.
-- `runners/{snmp,smi}-native/` — Feature-gated native Rust runners (`publish = false`, `compile_error!` guards) + `snmp-peer`.
-- `tools/` — Pure-stdlib GFM summary renderer (`render_summary.py`, suppresses `p95`/`p99` when `n < 20`) and audit crosswalk.
-- `.github/workflows/` — All third-party actions MUST be pinned to full 40-char commit SHAs.
-
-## Required Verification Before Committing
-
-```sh
+```bash
+# Lint (0 errors required)
 ruff check .
+
+# Full stdlib test suite (100% pass required)
 python3 -B -m unittest discover -s tests -v
+
+# Rust runners (when touching runners/)
+cargo check --manifest-path runners/snmp-native/Cargo.toml
+cargo check --manifest-path runners/smi-native/Cargo.toml
 ```
 
-- Always pass `-B` so `.pyc` files never dirty the working tree.
-- Do not modify `LICENSE` or remove `NOTICE.md` / `LICENSES/trishul-snmp-MIT.txt` (enforced by `tests/test_repository_contract.py`).
-- Any change to adapters, cohorts, CLI flags, or workflow inputs must be reflected in `README.md` and `docs/`.
+Always run Python with `-B` (no `__pycache__` artifacts in git) and never commit tokens, credentials, or temporary `/tmp` receipts.

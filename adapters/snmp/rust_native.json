@@ -2,7 +2,8 @@
   "id": "rust-native",
   "protocol": 1,
   "interface": "native-executable",
-  "cohort": "snmp-rust-native",
+  "cohort": "snmp-rust",
+  "runtime": "rust-native",
   "argv": [
     "{runtime}"
   ],

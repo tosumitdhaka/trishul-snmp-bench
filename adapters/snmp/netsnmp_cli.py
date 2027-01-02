@@ -21,6 +21,7 @@ CAPS = {
     "snmp.v2c.walk.getnext": ("snmpwalk", "2c"),
     "snmp.v2c.walk.bulk200": ("snmpbulkwalk", "2c"),
     "snmp.v2c.set.readback": ("snmpset", "2c"),
+    "snmp.v3.usm.get": ("snmpget", "3"),
 }
 _LINE_RE = re.compile(r"^\.?([0-9]+(?:\.[0-9]+)*)\s*=\s*([A-Za-z0-9\- ]+?):\s*(.*)$")
 _INT_RE = re.compile(r"^-?\d+$")
@@ -78,6 +79,18 @@ def parse_output(text: str) -> list[list]:
 
 def _base_flags(version: str, context: dict) -> list[str]:
     timeout = str(context.get("timeout", 1))
+    if version == "3":
+        sec_level = _guard_arg(context.get("security_level", "authNoPriv"), "security_level")
+        username = _guard_arg(context["username"], "username")
+        flags = ["-v3", "-l", sec_level, "-u", username]
+        if sec_level != "noAuthNoPriv":
+            proto_map = {"sha1": "SHA", "sha256": "SHA-256"}
+            proto = context.get("auth_protocol", "sha256").lower()
+            if proto not in proto_map:
+                raise ValueError(f"unsupported SNMPv3 auth_protocol: {proto!r}")
+            flags.extend(["-a", proto_map[proto], "-A", _guard_arg(context["auth_password"], "auth_password")])
+        flags.extend(["-m", "", "-On", "-r", "0", "-t", timeout])
+        return flags
     return [
         f"-v{version}",
         "-c",

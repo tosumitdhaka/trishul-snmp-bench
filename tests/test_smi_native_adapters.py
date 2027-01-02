@@ -10,11 +10,11 @@ SMI_ADAPTER_DIR = ROOT / "adapters" / "smi"
 CARGO_TOML = ROOT / "runners" / "smi-native" / "Cargo.toml"
 
 DESCRIPTORS = [
-    ("trishul_smi_rust_py.json", "smi-python-pyo3", "python-native-binding"),
+    ("trishul_smi_rust_py.json", "smi-python", "python-native-binding"),
     ("tsmi_py_cli.json", "smi-cli", "native-executable"),
     ("tsmi_rust_cli.json", "smi-cli", "native-executable"),
     ("pysmi_cli.json", "smi-cli", "native-executable"),
-    ("mib_rs.json", "smi-rust-native", "native-executable"),
+    ("mib_rs.json", "smi-rust", "native-executable"),
     ("smidump.json", "smi-cli", "native-executable"),
 ]
 
@@ -46,7 +46,7 @@ class SmiNativeAdapterTests(unittest.TestCase):
                 self.assertEqual(obj["interface"], expected_iface)
                 self.assertTrue(obj["capabilities"])
                 cohorts.add(obj["cohort"])
-        self.assertEqual(cohorts, {"smi-python-pyo3", "smi-rust-native", "smi-cli"})
+        self.assertEqual(cohorts, {"smi-python", "smi-rust", "smi-cli"})
 
     def test_native_smi_cli_isolation_stage_and_unavailable(self):
         sys.path.insert(0, str(SMI_ADAPTER_DIR))

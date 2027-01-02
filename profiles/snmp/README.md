@@ -6,12 +6,12 @@ These synthetic profiles run isolated clients against an independent pure-stdlib
 
 | Descriptor | Cohort | `value_contract` | Interface |
 | --- | --- | --- | --- |
-| `adapters/snmp/trishul_snmp.json` | `snmp-python-native` | `typed` | `python-api` |
-| `adapters/snmp/pysnmp_v1arch.json` | `snmp-python-native` | `typed` | `python-api` |
-| `adapters/snmp/pysnmp_v3arch.json` | `snmp-python-native` | `typed` | `python-api` |
-| `adapters/snmp/puresnmp.json` | `snmp-python-native` | `values` | `python-api` |
-| `adapters/snmp/trishul_snmp_rust_py.json` | `snmp-python-pyo3` | `values` | `python-native-binding` |
-| `adapters/snmp/rust_native.json` | `snmp-rust-native` | — | `native-executable` *(feature-gated via `runners/snmp-native`)* |
+| `adapters/snmp/trishul_snmp.json` | `snmp-python` | `typed` | `python-api` |
+| `adapters/snmp/pysnmp_v1arch.json` | `snmp-python` | `typed` | `python-api` |
+| `adapters/snmp/pysnmp_v3arch.json` | `snmp-python` | `typed` | `python-api` |
+| `adapters/snmp/puresnmp.json` | `snmp-python` | `values` | `python-api` |
+| `adapters/snmp/trishul_snmp_rust_py.json` | `snmp-python` | `values` | `python-native-binding` |
+| `adapters/snmp/rust_native.json` | `snmp-rust` | — | `native-executable` *(feature-gated via `runners/snmp-native`)* |
 | `adapters/snmp/tsnmp_py_cli.json` | `snmp-cli` | — | `native-executable` |
 | `adapters/snmp/tsnmp_rust_cli.json` | `snmp-cli` | — | `native-executable` |
 | `adapters/snmp/netsnmp_cli.json` | `snmp-cli` | — | `native-executable` |

@@ -2,7 +2,8 @@
   "id": "trishul-smi-rust-py",
   "protocol": 1,
   "interface": "python-native-binding",
-  "cohort": "smi-python-pyo3",
+  "cohort": "smi-python",
+  "runtime": "pyo3",
   "argv": [
     "{runtime}",
     "-I",

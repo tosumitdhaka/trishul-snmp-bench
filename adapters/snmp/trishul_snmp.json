@@ -2,7 +2,8 @@
   "id": "trishul-snmp",
   "protocol": 1,
   "interface": "python-api",
-  "cohort": "snmp-python-native",
+  "cohort": "snmp-python",
+  "runtime": "pure-python",
   "value_contract": "typed",
   "argv": [
     "{runtime}",
@@ -24,6 +25,7 @@
     "snmp.v2c.set.readback",
     "snmp.v1.trap.send",
     "snmp.v2c.trap.send",
-    "snmp.v2c.inform.send"
+    "snmp.v2c.inform.send",
+    "snmp.v3.usm.get"
   ]
 }

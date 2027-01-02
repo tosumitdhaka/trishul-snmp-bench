@@ -3,6 +3,7 @@
   "protocol": 1,
   "interface": "native-executable",
   "cohort": "snmp-cli",
+  "runtime": "cli",
   "argv": [
     "{runtime}",
     "-I",
@@ -18,6 +19,7 @@
     "snmp.v2c.get.mixed-values",
     "snmp.v2c.get.batch20",
     "snmp.v2c.walk.getnext",
-    "snmp.v2c.walk.bulk200"
+    "snmp.v2c.walk.bulk200",
+    "snmp.v3.usm.get"
   ]
 }

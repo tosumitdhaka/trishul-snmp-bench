@@ -2,7 +2,8 @@
   "id": "puresnmp",
   "protocol": 1,
   "interface": "python-api",
-  "cohort": "snmp-python-native",
+  "cohort": "snmp-python",
+  "runtime": "pure-python",
   "value_contract": "values",
   "argv": [
     "{runtime}",

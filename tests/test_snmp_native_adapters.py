@@ -41,7 +41,7 @@ class SnmpNativeAdaptersTests(unittest.TestCase):
         rust = json.loads((ROOT / "adapters" / "snmp" / "rust_native.json").read_text("utf-8"))
         self.assertEqual(rust["protocol"], 1)
         self.assertEqual(rust["interface"], "native-executable")
-        self.assertEqual(rust["cohort"], "snmp-rust-native")
+        self.assertEqual(rust["cohort"], "snmp-rust")
         self.assertEqual(rust["argv"], ["{runtime}"])
         for cap in (
             "snmp.v2c.get.integer",

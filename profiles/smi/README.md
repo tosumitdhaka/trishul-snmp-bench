@@ -4,7 +4,7 @@
 
 ## Run
 
-The reference lock is an **example**, not an allowed-version list. It names four Linux x86-64 CPython installations: Python `trishul-smi` 0.6.2 and 0.6.3 through the same adapter (`smi-python-native`), `trishul-smi-rust` 0.1.2 PyO3 extension (`smi-python-pyo3`), and `pysmi` 2.0.2 (`smi-python-native`). The extension arm calls the installed native module from Python; it is **not** a native Rust crate (`smi-rust-native`) or CLI (`smi-cli`) benchmark.
+The reference lock is an **example**, not an allowed-version list. It names four Linux x86-64 CPython installations: Python `trishul-smi` 0.6.2 and 0.6.3 through the same adapter (`smi-python`), `trishul-smi-rust` 0.1.2 PyO3 extension (`smi-python`), and `pysmi` 2.0.2 (`smi-python`). The extension arm calls the installed native module from Python; it is **not** a native Rust crate (`smi-rust`) or CLI (`smi-cli`) benchmark.
 
 1. Supply the three standard source files `SNMPv2-SMI.txt`, `SNMPv2-TC.txt` and `SNMPv2-CONF.txt` from the [pinned Net-SNMP source tree](https://github.com/net-snmp/net-snmp/tree/7d38b8299e26708ee92c9fe1628e5a000bc23e17/mibs), leaving the upstream notices intact. Their SHA-256 digests are in the oracle. The harness doesn't download or redistribute them. It stages only these bytes and the two small in-repo fixtures, never the whole directory.
 2. Prepare the isolated interpreters and local wheelhouse specified in [arms.json](arms.json). Each arm lists the subject first and all locked runtime dependencies after it. The example names wheel files, expected versions and archive SHA-256 values; use clean compatible virtual environments, not an unrelated global installation. To compare another build or platform, copy the JSON and change the arm(s), runtime paths and materials, then pass `--arms YOUR-ARMS.json`. A compatible change needs no adapter or core edit. Missing, mismatched or incompatible inputs are not successful results.
@@ -27,9 +27,9 @@ Use a private existing `$RUN` directory and new output filenames. Keep the manif
 
 | Adapter | Cohort | Public work | Example emitted module count |
 | --- | --- | --- | ---: |
-| `trishul-smi` Python (`trishul_smi.json`) | `smi-python-native` | `MibCompiler.compile`, only an explicit file reader | 2 |
-| `trishul-smi-rust` PyO3 (`trishul_smi_rust_py.json`) | `smi-python-pyo3` | `compile_modules`, local source directory | 3 |
-| `pysmi` (`pysmi.json`) | `smi-python-native` | `MibCompiler.compile` + SMIv2 parser and JSON generator | 5 |
+| `trishul-smi` Python (`trishul_smi.json`) | `smi-python` | `MibCompiler.compile`, only an explicit file reader | 2 |
+| `trishul-smi-rust` PyO3 (`trishul_smi_rust_py.json`) | `smi-python` | `compile_modules`, local source directory | 3 |
+| `pysmi` (`pysmi.json`) | `smi-python` | `MibCompiler.compile` + SMIv2 parser and JSON generator | 5 |
 
 **These are comparable functional answers, not equal amounts of compiler work.** Each compiles the two target/dependency outputs. The Rust-backed arm also emits `SNMPv2-SMI`; PySMI emits all three standards. Python `trishul-smi` uses its internal base definitions and emits none of the standards. The proof records emitted vs supplied-but-not-emitted sets, not invented parser-read counts. PySMI has no equivalent warning-count result here, and the binding does not return Python `trishul-smi`'s missing-dependency list: unavailable fields are null, not zero. Failed outcomes, reported missing dependencies or warnings, partial products, wrong fields, source drift and index-only output cannot pass.
 

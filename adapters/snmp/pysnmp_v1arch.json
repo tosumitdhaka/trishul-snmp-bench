@@ -2,7 +2,8 @@
   "id": "pysnmp-v1arch",
   "protocol": 1,
   "interface": "python-api",
-  "cohort": "snmp-python-native",
+  "cohort": "snmp-python",
+  "runtime": "pure-python",
   "value_contract": "typed",
   "argv": [
     "{runtime}",

@@ -3,6 +3,7 @@
   "protocol": 1,
   "interface": "native-executable",
   "cohort": "smi-cli",
+  "runtime": "cli",
   "argv": [
     "{runtime}",
     "-I",

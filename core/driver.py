@@ -114,7 +114,15 @@ def execute(a, adapter, ident, base, suite, profile, policy, controls):
                 else:
                     subj = {k: lock["executable"][k] for k in ("name", "version")}
                 if adapter["interface"] == "python-native-binding":
-                    need(Path(origin).suffix in (".so", ".pyd", ".dylib"), "native module lock required")
+                    origin_path = Path(origin)
+                    has_ext = origin_path.suffix in (".so", ".pyd", ".dylib") or (
+                        origin_path.name == "__init__.py"
+                        and any(
+                            p.is_file() and p.suffix in (".so", ".pyd", ".dylib")
+                            for p in origin_path.parent.iterdir()
+                        )
+                    )
+                    need(has_ext, "native module lock required")
                 response(wrap(argv, "probe"), "probe", profile, {}, subj, origin)
             effective_profile = _profile_for_policy(profile, policy)
             with ctx() as obs:

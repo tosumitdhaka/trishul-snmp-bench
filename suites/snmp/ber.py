@@ -399,3 +399,238 @@ def encode_v3_report_frame(
         + encode_tlv(TAG_OCTET_STRING, usm_params)
         + scoped_pdu,
     )
+
+
+# --- Pure-stdlib SNMPv3 USM (RFC 3412 / RFC 3414 / RFC 7860) ---
+import hashlib as _hashlib
+import hmac as _hmac
+
+USM_AUTH_PARAMS = {
+    "sha1": (_hashlib.sha1, 12),
+    "sha256": (_hashlib.sha256, 24),
+}
+
+
+def usm_password_to_key(password: str | bytes, auth_protocol: str) -> bytes:
+    """RFC 3414 / RFC 7860 password-to-key (1 MiB hash expansion)."""
+    proto = auth_protocol.lower()
+    if proto not in USM_AUTH_PARAMS:
+        raise ValueError(f"unsupported USM auth_protocol: {auth_protocol!r}")
+    hash_fn, _ = USM_AUTH_PARAMS[proto]
+    pw = password.encode("utf-8") if isinstance(password, str) else bytes(password)
+    if not pw:
+        raise ValueError("USM auth password must be non-empty")
+    h = hash_fn()
+    target = 1048576
+    # Build a >= 64 KiB repeating chunk for fast pure-stdlib hashing
+    chunk = pw * max(1, (65536 // len(pw)) + 1)
+    remaining = target
+    while remaining > 0:
+        take = min(remaining, len(chunk))
+        h.update(chunk[:take])
+        remaining -= take
+    return h.digest()
+
+
+def usm_localize_key(password: str | bytes, engine_id: bytes, auth_protocol: str) -> bytes:
+    """Localize a USM auth key to an authoritative engineID."""
+    proto = auth_protocol.lower()
+    if proto not in USM_AUTH_PARAMS:
+        raise ValueError(f"unsupported USM auth_protocol: {auth_protocol!r}")
+    hash_fn, _ = USM_AUTH_PARAMS[proto]
+    ku = usm_password_to_key(password, proto)
+    return hash_fn(ku + bytes(engine_id) + ku).digest()
+
+
+def _usm_compute_mac(packet_zeroed: bytes, kul: bytes, auth_protocol: str) -> bytes:
+    proto = auth_protocol.lower()
+    hash_fn, trunc_len = USM_AUTH_PARAMS[proto]
+    return _hmac.new(kul, packet_zeroed, hash_fn).digest()[:trunc_len]
+
+
+def decode_v3_message(packet: bytes) -> dict:
+    """Decode an SNMPv3 USM message (noAuthNoPriv or authNoPriv), tracking auth_params byte span."""
+    tag, msg, end = decode_tlv(packet, 0)
+    if tag != TAG_SEQUENCE or end != len(packet):
+        raise ValueError("expected SNMPv3 message SEQUENCE")
+    msg_start = end - len(msg)
+
+    vtag, vraw, pos = decode_tlv(msg, 0)
+    if vtag != TAG_INTEGER or decode_int(vraw) != 3:
+        raise ValueError("expected SNMPv3 version 3")
+
+    htag, hraw, pos = decode_tlv(msg, pos)
+    if htag != TAG_SEQUENCE:
+        raise ValueError("expected SNMPv3 msgGlobalData SEQUENCE")
+    mid_t, mid_r, hpos = decode_tlv(hraw, 0)
+    mms_t, mms_r, hpos = decode_tlv(hraw, hpos)
+    flg_t, flg_r, hpos = decode_tlv(hraw, hpos)
+    sm_t, sm_r, hpos = decode_tlv(hraw, hpos)
+    if not (mid_t == mms_t == sm_t == TAG_INTEGER and flg_t == TAG_OCTET_STRING and len(flg_r) == 1):
+        raise ValueError("malformed SNMPv3 msgGlobalData")
+    msg_flags = flg_r[0]
+    if decode_int(sm_r) != 3:
+        raise ValueError("only USM security model (3) is supported")
+
+    sp_pos_in_msg = pos
+    sptag, spraw, pos = decode_tlv(msg, pos)
+    if sptag != TAG_OCTET_STRING:
+        raise ValueError("expected SNMPv3 msgSecurityParameters OCTET STRING")
+    sp_val_offset = msg_start + sp_pos_in_msg + (pos - sp_pos_in_msg - len(spraw))
+
+    usm_t, usm_raw, usm_end = decode_tlv(spraw, 0)
+    if usm_t != TAG_SEQUENCE or usm_end != len(spraw):
+        raise ValueError("expected UsmSecurityParameters SEQUENCE")
+    usm_val_offset = sp_val_offset + (usm_end - len(usm_raw))
+
+    eid_t, eid_r, upos = decode_tlv(usm_raw, 0)
+    boots_t, boots_r, upos = decode_tlv(usm_raw, upos)
+    time_t, time_r, upos = decode_tlv(usm_raw, upos)
+    user_t, user_r, upos = decode_tlv(usm_raw, upos)
+    auth_tlv_start = upos
+    auth_t, auth_r, upos = decode_tlv(usm_raw, upos)
+    auth_val_start = usm_val_offset + upos - len(auth_r)
+    auth_val_end = usm_val_offset + upos
+    priv_t, priv_r, upos = decode_tlv(usm_raw, upos)
+    if not (
+        eid_t == user_t == auth_t == priv_t == TAG_OCTET_STRING
+        and boots_t == time_t == TAG_INTEGER
+        and upos == len(usm_raw)
+    ):
+        raise ValueError("malformed UsmSecurityParameters")
+    _ = auth_tlv_start
+
+    if msg_flags & 0x02:
+        raise ValueError("SNMPv3 privacy (authPriv) not supported by pure-stdlib responder")
+
+    sc_t, sc_raw, pos = decode_tlv(msg, pos)
+    if sc_t != TAG_SEQUENCE or pos != len(msg):
+        raise ValueError("expected plaintext ScopedPDU SEQUENCE")
+    ceid_t, ceid_r, spos = decode_tlv(sc_raw, 0)
+    cname_t, cname_r, spos = decode_tlv(sc_raw, spos)
+    ptag, praw, spos = decode_tlv(sc_raw, spos)
+    if ceid_t != TAG_OCTET_STRING or cname_t != TAG_OCTET_STRING or spos != len(sc_raw):
+        raise ValueError("malformed ScopedPDU")
+    if ptag not in _PDU_TAGS:
+        raise ValueError(f"unsupported SNMPv3 PDU tag: {ptag:#x}")
+
+    rtag, rraw, ppos = decode_tlv(praw, 0)
+    etag, eraw, ppos = decode_tlv(praw, ppos)
+    itag, iraw, ppos = decode_tlv(praw, ppos)
+    if not (rtag == etag == itag == TAG_INTEGER):
+        raise ValueError("malformed SNMPv3 PDU header")
+
+    return {
+        "version": 3,
+        "msg_id": decode_int(mid_r),
+        "msg_max_size": decode_int(mms_r),
+        "msg_flags": msg_flags,
+        "auth_flag": bool(msg_flags & 0x01),
+        "priv_flag": bool(msg_flags & 0x02),
+        "reportable_flag": bool(msg_flags & 0x04),
+        "engine_id": eid_r,
+        "engine_boots": decode_int(boots_r),
+        "engine_time": decode_int(time_r),
+        "username": user_r.decode("utf-8", errors="strict"),
+        "auth_params": auth_r,
+        "auth_span": (auth_val_start, auth_val_end),
+        "priv_params": priv_r,
+        "context_engine_id": ceid_r,
+        "context_name": cname_r,
+        "pdu_tag": ptag,
+        "req_id": decode_int(rraw),
+        "err_or_non_rep": decode_int(eraw),
+        "err_idx_or_max_rep": decode_int(iraw),
+        "varbinds": _decode_varbinds(praw[ppos:]),
+    }
+
+
+def verify_v3_auth(packet: bytes, decoded: dict, kul: bytes, auth_protocol: str) -> bool:
+    """Verify HMAC authentication on a decoded SNMPv3 authNoPriv packet."""
+    proto = auth_protocol.lower()
+    if proto not in USM_AUTH_PARAMS:
+        return False
+    _, trunc_len = USM_AUTH_PARAMS[proto]
+    auth_params = decoded["auth_params"]
+    if len(auth_params) != trunc_len:
+        return False
+    start, end = decoded["auth_span"]
+    zeroed = packet[:start] + (b"\x00" * trunc_len) + packet[end:]
+    expected = _usm_compute_mac(zeroed, kul, proto)
+    return _hmac.compare_digest(auth_params, expected)
+
+
+def encode_v3_message(
+    *,
+    msg_id: int,
+    msg_flags: int,
+    engine_id: bytes,
+    engine_boots: int,
+    engine_time: int,
+    username: str | bytes,
+    pdu_tag: int,
+    req_id: int,
+    err_or_non_rep: int,
+    err_idx_or_max_rep: int,
+    varbinds: list[tuple[str, tuple[int, object]]],
+    context_engine_id: bytes | None = None,
+    context_name: bytes = b"",
+    auth_protocol: str = "none",
+    kul: bytes | None = None,
+    msg_max_size: int = 65507,
+) -> bytes:
+    """Encode an SNMPv3 USM message (noAuthNoPriv or authNoPriv with HMAC-SHA-1/SHA-256)."""
+    if pdu_tag not in _PDU_TAGS:
+        raise ValueError(f"unsupported PDU tag: {pdu_tag:#x}")
+    user_b = username.encode("utf-8") if isinstance(username, str) else bytes(username)
+    proto = (auth_protocol or "none").lower()
+    use_auth = bool(msg_flags & 0x01)
+    if use_auth:
+        if proto not in USM_AUTH_PARAMS or not kul:
+            raise ValueError("authNoPriv requires valid auth_protocol and localized key")
+        _, trunc_len = USM_AUTH_PARAMS[proto]
+        auth_placeholder = b"\x00" * trunc_len
+    else:
+        auth_placeholder = b""
+
+    header = encode_tlv(
+        TAG_SEQUENCE,
+        encode_tlv(TAG_INTEGER, encode_int(msg_id))
+        + encode_tlv(TAG_INTEGER, encode_int(msg_max_size))
+        + encode_tlv(TAG_OCTET_STRING, bytes((msg_flags,)))
+        + encode_tlv(TAG_INTEGER, encode_int(3)),
+    )
+    usm_prefix = (
+        encode_tlv(TAG_OCTET_STRING, bytes(engine_id))
+        + encode_tlv(TAG_INTEGER, encode_int(engine_boots))
+        + encode_tlv(TAG_INTEGER, encode_int(engine_time))
+        + encode_tlv(TAG_OCTET_STRING, user_b)
+    )
+    auth_tlv = encode_tlv(TAG_OCTET_STRING, auth_placeholder)
+    priv_tlv = encode_tlv(TAG_OCTET_STRING, b"")
+    usm_params = encode_tlv(TAG_SEQUENCE, usm_prefix + auth_tlv + priv_tlv)
+
+    pdu = encode_tlv(
+        pdu_tag,
+        encode_tlv(TAG_INTEGER, encode_int(req_id))
+        + encode_tlv(TAG_INTEGER, encode_int(err_or_non_rep))
+        + encode_tlv(TAG_INTEGER, encode_int(err_idx_or_max_rep))
+        + _encode_varbinds(varbinds),
+    )
+    ceid = bytes(engine_id if context_engine_id is None else context_engine_id)
+    scoped_pdu = encode_tlv(
+        TAG_SEQUENCE,
+        encode_tlv(TAG_OCTET_STRING, ceid)
+        + encode_tlv(TAG_OCTET_STRING, bytes(context_name))
+        + pdu,
+    )
+    sp_tlv = encode_tlv(TAG_OCTET_STRING, usm_params)
+    msg_body = encode_tlv(TAG_INTEGER, encode_int(3)) + header + sp_tlv + scoped_pdu
+    packet = encode_tlv(TAG_SEQUENCE, msg_body)
+
+    if use_auth:
+        decoded = decode_v3_message(packet)
+        start, end = decoded["auth_span"]
+        mac = _usm_compute_mac(packet, kul, proto)
+        packet = packet[:start] + mac + packet[end:]
+    return packet

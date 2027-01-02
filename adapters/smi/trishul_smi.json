@@ -2,7 +2,8 @@
   "id": "trishul-smi",
   "protocol": 1,
   "interface": "python-api",
-  "cohort": "smi-python-native",
+  "cohort": "smi-python",
+  "runtime": "pure-python",
   "argv": [
     "{runtime}",
     "-I",

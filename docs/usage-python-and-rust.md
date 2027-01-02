@@ -15,19 +15,17 @@ This guide covers configuring, locking, running, replaying, and comparing Python
 
 ### Symmetric 4-Class Cohorts (`core/cohort.py`)
 
-Both SNMP and SMI use the same **4 runtime-boundary classes** registered in `core/cohort.py:PRIMARY_COHORTS`, plus 2 sub-branch cohorts (`snmp-python-typed` and `snmp-python-values`) under `snmp-python-native`. `infer_cohort()` raises `ValueError` instead of guessing on unknown combinations, and `require_single_cohort()` rejects cross-cohort rankings:
+Both SNMP and SMI use the same **3 use-case classes** registered in `core/cohort.py:PRIMARY_COHORTS` (`*-python`, `*-rust`, `*-cli`), plus 2 optional sub-branch cohorts (`snmp-python-typed` and `snmp-python-values`) under `snmp-python`. `infer_cohort()` raises `ValueError` instead of guessing on unknown combinations, and `require_single_cohort()` rejects cross-cohort rankings:
 
 | Constant | Slug | Meaning |
 | --- | --- | --- |
-| `SNMP_PYTHON_NATIVE` | `snmp-python-native` | Pure-Python SNMP libraries (`trishul-snmp`, `pysnmp-v1arch`, `pysnmp-v3arch`, `puresnmp`); `value_contract` flags `"typed"` vs `"values"` |
-| `SNMP_PYTHON_TYPED` | `snmp-python-typed` | Sub-branch of `snmp-python-native` isolating ASN.1/SMI typed wrapper clients |
-| `SNMP_PYTHON_VALUES` | `snmp-python-values` | Sub-branch of `snmp-python-native` isolating plain-primitive (`int`, `bytes`) clients |
-| `SNMP_PYTHON_PYO3` | `snmp-python-pyo3` | Rust-backed PyO3 SNMP Python bindings (`trishul-snmp-rust`; pays Python + FFI boundary) |
-| `SNMP_RUST_NATIVE` | `snmp-rust-native` | Native compiled Rust SNMP binaries built via `runners/snmp-native` (no Python or FFI in hot path) |
+| `SNMP_PYTHON` | `snmp-python` | All in-process Python SNMP APIs (`trishul-snmp`, `trishul-snmp-rust` PyO3, `pysnmp-v1arch`, `pysnmp-v3arch`, `puresnmp`); `runtime` (`pure-python`/`pyo3`) and `value_contract` (`typed`/`values`) are flagged per adapter |
+| `SNMP_PYTHON_TYPED` | `snmp-python-typed` | Optional sub-branch of `snmp-python` isolating ASN.1/SMI typed wrapper clients |
+| `SNMP_PYTHON_VALUES` | `snmp-python-values` | Optional sub-branch of `snmp-python` isolating plain-primitive (`int`, `bytes`) clients |
+| `SNMP_RUST` | `snmp-rust` | Native compiled Rust SNMP binaries built via `runners/snmp-native` (`trishul-snmp` vs `snmp2` vs `async-snmp`; zero Python/FFI) |
 | `SNMP_CLI` | `snmp-cli` | External OS subprocess CLI SNMP tools (`tsnmp-py-cli`, `tsnmp-rust-cli`, `netsnmp-cli`) |
-| `SMI_PYTHON_NATIVE` | `smi-python-native` | Pure-Python SMI compilers (`trishul-smi`, `pysmi`) |
-| `SMI_PYTHON_PYO3` | `smi-python-pyo3` | Rust-backed PyO3 SMI bindings (`trishul-smi-rust`; pays Python + FFI boundary) |
-| `SMI_RUST_NATIVE` | `smi-rust-native` | Native compiled Rust SMI libraries built via `runners/smi-native` (no Python or FFI in hot path) |
+| `SMI_PYTHON` | `smi-python` | All in-process Python SMI compilers (`trishul-smi`, `trishul-smi-rust` PyO3, `pysmi`); `runtime` (`pure-python`/`pyo3`) flagged per adapter |
+| `SMI_RUST` | `smi-rust` | Native compiled Rust SMI libraries built via `runners/smi-native` (`trishul-smi` vs `mib-rs`; zero Python/FFI) |
 | `SMI_CLI` | `smi-cli` | External OS subprocess CLI SMI tools (`tsmi-py-cli`, `tsmi-rust-cli`, `smidump`, `pysmi-cli`) |
 
 Library-specific architectures (`pysnmp-v1arch` vs `pysnmp-v3arch`) and language-specific CLIs (`tsnmp-py-cli` vs `tsnmp-rust-cli`, `tsmi-py-cli` vs `tsmi-rust-cli`) are distinct **adapters/arms** inside their shared runtime class rather than separate library-branded cohorts.
@@ -96,12 +94,12 @@ Legacy `adapters/snmp/{manager,dispatcher,binding}.json`, `adapters/snmp/client.
 
 | Descriptor | `id` | `interface` | `cohort` | `value_contract` | Entry |
 | --- | --- | --- | --- | --- | --- |
-| `trishul_snmp.json` | `trishul-snmp` | `python-api` | `snmp-python-native` | `typed` | `python_clients.py trishul_snmp` |
-| `pysnmp_v1arch.json` | `pysnmp-v1arch` | `python-api` | `snmp-python-native` | `typed` | `python_clients.py pysnmp_v1arch` |
-| `pysnmp_v3arch.json` | `pysnmp-v3arch` | `python-api` | `snmp-python-native` | `typed` | `python_clients.py pysnmp_v3arch` |
-| `puresnmp.json` | `puresnmp` | `python-api` | `snmp-python-native` | `values` | `python_clients.py puresnmp` |
-| `trishul_snmp_rust_py.json` | `trishul-snmp-rust-py` | `python-native-binding` | `snmp-python-pyo3` | `values` | `python_clients.py trishul_snmp_rust_py` |
-| `rust_native.json` | `rust-native` | `native-executable` | `snmp-rust-native` | — | `{runtime}` |
+| `trishul_snmp.json` | `trishul-snmp` | `python-api` | `snmp-python` | `typed` | `python_clients.py trishul_snmp` |
+| `pysnmp_v1arch.json` | `pysnmp-v1arch` | `python-api` | `snmp-python` | `typed` | `python_clients.py pysnmp_v1arch` |
+| `pysnmp_v3arch.json` | `pysnmp-v3arch` | `python-api` | `snmp-python` | `typed` | `python_clients.py pysnmp_v3arch` |
+| `puresnmp.json` | `puresnmp` | `python-api` | `snmp-python` | `values` | `python_clients.py puresnmp` |
+| `trishul_snmp_rust_py.json` | `trishul-snmp-rust-py` | `python-native-binding` | `snmp-python` | `values` | `python_clients.py trishul_snmp_rust_py` |
+| `rust_native.json` | `rust-native` | `native-executable` | `snmp-rust` | — | `{runtime}` |
 | `tsnmp_py_cli.json` | `tsnmp-py-cli` | `native-executable` | `snmp-cli` | — | `tsnmp_cli.py tsnmp-py` |
 | `tsnmp_rust_cli.json` | `tsnmp-rust-cli` | `native-executable` | `snmp-cli` | — | `tsnmp_cli.py tsnmp-rust` |
 | `netsnmp_cli.json` | `netsnmp-cli` | `native-executable` | `snmp-cli` | — | `netsnmp_cli.py` |
@@ -110,10 +108,10 @@ Legacy `adapters/snmp/{manager,dispatcher,binding}.json`, `adapters/snmp/client.
 
 | Descriptor | `id` | `interface` | `cohort` | Entry |
 | --- | --- | --- | --- | --- |
-| `trishul_smi.json` | `trishul-smi` | `python-api` | `smi-python-native` | `compiler.py trishul_smi` |
-| `pysmi.json` | `pysmi` | `python-api` | `smi-python-native` | `compiler.py pysmi` |
-| `trishul_smi_rust_py.json` | `trishul-smi-rust-py` | `python-native-binding` | `smi-python-pyo3` | `compiler.py binding` |
-| `mib_rs.json` | `mib-rs` | `native-executable` | `smi-rust-native` | `{runtime}` |
+| `trishul_smi.json` | `trishul-smi` | `python-api` | `smi-python` | `compiler.py trishul_smi` |
+| `pysmi.json` | `pysmi` | `python-api` | `smi-python` | `compiler.py pysmi` |
+| `trishul_smi_rust_py.json` | `trishul-smi-rust-py` | `python-native-binding` | `smi-python` | `compiler.py binding` |
+| `mib_rs.json` | `mib-rs` | `native-executable` | `smi-rust` | `{runtime}` |
 | `tsmi_py_cli.json` | `tsmi-py-cli` | `native-executable` | `smi-cli` | `native_smi_cli.py tsmi-py` |
 | `tsmi_rust_cli.json` | `tsmi-rust-cli` | `native-executable` | `smi-cli` | `native_smi_cli.py tsmi-rust` |
 | `smidump.json` | `smidump` | `native-executable` | `smi-cli` | `native_smi_cli.py smidump` |

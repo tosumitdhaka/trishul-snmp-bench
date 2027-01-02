@@ -1,6 +1,7 @@
 """Deterministic SNMP workload specs, verifiers, and loopback UDP responder."""
 import socket
 import threading
+import time
 
 from . import ber
 
@@ -21,6 +22,7 @@ WORKLOAD_SPECS = {
     "v2c_inform_send": {"pdu": "INFORM+ACK", "version": 1},
     "v2c_inform_receive": {"pdu": "INFORM+ACK", "version": 1},
     "v2c_agent_capacity": {"pdu": "GET", "role": "responder"},
+    "v3_usm_get": {"pdu": "GET", "version": 3},
     "v3_usm_inform": {"pdu": "REPORT+INFORM_ACK"},
 }
 
@@ -110,11 +112,31 @@ class LocalSnmpResponder:
         ipv6: bool = False,
         transport: str | None = None,
         max_response_bytes: int = 65507,
+        v3_engine_id: bytes | None = None,
+        v3_engine_boots: int = 1,
+        v3_users: dict[str, dict] | None = None,
     ):
         self.store = dict(store)
         self.transport, family, bind_host, sock_type = _resolve_transport(transport, ipv6)
         self.ipv6 = self.transport == "udp6"
         self.max_response_bytes = max_response_bytes
+        self.v3_engine_id = (
+            bytes(v3_engine_id)
+            if v3_engine_id is not None
+            else bytes.fromhex("80001f888000000000000001")
+        )
+        self.v3_engine_boots = int(v3_engine_boots)
+        self._start_monotonic = time.monotonic()
+        self._v3_users: dict[str, dict] = {}
+        for uname, cfg in (v3_users or {}).items():
+            proto = str(cfg.get("auth_protocol", "none")).lower()
+            pw = cfg.get("auth_password", "")
+            kul = (
+                ber.usm_localize_key(pw, self.v3_engine_id, proto)
+                if proto != "none" and pw
+                else None
+            )
+            self._v3_users[uname] = {"auth_protocol": proto, "kul": kul}
         self._lock = threading.Lock()
         self._stop = threading.Event()
         self._started = False
@@ -160,7 +182,189 @@ class LocalSnmpResponder:
     def _sorted_oids(self) -> list[str]:
         return sorted(self.store.keys(), key=oid_key)
 
+    def _v3_engine_time(self) -> int:
+        return max(1, int(time.monotonic() - self._start_monotonic) + 10)
+
+    def _handle_v3(self, data: bytes) -> bytes | None:
+        msg = ber.decode_v3_message(data)
+        eng_time = self._v3_engine_time()
+        req_id = msg["req_id"]
+        msg_id = msg["msg_id"]
+        context_name = msg["context_name"]
+
+        # RFC 3414 §4 engine discovery
+        if msg["engine_id"] != self.v3_engine_id:
+            return ber.encode_v3_message(
+                msg_id=msg_id,
+                msg_flags=0x00,
+                engine_id=self.v3_engine_id,
+                engine_boots=self.v3_engine_boots,
+                engine_time=eng_time,
+                username="",
+                pdu_tag=ber.PDU_REPORT,
+                req_id=req_id,
+                err_or_non_rep=0,
+                err_idx_or_max_rep=0,
+                varbinds=[("1.3.6.1.6.3.15.1.1.4.0", (ber.TAG_COUNTER32, 1))],
+                context_engine_id=self.v3_engine_id,
+                context_name=b"",
+            )
+
+        user_cfg = self._v3_users.get(msg["username"])
+        if user_cfg is None:
+            return ber.encode_v3_message(
+                msg_id=msg_id,
+                msg_flags=0x00,
+                engine_id=self.v3_engine_id,
+                engine_boots=self.v3_engine_boots,
+                engine_time=eng_time,
+                username=msg["username"],
+                pdu_tag=ber.PDU_REPORT,
+                req_id=req_id,
+                err_or_non_rep=0,
+                err_idx_or_max_rep=0,
+                varbinds=[("1.3.6.1.6.3.15.1.1.3.0", (ber.TAG_COUNTER32, 1))],
+                context_engine_id=self.v3_engine_id,
+                context_name=context_name,
+            )
+
+        use_auth = msg["auth_flag"]
+        proto = user_cfg["auth_protocol"]
+        kul = user_cfg["kul"]
+        if use_auth:
+            if proto == "none" or kul is None or not ber.verify_v3_auth(data, msg, kul, proto):
+                return ber.encode_v3_message(
+                    msg_id=msg_id,
+                    msg_flags=0x00,
+                    engine_id=self.v3_engine_id,
+                    engine_boots=self.v3_engine_boots,
+                    engine_time=eng_time,
+                    username=msg["username"],
+                    pdu_tag=ber.PDU_REPORT,
+                    req_id=req_id,
+                    err_or_non_rep=0,
+                    err_idx_or_max_rep=0,
+                    varbinds=[("1.3.6.1.6.3.15.1.1.5.0", (ber.TAG_COUNTER32, 1))],
+                    context_engine_id=self.v3_engine_id,
+                    context_name=context_name,
+                )
+            if (
+                msg["engine_boots"] != self.v3_engine_boots
+                or abs(msg["engine_time"] - eng_time) > 150
+            ):
+                return ber.encode_v3_message(
+                    msg_id=msg_id,
+                    msg_flags=0x01,
+                    engine_id=self.v3_engine_id,
+                    engine_boots=self.v3_engine_boots,
+                    engine_time=eng_time,
+                    username=msg["username"],
+                    pdu_tag=ber.PDU_REPORT,
+                    req_id=req_id,
+                    err_or_non_rep=0,
+                    err_idx_or_max_rep=0,
+                    varbinds=[("1.3.6.1.6.3.15.1.1.2.0", (ber.TAG_COUNTER32, 1))],
+                    context_engine_id=self.v3_engine_id,
+                    context_name=context_name,
+                    auth_protocol=proto,
+                    kul=kul,
+                )
+        elif proto != "none":
+            return ber.encode_v3_message(
+                msg_id=msg_id,
+                msg_flags=0x00,
+                engine_id=self.v3_engine_id,
+                engine_boots=self.v3_engine_boots,
+                engine_time=eng_time,
+                username=msg["username"],
+                pdu_tag=ber.PDU_REPORT,
+                req_id=req_id,
+                err_or_non_rep=0,
+                err_idx_or_max_rep=0,
+                varbinds=[("1.3.6.1.6.3.15.1.1.1.0", (ber.TAG_COUNTER32, 1))],
+                context_engine_id=self.v3_engine_id,
+                context_name=context_name,
+            )
+
+        pdu = msg["pdu_tag"]
+        vbs = msg["varbinds"]
+        out_vbs: list[tuple[str, tuple[int, object]]] = []
+        with self._lock:
+            if pdu == ber.PDU_GET:
+                for oid, _ in vbs:
+                    if oid in self.store:
+                        out_vbs.append((oid, self.store[oid]))
+                    else:
+                        out_vbs.append((oid, (ber.TAG_NO_SUCH_OBJECT, None)))
+            elif pdu == ber.PDU_GETNEXT:
+                ordered = self._sorted_oids()
+                ordered_keys = [oid_key(o) for o in ordered]
+                for oid, _ in vbs:
+                    k = oid_key(oid)
+                    nxt = next((o for o, ok in zip(ordered, ordered_keys) if ok > k), None)
+                    out_vbs.append(
+                        (nxt, self.store[nxt]) if nxt else (oid, (ber.TAG_END_OF_MIB_VIEW, None))
+                    )
+            elif pdu == ber.PDU_GETBULK:
+                non_rep = min(len(vbs), max(0, msg["err_or_non_rep"]))
+                max_rep = max(0, msg["err_idx_or_max_rep"])
+                ordered = self._sorted_oids()
+                ordered_keys = [oid_key(o) for o in ordered]
+                for oid, _ in vbs[:non_rep]:
+                    k = oid_key(oid)
+                    nxt = next((o for o, ok in zip(ordered, ordered_keys) if ok > k), None)
+                    out_vbs.append(
+                        (nxt, self.store[nxt]) if nxt else (oid, (ber.TAG_END_OF_MIB_VIEW, None))
+                    )
+                repeaters = vbs[non_rep:]
+                cursors = [oid for oid, _ in repeaters]
+                ended = [False] * len(repeaters)
+                for _ in range(max_rep):
+                    if all(ended):
+                        break
+                    for idx, cur in enumerate(cursors):
+                        if ended[idx]:
+                            out_vbs.append((cur, (ber.TAG_END_OF_MIB_VIEW, None)))
+                            continue
+                        k = oid_key(cur)
+                        nxt = next((o for o, ok in zip(ordered, ordered_keys) if ok > k), None)
+                        if nxt is not None:
+                            out_vbs.append((nxt, self.store[nxt]))
+                            cursors[idx] = nxt
+                        else:
+                            out_vbs.append((cur, (ber.TAG_END_OF_MIB_VIEW, None)))
+                            ended[idx] = True
+            elif pdu == ber.PDU_SET:
+                for oid, val in vbs:
+                    self.store[oid] = val
+                    out_vbs.append((oid, val))
+            else:
+                raise ValueError(f"unsupported SNMPv3 PDU: {pdu:#x}")
+
+        return ber.encode_v3_message(
+            msg_id=msg_id,
+            msg_flags=0x01 if use_auth else 0x00,
+            engine_id=self.v3_engine_id,
+            engine_boots=self.v3_engine_boots,
+            engine_time=eng_time,
+            username=msg["username"],
+            pdu_tag=ber.PDU_RESPONSE,
+            req_id=req_id,
+            err_or_non_rep=0,
+            err_idx_or_max_rep=0,
+            varbinds=out_vbs,
+            context_engine_id=self.v3_engine_id,
+            context_name=context_name,
+            auth_protocol=proto if use_auth else "none",
+            kul=kul if use_auth else None,
+        )
+
     def _handle(self, data: bytes) -> bytes | None:
+        tag, body, end = ber.decode_tlv(data, 0)
+        if tag == ber.TAG_SEQUENCE and end == len(data):
+            vtag, vraw, _ = ber.decode_tlv(body, 0)
+            if vtag == ber.TAG_INTEGER and ber.decode_int(vraw) == 3:
+                return self._handle_v3(data)
         msg = ber.decode_message(data)
         version = msg["version"]
         pdu = msg["pdu_tag"]

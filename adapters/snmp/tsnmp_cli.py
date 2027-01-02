@@ -21,6 +21,7 @@ V2C_GET_MIXED_VALUES = "snmp.v2c.get.mixed-values"
 V2C_GET_BATCH20 = "snmp.v2c.get.batch20"
 V2C_WALK_GETNEXT = "snmp.v2c.walk.getnext"
 V2C_WALK_BULK200 = "snmp.v2c.walk.bulk200"
+V3_USM_GET = "snmp.v3.usm.get"
 
 SUPPORTED_PROFILES = {
     V1_GET_INT,
@@ -31,6 +32,7 @@ SUPPORTED_PROFILES = {
     V2C_GET_BATCH20,
     V2C_WALK_GETNEXT,
     V2C_WALK_BULK200,
+    V3_USM_GET,
 }
 
 # Distinct tool identifiers for Python vs Rust CLI binaries
@@ -139,20 +141,37 @@ def _normalize_varbinds(raw_json: bytes) -> list[list]:
 
 
 def _build_argv(binary: str, profile: str, ctx: dict) -> list[str]:
-    ver = "1" if profile == V1_GET_INT else "2c"
     host = _guard_arg(ctx["host"], "host")
     port = str(int(ctx["port"]))
-    community = _guard_arg(ctx.get("community", "public"), "community")
-    common_flags = [
-        "--host", host,
-        "--port", port,
-        "--snmp-version", ver,
-        "--community", community,
-        "--timeout", "1",
-        "--retries", "0",
-        "--numeric",
-        "--json",
-    ]
+    if profile == V3_USM_GET:
+        username = _guard_arg(ctx["username"], "username")
+        auth_proto = ctx.get("auth_protocol", "none").lower()
+        common_flags = [
+            "--host", host,
+            "--port", port,
+            "--snmp-version", "3",
+            "--username", username,
+            "--auth-protocol", auth_proto,
+            "--timeout", "1",
+            "--retries", "0",
+            "--numeric",
+            "--json",
+        ]
+        if auth_proto != "none":
+            common_flags.extend(["--auth-key", _guard_arg(ctx["auth_password"], "auth_password")])
+    else:
+        ver = "1" if profile == V1_GET_INT else "2c"
+        community = _guard_arg(ctx.get("community", "public"), "community")
+        common_flags = [
+            "--host", host,
+            "--port", port,
+            "--snmp-version", ver,
+            "--community", community,
+            "--timeout", "1",
+            "--retries", "0",
+            "--numeric",
+            "--json",
+        ]
     if profile == V2C_WALK_GETNEXT:
         root = _guard_arg(ctx.get("root_oid") or ctx["oids"][0], "root_oid")
         return [binary, "walk", *common_flags, "--", root]

@@ -2,7 +2,8 @@
   "id": "mib-rs",
   "protocol": 1,
   "interface": "native-executable",
-  "cohort": "smi-rust-native",
+  "cohort": "smi-rust",
+  "runtime": "rust-native",
   "argv": [
     "{runtime}"
   ],
