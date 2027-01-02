@@ -25,6 +25,8 @@ def main():
             p.add_argument("receipt", type=Path)
             p.add_argument("--artifact-dir", type=Path, default=None)
         if name == "compare":
+            p.add_argument("--require-qualified", action="store_true",
+                           help="fail unless independent release qualification is present")
             p.add_argument("--pair", nargs=2, type=Path, action="append",
                            metavar=("MANIFEST", "RECEIPT"), default=[])
     args = ap.parse_args()
@@ -36,6 +38,10 @@ def main():
         from core.driver import dispatch
         result = dispatch(args)
     print(json.dumps(result, sort_keys=True, allow_nan=False))
+    if args.cmd == "compare" and (
+        result["qualification"] == "HOLD" or (args.require_qualified and not result["qualified"])
+    ):
+        sys.exit(1)
     if args.cmd == "run":
         statuses = [status for _, status in result["status"]]
         if not any(s.endswith("_ok") for s in statuses) or any(

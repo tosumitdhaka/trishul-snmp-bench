@@ -2,6 +2,7 @@
 import math
 
 VALID_ORDERS = ("balanced-serial", "serial")
+MAX_SCHEDULE_STEPS = 10_000
 VALID_TIMING_SCOPES = ("startup-inclusive", "steady-state")
 _COHORT_ENTRY_KEYS = (
     "arm_id",
@@ -58,6 +59,8 @@ def build_schedule(
         if drift_control_id not in validated_arms:
             raise ValueError("drift_control_id must be present in arm_ids")
 
+    if len(validated_arms) * (warmup_runs + measured_repeats) + (drift_control_id is not None) > MAX_SCHEDULE_STEPS:
+        raise ValueError("schedule exceeds supported step limit")
     schedule = []
     index = 0
 
@@ -162,6 +165,16 @@ def _validate_cohort_entry(entry: object) -> tuple[tuple[str, str], dict]:
         "p99_ns": p99_ns,
         "median_ops_per_sec": ops,
     }
+    if "ops_per_sample" in entry:
+        count_ops = _require_int(entry["ops_per_sample"], "ops_per_sample", minimum=1)
+        if ops != round(count_ops * 1_000_000_000 / median_ns, 6):
+            raise ValueError("rate differs from batch operation count and median time")
+        entry_row["ops_per_sample"] = count_ops
+        expected_unit = "operation-batch" if timing_scope == "steady-state" else "process-invocation"
+        if entry.get("sample_unit") != expected_unit:
+            raise ValueError("sample unit differs from timing scope")
+        entry_row["sample_unit"] = expected_unit
+        entry_row["mean_operation_ns_at_median_batch"] = median_ns / count_ops
     if "count" in entry:
         entry_row["count"] = _require_int(entry["count"], "count", minimum=1)
     if "min_ns" in entry:
@@ -178,6 +191,9 @@ def _validate_cohort_entry(entry: object) -> tuple[tuple[str, str], dict]:
 
 
 def _rank_cohort_bucket(cohort: str, timing_scope: str, rows: list[dict]) -> dict:
+    units = {(row.get("sample_unit"), row.get("ops_per_sample")) for row in rows}
+    if len(units) != 1:
+        raise ValueError("cannot rank different operation/sample units")
     ordered = sorted(rows, key=lambda r: (r["median_ns"], r["arm_id"]))
     fastest = ordered[0]
     fastest_ns = fastest["median_ns"]

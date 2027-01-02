@@ -121,12 +121,27 @@ jobs:
           OUT_DIR="$RUNNER_TEMP/bench-out"
           mkdir -p "$OUT_DIR"
           python -B .bench/bench.py plan "$MANIFEST"
-          python -B .bench/bench.py run "$MANIFEST" --out "$OUT_DIR/receipt.json" --warmup "$WARMUP" --repeats "$REPEATS" --order "$ORDER"
-          python -B .bench/bench.py replay "$MANIFEST" "$OUT_DIR/receipt.json"
-          python -B .bench/bench.py compare "$MANIFEST" "$OUT_DIR/receipt.json" > "$OUT_DIR/compare.json"
+          RUN_RC=0
+          python -B .bench/bench.py run "$MANIFEST" --out "$OUT_DIR/receipt.json" --warmup "$WARMUP" --repeats "$REPEATS" --order "$ORDER" || RUN_RC=$?
+          if [ ! -s "$OUT_DIR/receipt.json" ]; then
+            echo "No complete receipt produced; benchmark not qualified." >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
           SHA="$(python -B -c 'import hashlib, pathlib, sys; print(hashlib.sha256(pathlib.Path(sys.argv[1]).read_bytes()).hexdigest())' "$OUT_DIR/receipt.json")"
           printf '%s  receipt.json\n' "$SHA" > "$OUT_DIR/receipt.sha256"
           printf 'receipt-sha256=%s\n' "$SHA" >> "$GITHUB_OUTPUT"
+          REPLAY_RC=0
+          python -B .bench/bench.py replay "$MANIFEST" "$OUT_DIR/receipt.json" > "$OUT_DIR/replay.json" || REPLAY_RC=$?
+          if [ "$REPLAY_RC" -ne 0 ]; then
+            echo "Receipt replay failed; benchmark not qualified." >> "$GITHUB_STEP_SUMMARY"
+            exit "$REPLAY_RC"
+          fi
+          COMPARE_RC=0
+          python -B .bench/bench.py compare "$MANIFEST" "$OUT_DIR/receipt.json" > "$OUT_DIR/compare.json" || COMPARE_RC=$?
+          if [ ! -s "$OUT_DIR/compare.json" ]; then
+            echo "Comparison did not produce a report; benchmark not qualified." >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
           if [ -f .bench/tools/render_summary.py ]; then
             python -B .bench/tools/render_summary.py "$OUT_DIR/compare.json" >> "$GITHUB_STEP_SUMMARY"
           else
@@ -136,6 +151,9 @@ jobs:
               echo "- Receipt SHA-256: \`$SHA\`"
               echo "- Order: \`$ORDER\` (warmup \`$WARMUP\`, repeats \`$REPEATS\`)"
             } >> "$GITHUB_STEP_SUMMARY"
+          fi
+          if [ "$RUN_RC" -ne 0 ] || [ "$COMPARE_RC" -ne 0 ]; then
+            exit 1
           fi
       - name: Upload benchmark evidence artifact
         if: ${{ !cancelled() }}

@@ -115,7 +115,7 @@ class NWayCohortE2ETests(unittest.TestCase):
                  "--warmup", "1", "--repeats", "2", "--order", "balanced-serial")
 
             rec_a = json.loads(receipt_a.read_text(encoding="utf-8"))
-            self.assertEqual(rec_a["schema"], 2)
+            self.assertEqual(rec_a["schema"], 3)
             self.assertEqual(len(rec_a["schedule"]), 6)
             for slot in rec_a["slots"]:
                 dist = slot["timing_distribution"]
