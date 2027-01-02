@@ -318,10 +318,11 @@ fn run_trishul_snmp(profile_id: &str, context: &Value, cfg: &TimingConfig) -> Re
             let user = trishul_snmp::UsmUser::auth_priv(
                 user_name,
                 trishul_snmp::AuthProtocol::Sha256,
-                auth_pass,
+                trishul_snmp::AuthKey::passphrase(auth_pass.as_bytes()),
                 trishul_snmp::PrivProtocol::Aes128,
-                priv_pass,
-            );
+                trishul_snmp::PrivKey::passphrase(priv_pass.as_bytes()),
+            )
+            .map_err(|e| format!("invalid USM user: {e}"))?;
             let v3 = trishul_snmp::V3Config::new(host, user)
                 .with_port(port)
                 .with_timeout(Duration::from_secs(2));
