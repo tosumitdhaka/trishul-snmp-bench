@@ -13,12 +13,16 @@ if str(ROOT) not in sys.path:
 
 from core import common
 
+SIDECAR_FILENAMES = frozenset({"manifest.json", "oid_index.json"})
+
 STAGE_BY_PROFILE = {
     "smi.v2.parse": "parse",
     "smi.v2.load": "load",
     "smi.v2.emit": "emit",
     "smi.v2.compile.local-dependency": "emit",
     "smi.v2.compile.corpus": "emit",
+    "smi.v2.coverage.corpus": "emit",
+    "smi.v2.interop.bundle": "emit",
     "smi.v2.parity.strict-permissive": "emit",
     "smi.v2.determinism.cold": "emit",
     "smi.v2.ir.validate": "emit",
@@ -26,8 +30,8 @@ STAGE_BY_PROFILE = {
 
 BINARIES = {
     "tsmi-py": ("tsmi", "trishul-smi"),
-    "tsmi-rust": ("tsmi-rust", "trishul-smi"),
-    "trishul-smi": ("trishul-smi",),  # backwards-compatible alias
+    "tsmi-rust": ("tsmi", "tsmi-rust", "trishul-smi"),
+    "trishul-smi": ("tsmi", "trishul-smi"),  # backwards-compatible alias
     "smidump": ("smidump",),
     "pysmi-cli": ("mibdump",),
 }
@@ -59,12 +63,29 @@ def _resolve_binary(tool: str, which=shutil.which) -> str | None:
     return None
 
 
+def _tsmi_subcommand(context: dict) -> str:
+    sub = context.get("subcommand", "compile")
+    if sub not in {"compile", "lint", "check"}:
+        raise ValueError(f"unsupported tsmi subcommand: {sub!r}")
+    return sub
+
+
 def _cli_args(tool: str, binary: str, stage: str, context: dict) -> list[str]:
     source = context.get("source") or context.get("mib_dir")
     output = context.get("output")
     target = context.get("target")
     subjects = context.get("subjects")
+    targets = context.get("targets")
     mib_file = context.get("mib_path", "")
+    mode = context.get("mode", "strict")
+    cache_mode = context.get("cache_mode", "cold")
+    cache_dir = context.get("cache_dir")
+    no_texts = bool(context.get("no_texts", False))
+
+    if mode not in {"strict", "permissive"}:
+        raise ValueError(f"unsupported SMI mode: {mode!r}")
+    if cache_mode not in {"cold", "warm", "offline"}:
+        raise ValueError(f"unsupported SMI cache_mode: {cache_mode!r}")
 
     if tool == "smidump":
         fmt = "identifiers" if stage == "parse" else ("tree" if stage == "load" else "python")
@@ -81,32 +102,18 @@ def _cli_args(tool: str, binary: str, stage: str, context: dict) -> list[str]:
             args.extend(positionals)
         return args
 
-    if tool == "tsmi-py":
-        args = [binary, "compile", "--cache-dir", ""]
-        if source:
-            args.extend(["--mib-dir", _guard_arg(source, "source")])
-        if output:
-            args.extend(["--output-dir", _guard_arg(output, "output")])
-        positionals = []
-        if subjects and isinstance(subjects, list):
-            positionals.extend(_guard_arg(s, "subject") for s in subjects)
-        elif target:
-            positionals.append(_guard_arg(target, "target"))
-        elif mib_file:
-            positionals.append(_guard_arg(mib_file, "mib_path"))
-        if positionals:
-            args.append("--")
-            args.extend(positionals)
-        return args
-
     if tool == "pysmi-cli":
         args = [binary, "--quiet", "--destination-format=json", "--rebuild", "--disable-fuzzy-source"]
+        if no_texts:
+            args.append("--no-mib-texts")
         if source:
             args.append(f"--mib-source=file://{_guard_arg(source, 'source')}")
         if output:
             args.append(f"--destination-directory={_guard_arg(output, 'output')}")
         positionals = []
-        if subjects and isinstance(subjects, list):
+        if targets and isinstance(targets, list):
+            positionals.extend(_guard_arg(t, "target") for t in targets)
+        elif subjects and isinstance(subjects, list):
             positionals.extend(_guard_arg(s, "subject") for s in subjects)
         elif target:
             positionals.append(_guard_arg(target, "target"))
@@ -114,16 +121,41 @@ def _cli_args(tool: str, binary: str, stage: str, context: dict) -> list[str]:
             args.extend(positionals)
         return args
 
-    # tsmi-rust / trishul-smi native CLI
-    args = [binary, stage]
-    if source:
-        args.extend(["--mib-dir", _guard_arg(source, "source")])
-    if output:
-        args.extend(["--output-dir", _guard_arg(output, "output")])
+    # tsmi-py, tsmi-rust, and trishul-smi all share the released `tsmi compile|lint|check` CLI contract.
+    subcmd = _tsmi_subcommand(context)
+    args = [binary, subcmd]
+    if subcmd == "compile":
+        if cache_mode == "cold":
+            args.extend(["--cache-dir", ""])
+        elif cache_dir:
+            args.extend(["--cache-dir", _guard_arg(cache_dir, "cache_dir")])
+        args.extend(["--format", "json", "--reproducible"])
+        if tool in {"tsmi-rust", "trishul-smi"}:
+            args.extend(["--jobs", "1"])
+        if mode == "permissive":
+            args.append("--permissive")
+        if no_texts:
+            args.append("--no-texts")
+        if source:
+            args.extend(["--mib-dir", _guard_arg(source, "source")])
+        if output:
+            args.extend(["--output-dir", _guard_arg(output, "output")])
+    elif subcmd == "lint":
+        args.extend(["--format", "json"])
+        if source:
+            args.extend(["--mib-dir", _guard_arg(source, "source")])
+    else:  # check
+        args.extend(["--format", "json"])
+        if mode == "permissive":
+            args.append("--permissive")
+        if source:
+            args.extend(["--mib-dir", _guard_arg(source, "source")])
+
     positionals = []
-    if subjects and isinstance(subjects, list):
-        for s in subjects:
-            positionals.append(_guard_arg(s, "subject"))
+    if targets and isinstance(targets, list):
+        positionals.extend(_guard_arg(t, "target") for t in targets)
+    elif subjects and isinstance(subjects, list):
+        positionals.extend(_guard_arg(s, "subject") for s in subjects)
     elif target:
         positionals.append(_guard_arg(target, "target"))
     elif mib_file:
@@ -161,17 +193,57 @@ def _clear_output_dir(output: str | None) -> None:
                 child.unlink()
 
 
-def _collect_output_evidence(output: str | None) -> tuple[list[str], dict[str, str], dict[str, str]]:
+def _extract_ir_symbols(doc: dict) -> dict[str, dict]:
+    if not isinstance(doc, dict):
+        return {}
+    if "meta" in doc and isinstance(doc["meta"], dict) and "module" in doc["meta"]:
+        objects = {k: v for k, v in doc.items() if k not in ("meta", "imports")}
+    elif isinstance(doc.get("objects"), dict):
+        objects = doc["objects"]
+    else:
+        return {}
+    return {
+        sym: {"oid": obj.get("oid") if isinstance(obj, dict) else None}
+        for sym, obj in objects.items()
+    }
+
+
+def _collect_output_evidence(
+    output: str | None,
+) -> tuple[list[str], dict[str, str], dict[str, str], dict[str, str], dict[str, dict], dict[str, dict]]:
+    """Collect emitted module JSONs (excluding sidecars) and extract real OID symbols from disk."""
     if not output:
-        return [], {}, {}
+        return [], {}, {}, {}, {}, {}
     p = Path(output)
     if not p.is_dir():
-        return [], {}, {}
-    files = sorted(p.glob("*.json"))
-    emitted = [f.stem for f in files]
-    outcomes = {f.stem: "compiled" for f in files}
-    artifact_hashes = {f.name: common.filehash(f) for f in files}
-    return emitted, outcomes, artifact_hashes
+        return [], {}, {}, {}, {}, {}
+    emitted: list[str] = []
+    outcomes: dict[str, str] = {}
+    artifact_hashes: dict[str, str] = {}
+    sidecars: dict[str, str] = {}
+    all_symbols: dict[str, dict] = {}
+    module_records: dict[str, dict] = {}
+
+    for f in sorted(p.glob("*.json")):
+        if not f.is_file() or f.is_symlink():
+            continue
+        h = common.filehash(f)
+        if f.name in SIDECAR_FILENAMES:
+            sidecars[f.name] = h
+            continue
+        emitted.append(f.stem)
+        outcomes[f.stem] = "compiled"
+        artifact_hashes[f.name] = h
+        try:
+            doc = common.parse_strict_json(f.read_bytes())
+            mod_syms = _extract_ir_symbols(doc)
+        except (ValueError, OSError):
+            mod_syms = {}
+        module_records[f.stem] = {"status": "compiled", "symbols": mod_syms}
+        for sym, meta in mod_syms.items():
+            all_symbols[f"{f.stem}::{sym}"] = meta
+
+    return emitted, outcomes, artifact_hashes, sidecars, all_symbols, module_records
 
 
 def serve(
@@ -256,20 +328,26 @@ def serve(
                 "ops": measure_ops,
                 "per_op_ns": per_op_ns,
             }
-            emitted, outcomes, artifact_hashes = _collect_output_evidence(output)
+            emitted, outcomes, artifact_hashes, sidecars, symbols, module_records = _collect_output_evidence(output)
+            obs_extra = {"sidecars": sidecars} if sidecars else {}
             return reply(
                 "ok",
                 timing=timing,
                 stage=stage,
                 tool=tool,
                 target=ctx.get("target", ""),
+                mode=ctx.get("mode", "strict"),
+                cache_mode=ctx.get("cache_mode", "cold"),
                 output_bytes=len(stdout),
                 emitted=emitted,
                 outcomes=outcomes,
                 artifact_hashes=artifact_hashes,
+                symbols=symbols,
+                module_records=module_records,
                 missing=[],
                 warnings=None,
                 failed=[],
+                **obs_extra,
             )
         code, stdout, stderr = runner(argv, b"", extra_env={"SMIPATH": ""})
     except (ValueError, OSError, TypeError, KeyError) as exc:
@@ -277,19 +355,25 @@ def serve(
     if code != 0:
         err = stderr.decode("utf-8", errors="replace").strip()
         return reply("error", f"{tool} exited {code}: {err}")
-    emitted, outcomes, artifact_hashes = _collect_output_evidence(output)
+    emitted, outcomes, artifact_hashes, sidecars, symbols, module_records = _collect_output_evidence(output)
+    obs_extra = {"sidecars": sidecars} if sidecars else {}
     return reply(
         "ok",
         stage=stage,
         tool=tool,
         target=ctx.get("target", ""),
+        mode=ctx.get("mode", "strict"),
+        cache_mode=ctx.get("cache_mode", "cold"),
         output_bytes=len(stdout),
         emitted=emitted,
         outcomes=outcomes,
         artifact_hashes=artifact_hashes,
+        symbols=symbols,
+        module_records=module_records,
         missing=[],
         warnings=None,
         failed=[],
+        **obs_extra,
     )
 
 

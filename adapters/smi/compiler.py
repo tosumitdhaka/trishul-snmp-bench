@@ -14,6 +14,8 @@ if str(ROOT) not in sys.path:
 
 from core.common import parse_strict_json
 
+SIDECAR_FILENAMES = frozenset({"manifest.json", "oid_index.json"})
+
 ENGINES = {
     "trishul_smi": ("trishul-smi", "trishul_smi"),
     "tsmi": ("trishul-smi", "trishul_smi"),
@@ -22,8 +24,36 @@ ENGINES = {
 }
 
 
+def _resolve_compile_options(ctx: dict) -> dict:
+    mode = ctx.get("mode", "strict")
+    if mode not in {"strict", "permissive"}:
+        raise ValueError(f"unsupported SMI mode: {mode!r}")
+    cache_mode = ctx.get("cache_mode", "cold")
+    if cache_mode not in {"cold", "warm", "offline"}:
+        raise ValueError(f"unsupported SMI cache_mode: {cache_mode!r}")
+    cache_dir = None if cache_mode == "cold" else ctx.get("cache_dir")
+    no_texts = bool(ctx.get("no_texts", False))
+    targets = ctx.get("targets")
+    if not targets:
+        target = ctx.get("target")
+        targets = [target] if target else []
+    return {
+        "mode": mode,
+        "permissive": mode == "permissive",
+        "cache_mode": cache_mode,
+        "cache_dir": Path(cache_dir) if cache_dir else None,
+        "no_texts": no_texts,
+        "targets": list(targets),
+    }
+
+
 def compile_local(engine, package, ctx):
-    src, out, target = Path(ctx["source"]), Path(ctx["output"]), ctx["target"]
+    src, out = Path(ctx["source"]), Path(ctx["output"])
+    opts = _resolve_compile_options(ctx)
+    targets = opts["targets"]
+    if not targets:
+        raise ValueError("at least one target module is required")
+
     if engine == "pysmi":
         from pysmi.codegen import JsonCodeGen
         from pysmi.compiler import MibCompiler
@@ -36,7 +66,7 @@ def compile_local(engine, package, ctx):
             FileWriter(str(out)).set_options(suffix=".json"),
         )
         compiler.add_sources(FileReader(str(src)))  # no borrowers, searchers or online reader
-        results = compiler.compile(target, genTexts=True)
+        results = compiler.compile(*targets, genTexts=not opts["no_texts"])
         return (
             {k: str(v) for k, v in results.items()},
             [k for k, v in results.items() if getattr(v, "error", None) or str(v) == "missing"],
@@ -44,27 +74,31 @@ def compile_local(engine, package, ctx):
         )
     if engine in ("tsmi", "trishul_smi"):
         # Only explicitly registered readers are used by the compiler API.
-        conf = package.CompilerConfig(
-            output_dir=out,
-            formats=["json"],
-            cache_dir=None,
-            reproducible=True,
-            permissive=False,
-        )
+        conf_kwargs = {
+            "output_dir": out,
+            "formats": ["json"],
+            "cache_dir": opts["cache_dir"],
+            "reproducible": True,
+            "permissive": opts["permissive"],
+        }
+        if opts["no_texts"]:
+            conf_kwargs["no_texts"] = True
+        conf = package.CompilerConfig(**conf_kwargs)
         results = asyncio.run(
-            package.MibCompiler(conf).add_reader(package.FileReader(src)).compile(target)
+            package.MibCompiler(conf).add_reader(package.FileReader(src)).compile(*targets)
         )
         clean = [(r.name, r.status, r.missing_dependencies, r.warnings, r.error) for r in results]
     else:
-        results = package.compile_modules(
-            [target],
-            [str(src)],
-            output_dir=str(out),
-            reproducible=True,
-            permissive=False,
-            cache_dir=None,
-            jobs=1,
-        )
+        call_kwargs = {
+            "output_dir": str(out),
+            "reproducible": True,
+            "permissive": opts["permissive"],
+            "cache_dir": str(opts["cache_dir"]) if opts["cache_dir"] else None,
+            "jobs": 1,
+        }
+        if opts["no_texts"]:
+            call_kwargs["no_texts"] = True
+        results = package.compile_modules(targets, [str(src)], **call_kwargs)
         clean = [
             (r["name"], r["status"], r.get("missing_dependencies"), r["warnings"], r.get("error"))
             for r in results
@@ -88,6 +122,20 @@ def compile_local(engine, package, ctx):
 def decode_native(raw):
     """Fail closed on ambiguous or non-finite native JSON via core.common.parse_strict_json."""
     return parse_strict_json(raw)
+
+
+def extract_symbol_oids(engine, data):
+    """Extract {symbol: {'oid': ...}} mapping from emitted native JSON IR."""
+    if engine == "pysmi":
+        objects = {k: v for k, v in data.items() if k not in ("meta", "imports")}
+    else:
+        objects = data.get("objects", {})
+    if not isinstance(objects, dict):
+        return {}
+    return {
+        sym: {"oid": obj.get("oid") if isinstance(obj, dict) else None}
+        for sym, obj in objects.items()
+    }
 
 
 def projection(engine, name, data, subjects):
@@ -184,25 +232,43 @@ def main():
             ctx = request["context"]
             outcomes, missing, warnings, timing = _run_with_timing(engine, package, ctx)
             root = Path(ctx["output"])
-            documents, hashes = {}, {}
-            for path in root.iterdir():
+            documents, hashes, sidecars = {}, {}, {}
+            for path in sorted(root.iterdir(), key=lambda x: x.name):
                 if not path.is_file():
                     continue
                 raw = path.read_bytes()
+                h = sha256(raw).hexdigest()
+                if path.name in SIDECAR_FILENAMES:
+                    sidecars[path.name] = h
+                    continue
                 documents[path.name] = decode_native(raw)
-                hashes[path.name] = sha256(raw).hexdigest()
+                hashes[path.name] = h
+            subjects = ctx.get("subjects") or []
             modules = {
-                name: projection(engine, name, documents[name + ".json"], ctx["subjects"])
-                for name in ctx["subjects"]
+                name: projection(engine, name, documents[name + ".json"], subjects)
+                for name in subjects
+                if (name + ".json") in documents
             }
+            module_records = {}
+            for mod_name, status in outcomes.items():
+                doc = documents.get(mod_name + ".json")
+                rec = {"status": status}
+                if doc is not None:
+                    rec["symbols"] = extract_symbol_oids(engine, doc)
+                module_records[mod_name] = rec
             obs = {
-                "target": ctx["target"],
+                "target": ctx.get("target", ""),
+                "mode": ctx.get("mode", "strict"),
+                "cache_mode": ctx.get("cache_mode", "cold"),
                 "outcomes": outcomes,
                 "missing": missing,
                 "warnings": warnings,
                 "modules": modules,
+                "module_records": module_records,
                 "artifact_hashes": hashes,
             }
+            if sidecars:
+                obs["sidecars"] = sidecars
         result = {"status": "ok", "observed": obs, "reason": ""}
         if timing is not None:
             result["timing"] = timing
