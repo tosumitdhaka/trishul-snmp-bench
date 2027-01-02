@@ -1,6 +1,6 @@
-from pathlib import Path
 import tempfile
 import unittest
+from pathlib import Path
 
 from suites.smi import corpus, ir_validation
 
@@ -93,10 +93,9 @@ class SmiCorpusTests(unittest.TestCase):
         self.assertTrue(any("mode='strict'" in i for i in permissive["issues"]))
 
         for bad_diag in ("not-a-list", {"severity": "error"}, 123, None):
-            with self.subTest(diagnostics=bad_diag):
-                with self.assertRaises(ValueError):
-                    corpus.evaluate_corpus_result(
-                        "adversarial-strict-vs-permissive",
+            with self.subTest(diagnostics=bad_diag), self.assertRaises(ValueError):
+                corpus.evaluate_corpus_result(
+                    "adversarial-strict-vs-permissive",
                         {"mode": "strict", "status": "error", "diagnostics": bad_diag},
                     )
 

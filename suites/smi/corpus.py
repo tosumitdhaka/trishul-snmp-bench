@@ -86,10 +86,10 @@ def evaluate_corpus_result(profile_id: str, observed: dict) -> dict:
     if profile_id not in CORPUS_PROFILES:
         raise ValueError(f"unknown corpus profile: {profile_id!r}")
     if not isinstance(observed, dict):
-        raise ValueError("observed must be a dict")
+        raise ValueError("observed must be a dict")  # noqa: TRY004
     diagnostics = observed.get("diagnostics", [])
     if not isinstance(diagnostics, list):
-        raise ValueError("diagnostics must be a list")
+        raise ValueError("diagnostics must be a list")  # noqa: TRY004
 
     profile = CORPUS_PROFILES[profile_id]
     issues = []

@@ -3,7 +3,7 @@
 
 def _require_str_list(values, name, *, allow_empty=True):
     if not isinstance(values, list):
-        raise ValueError(f"{name} must be a list of non-empty strings")
+        raise ValueError(f"{name} must be a list of non-empty strings")  # noqa: TRY004
     if not allow_empty and not values:
         raise ValueError(f"{name} must be a non-empty list")
     for item in values:
@@ -24,7 +24,7 @@ def _is_numeric_oid(value) -> bool:
 def compute_oid_completeness(symbols: dict[str, dict]) -> dict:
     """Measure absolute numeric OID resolution completeness across extracted symbols."""
     if not isinstance(symbols, dict):
-        raise ValueError("symbols must be a dict mapping symbol name to metadata dict")
+        raise ValueError("symbols must be a dict mapping symbol name to metadata dict")  # noqa: TRY004
 
     resolved_oids = 0
     unresolved_names: list[str] = []
@@ -33,7 +33,7 @@ def compute_oid_completeness(symbols: dict[str, dict]) -> dict:
         if not isinstance(name, str) or not name.strip():
             raise ValueError("symbol names must be non-empty strings")
         if not isinstance(meta, dict):
-            raise ValueError(f"metadata for symbol {name!r} must be a dict")
+            raise ValueError(f"metadata for symbol {name!r} must be a dict")  # noqa: TRY004
         if _is_numeric_oid(meta.get("oid")):
             resolved_oids += 1
         else:

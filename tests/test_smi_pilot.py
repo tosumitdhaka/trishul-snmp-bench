@@ -1,10 +1,10 @@
 import copy
-from hashlib import sha256
 import importlib.util
 import json
-from pathlib import Path
 import tempfile
 import unittest
+from hashlib import sha256
+from pathlib import Path
 from types import SimpleNamespace
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -203,9 +203,11 @@ class SmiPilot(unittest.TestCase):
             good = {"name": "COUNTER-BASE", "status": "compiled", "warnings": []}
             failed = {**good, "status": "failed", "error": "explicit compiler error"}
             for rows in ([failed, good], [good, failed], [good, good]):
-                with self.subTest(engine=engine, rows=rows):
-                    with self.assertRaisesRegex(ValueError, "duplicate compiler module result"):
-                        self.compiler_result(engine, rows)
+                with (
+                    self.subTest(engine=engine, rows=rows),
+                    self.assertRaisesRegex(ValueError, "duplicate compiler module result"),
+                ):
+                    self.compiler_result(engine, rows)
 
     def test_native_json_rejects_duplicate_or_nonfinite_fields(self):
         native = '{"meta":{"module":"CASE"},"reading":{"oid":"1.9.9.9"},"reading":{"oid":"1.3.6"}}'
@@ -213,9 +215,8 @@ class SmiPilot(unittest.TestCase):
         conflicting_exports = '{"module":"CASE","objects":{"reading":{},"reading":{}}}'
         for raw in (native, nested, conflicting_exports, '{"number":NaN}',
                     '{"number":Infinity}', '{"number":1e400}'):
-            with self.subTest(raw=raw):
-                with self.assertRaises(ValueError):
-                    adapter.decode_native(raw.encode())
+            with self.subTest(raw=raw), self.assertRaises(ValueError):
+                adapter.decode_native(raw.encode())
         self.assertEqual(adapter.decode_native(b'{"nested":{"a":1,"b":2}}'), {"nested":{"a":1,"b":2}})
 
     def test_native_projection_rejects_contradictory_symbol_name(self):
@@ -251,6 +252,109 @@ class SmiPilot(unittest.TestCase):
                         path.write_bytes(b"different source")
                     else:
                         path.unlink()
-                    with self.assertRaises((ValueError, FileNotFoundError)):
-                        with suite.prepare(self.profile, private):
-                            self.fail("damaged source entered the workload")
+                    with (
+                        self.assertRaises((ValueError, FileNotFoundError)),
+                        suite.prepare(self.profile, private),
+                    ):
+                        self.fail("damaged source entered the workload")
+
+    def test_wired_v020_profiles_prepare_and_verify(self):
+        with tempfile.TemporaryDirectory() as t:
+            tmp = Path(t)
+            corpus_dir = tmp / "corpus"
+            corpus_dir.mkdir()
+            (corpus_dir / "EXAMPLE.mib").write_text("EXAMPLE DEFINITIONS ::= BEGIN END\n", encoding="utf-8")
+            oracle = tmp / "oracle.json"
+            oracle.write_text(json.dumps({"target": "CASE", "sources": {}, "modules": {}}), encoding="utf-8")
+
+            for work_name in ("work-corpus", "work-parity", "work-det", "work-ir"):
+                (tmp / work_name).mkdir()
+
+            # smi.v2.compile.corpus
+            corpus_profile = {
+                "id": "smi.v2.compile.corpus",
+                "oracle": str(oracle),
+                "params": {"corpus_profile": "rfc-core", "corpus_dir": str(corpus_dir)},
+            }
+            with suite.prepare(corpus_profile, tmp / "work-corpus") as job:
+                self.assertEqual(job.context["corpus_profile"], "rfc-core")
+                fixture = job.finish()
+            res = suite.verify(corpus_profile, fixture, {"mode": "strict", "diagnostics": []})
+            self.assertTrue(res["corpus_report"]["passed"])
+
+            # smi.v2.parity.strict-permissive
+            parity_profile = {"id": "smi.v2.parity.strict-permissive", "oracle": str(oracle), "params": {}}
+            with suite.prepare(parity_profile, tmp / "work-parity") as job:
+                self.assertEqual(job.context["fixture"], "malformed_strict_edge")
+                fixture = job.finish()
+            res = suite.verify(
+                parity_profile,
+                fixture,
+                {
+                    "strict": {"status": "error", "diagnostics": [{"severity": "error"}]},
+                    "permissive": {
+                        "status": "compiled",
+                        "diagnostics": [{"severity": "warning"}],
+                        "total_symbols": 1,
+                        "resolved_oids": 1,
+                    },
+                },
+            )
+            self.assertEqual(res["comparison"], "functional-only")
+
+            # smi.v2.determinism.cold
+            det_profile = {"id": "smi.v2.determinism.cold", "oracle": str(oracle), "params": {"runs": 2}}
+            with suite.prepare(det_profile, tmp / "work-det") as job:
+                self.assertEqual(job.context["runs"], 2)
+                fixture = job.finish()
+            res = suite.verify(det_profile, fixture, {"runs": [b'{"a":1}', b'{"a":1}']})
+            self.assertTrue(res["determinism"]["deterministic"])
+
+            # smi.v2.ir.validate
+            ir_profile = {"id": "smi.v2.ir.validate", "oracle": str(oracle), "params": {}}
+            with suite.prepare(ir_profile, tmp / "work-ir") as job:
+                fixture = job.finish()
+            doc = {
+                "schema_version": "1.0",
+                "modules": ["M"],
+                "nodes": [{"module": "M", "symbol": "s", "oid": "1.3.6.1", "kind": "scalar"}],
+                "diagnostics": [],
+            }
+            res = suite.verify(ir_profile, fixture, {"ir": doc})
+            self.assertTrue(res["ir_validation"]["valid"])
+
+    def test_compiler_steady_state_timing_contract(self):
+        with tempfile.TemporaryDirectory() as t:
+            calls = []
+            original = adapter.compile_local
+
+            def fake_compile(engine, package, ctx):
+                calls.append(engine)
+                return {"CASE": "compiled"}, [], 0
+
+            adapter.compile_local = fake_compile
+            try:
+                outcomes, missing, warnings, timing = adapter._run_with_timing(
+                    "trishul_smi",
+                    SimpleNamespace(),
+                    {
+                        "source": t,
+                        "output": t,
+                        "target": "CASE",
+                        "timing_scope": "steady-state",
+                        "warmup_ops": 2,
+                        "measure_ops": 3,
+                    },
+                )
+            finally:
+                adapter.compile_local = original
+
+            self.assertEqual(outcomes, {"CASE": "compiled"})
+            self.assertEqual(missing, [])
+            self.assertEqual(warnings, 0)
+            self.assertEqual(len(calls), 5)
+            self.assertEqual(timing["scope"], "steady-state")
+            self.assertEqual(timing["ops"], 3)
+            self.assertEqual(len(timing["per_op_ns"]), 3)
+            self.assertGreaterEqual(timing["elapsed_ns"], sum(timing["per_op_ns"]))
+

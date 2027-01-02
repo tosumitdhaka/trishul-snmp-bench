@@ -1,9 +1,9 @@
 """Protocol-1 wrapper for native SMI CLIs (trishul-smi, smidump) with SMIPATH isolation."""
 import json
-from pathlib import Path
-import re
 import shutil
 import sys
+import time
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
@@ -16,6 +16,10 @@ STAGE_BY_PROFILE = {
     "smi.v2.load": "load",
     "smi.v2.emit": "emit",
     "smi.v2.compile.local-dependency": "emit",
+    "smi.v2.compile.corpus": "emit",
+    "smi.v2.parity.strict-permissive": "emit",
+    "smi.v2.determinism.cold": "emit",
+    "smi.v2.ir.validate": "emit",
 }
 
 BINARIES = {
@@ -23,7 +27,7 @@ BINARIES = {
     "smidump": "smidump",
 }
 
-_VERSION_RE = re.compile(r"([0-9]+\.[0-9]+(?:\.[0-9A-Za-z._-]+)?)")
+_VERSION_PATTERN = r"(?P<version>[0-9]+\.[0-9]+(?:\.[0-9A-Za-z._-]+)?)"
 
 
 def _guard_arg(value: str, label: str) -> str:
@@ -75,15 +79,21 @@ def _cli_args(tool: str, binary: str, stage: str, context: dict) -> list[str]:
 
 
 def _detect_version(binary: str, runner=common.run_process) -> str:
+    if runner is common.run_process:
+        try:
+            return common.detect_cli_version([binary, "--version"], _VERSION_PATTERN)
+        except (ValueError, OSError):
+            return "unknown"
     try:
         code, stdout, stderr = runner([binary, "--version"], b"", extra_env={"SMIPATH": ""})
     except (ValueError, OSError):
         return "unknown"
+    if code != 0:
+        return "unknown"
+    import re
     text = (stdout + b"\n" + stderr).decode("utf-8", errors="replace")
-    m = _VERSION_RE.search(text)
-    if m:
-        return m.group(1)
-    return "unknown"
+    m = re.search(_VERSION_PATTERN, text)
+    return m.group("version") if m else "unknown"
 
 
 def serve(
@@ -95,9 +105,17 @@ def serve(
 ) -> dict:
     ident: dict = {}
 
-    def reply(status: str, reason: str = "", **observed) -> dict:
-        return {"protocol": 1, "status": status, "reason": reason,
-                "identity": ident, "observed": observed}
+    def reply(status: str, reason: str = "", timing: dict | None = None, **observed) -> dict:
+        out = {
+            "protocol": 1,
+            "status": status,
+            "reason": reason,
+            "identity": ident,
+            "observed": observed,
+        }
+        if timing is not None:
+            out["timing"] = timing
+        return out
 
     if tool not in BINARIES:
         return reply("error", f"unknown SMI CLI tool: {tool!r}")
@@ -124,8 +142,40 @@ def serve(
     if req["op"] == "probe":
         return reply("ok", stage=stage)
 
+    ctx = req.get("context", {})
+    timing_scope = ctx.get("timing_scope", "startup-inclusive")
     try:
-        argv = _cli_args(tool, binary, stage, req.get("context", {}))
+        argv = _cli_args(tool, binary, stage, ctx)
+        if timing_scope == "steady-state":
+            warmup_ops = ctx.get("warmup_ops", 0)
+            measure_ops = ctx.get("measure_ops", 1)
+            if type(warmup_ops) is not int or warmup_ops < 0:
+                return reply("error", "warmup_ops must be a non-negative integer")
+            if type(measure_ops) is not int or measure_ops < 1:
+                return reply("error", "measure_ops must be a positive integer")
+            for _ in range(warmup_ops):
+                wcode, _, werr = runner(argv, b"", extra_env={"SMIPATH": ""})
+                if wcode != 0:
+                    err = werr.decode("utf-8", errors="replace").strip()
+                    return reply("error", f"{tool} exited {wcode}: {err}")
+            per_op_ns = []
+            stdout = b""
+            t_start = time.perf_counter_ns()
+            for _ in range(measure_ops):
+                op_start = time.perf_counter_ns()
+                code, stdout, stderr = runner(argv, b"", extra_env={"SMIPATH": ""})
+                if code != 0:
+                    err = stderr.decode("utf-8", errors="replace").strip()
+                    return reply("error", f"{tool} exited {code}: {err}")
+                per_op_ns.append(max(1, time.perf_counter_ns() - op_start))
+            elapsed_ns = max(sum(per_op_ns), time.perf_counter_ns() - t_start)
+            timing = {
+                "scope": "steady-state",
+                "elapsed_ns": elapsed_ns,
+                "ops": measure_ops,
+                "per_op_ns": per_op_ns,
+            }
+            return reply("ok", timing=timing, stage=stage, tool=tool, output_bytes=len(stdout))
         code, stdout, stderr = runner(argv, b"", extra_env={"SMIPATH": ""})
     except (ValueError, OSError, TypeError, KeyError) as exc:
         return reply("error", f"{type(exc).__name__}: {exc}")
@@ -153,9 +203,14 @@ def main(argv: list[str] | None = None) -> int:
         req = json.load(sys.stdin)
         print(json.dumps(serve(tool_arg, req)))
         return 0
-    except Exception as exc:
-        print(json.dumps({"protocol": 1, "status": "error", "reason": f"{type(exc).__name__}: {exc}",
-                          "identity": {}, "observed": {}}))
+    except Exception as exc:  # noqa: BLE001
+        print(json.dumps({
+            "protocol": 1,
+            "status": "error",
+            "reason": f"{type(exc).__name__}: {exc}",
+            "identity": {},
+            "observed": {},
+        }))
         return 1
 
 
