@@ -76,8 +76,15 @@ class CliAdaptersV020Tests(unittest.TestCase):
         self.assertIn("--mib-dir", argv_py)
         self.assertIn("--output-dir", argv_py)
 
-        argv_rust = native_smi_cli._cli_args("tsmi-rust", "/bin/tsmi-rust", "emit", ctx)
-        self.assertEqual(argv_rust[:2], ["/bin/tsmi-rust", "emit"])
+        for deprecated in ("tsmi-rust", "trishul-smi"):
+            with self.assertRaisesRegex(ValueError, "SHA-bound"):
+                native_smi_cli._cli_args(deprecated, "/bin/tsmi-rust", "emit", ctx)
+            def never_lookup(_name):
+                self.fail("deprecated wrapper attempted PATH lookup")
+            result = native_smi_cli.serve(deprecated, {"protocol": 1, "op": "run",
+                "profile": {"id": "smi.v2.compile.local-dependency"}, "context": ctx}, which=never_lookup)
+            self.assertEqual(result["status"], "unsupported")
+            self.assertIn("SHA-bound", result["reason"])
 
         argv_pysmi = native_smi_cli._cli_args("pysmi-cli", "/bin/mibdump", "emit", ctx)
         self.assertIn("--destination-format=json", argv_pysmi)

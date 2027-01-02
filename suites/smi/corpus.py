@@ -103,6 +103,13 @@ def evaluate_corpus_result(profile_id: str, observed: dict) -> dict:
 
     modules = observed.get("modules", [])
     collisions = detect_case_collisions(modules)
+    if profile["require_oids"]:
+        if not modules or not symbols:
+            issues.append("missing corpus/module evidence; empty is not verified type-only")
+        elif not oid_stats["all_resolved"]:
+            issues.append("incomplete numeric OID syntax coverage")
+        elif not all(meta.get("anchor_verified") is True for meta in symbols.values()):
+            issues.append("absolute OID source-anchor evidence missing")
     if profile["check_case_collisions"] and collisions:
         issues.append(f"Issue #25 case collision detected: {collisions}")
 

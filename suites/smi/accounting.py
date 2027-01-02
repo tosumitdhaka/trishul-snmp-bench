@@ -16,13 +16,18 @@ def _is_numeric_oid(value) -> bool:
     if not isinstance(value, str) or not value:
         return False
     parts = value.split(".")
-    if len(parts) < 2:
+    if not 2 <= len(parts) <= 128 or not all(
+        1 <= len(p) <= 10 and p.isascii() and p.isdigit()
+        and (len(p) == 1 or not p.startswith("0")) for p in parts
+    ):
         return False
-    return all(part.isascii() and part.isdigit() for part in parts)
+    arcs = [int(part) for part in parts]
+    return (arcs[0] <= 2 and (arcs[0] == 2 or arcs[1] < 40)
+            and all(arc <= 4294967295 for arc in arcs))
 
 
 def compute_oid_completeness(symbols: dict[str, dict]) -> dict:
-    """Measure absolute numeric OID resolution completeness across extracted symbols."""
+    """Screen dotted OID syntax; only independent source/anchor proof establishes resolution."""
     if not isinstance(symbols, dict):
         raise ValueError("symbols must be a dict mapping symbol name to metadata dict")  # noqa: TRY004
 

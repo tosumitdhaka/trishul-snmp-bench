@@ -11,6 +11,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from core.common import parse_strict_json
+from suites.smi import coverage
 
 
 def _load_sibling(name: str):
@@ -50,6 +51,8 @@ except ImportError:
     verify_cold_determinism = _parity.verify_cold_determinism
     verify_downstream_oid_lookup = _parity.verify_downstream_oid_lookup
 
+UNTIMED_PROFILES = frozenset({coverage.PROFILE})
+
 LOCAL_DEP_PROFILE = "smi.v2.compile.local-dependency"
 CORPUS_PROFILE = "smi.v2.compile.corpus"
 PARITY_PROFILE = "smi.v2.parity.strict-permissive"
@@ -62,6 +65,7 @@ ALL_PROFILES = (
     PARITY_PROFILE,
     DETERMINISM_PROFILE,
     IR_VALIDATE_PROFILE,
+    coverage.PROFILE,
 )
 
 ROLE_MAP = {
@@ -187,6 +191,27 @@ def prepare(profile, workdir):
     root.mkdir()
     out = Path(workdir) / "mib-output"
     out.mkdir()
+
+    if profile_id == coverage.PROFILE:
+        require(params.get("timing_scope") != "steady-state", "coverage is not a timing workload")
+        coverage.target_manifest(lock)
+        standards = Path(profile["oracle"]).parent / params.get("standards_dir", ".")
+        for name, expected in lock["sources"].items():
+            src = (Path(__file__).parent / "fixtures" if name.endswith(".mib") else standards) / name
+            require(not src.is_symlink() and src.is_file(), f"missing coverage source: {name}")
+            require(src.stat().st_size <= coverage.MAX_FILE_BYTES, "coverage input exceeds bound")
+            content = src.read_bytes()
+            require(sha256(content).hexdigest() == expected, f"changed source: {name}")
+            (root / name).write_bytes(content)
+        ctx = coverage.context(lock, params.get("mode"), root, out)
+        class CoverageSession:
+            context = ctx
+
+            def finish(self):
+                return coverage.collect(lock, root, out)
+
+        yield CoverageSession()
+        return
 
     if profile_id == LOCAL_DEP_PROFILE:
         oracle_dir = Path(profile["oracle"]).parent
@@ -344,6 +369,10 @@ def verify(profile, fixture, observed):
 
     if profile_id == LOCAL_DEP_PROFILE:
         return _verify_local_dependency(lock, fixture, observed)
+
+    if profile_id == coverage.PROFILE:
+        require(params.get("timing_scope") != "steady-state", "coverage is not a timing workload")
+        return coverage.evaluate(lock, params.get("mode"), fixture, observed)
 
     if profile_id == CORPUS_PROFILE:
         corpus_profile = params.get("corpus_profile", "rfc-core")

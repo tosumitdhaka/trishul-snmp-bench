@@ -11,9 +11,5 @@
     "native_smi_cli.py",
     "pysmi-cli"
   ],
-  "capabilities": [
-    "smi.v2.compile.local-dependency",
-    "smi.v2.compile.corpus",
-    "smi.v2.determinism.cold"
-  ]
+  "capabilities": []
 }

@@ -279,8 +279,9 @@ class SmiPilot(unittest.TestCase):
             with suite.prepare(corpus_profile, tmp / "work-corpus") as job:
                 self.assertEqual(job.context["corpus_profile"], "rfc-core")
                 fixture = job.finish()
-            res = suite.verify(corpus_profile, fixture, {"mode": "strict", "diagnostics": []})
-            self.assertTrue(res["corpus_report"]["passed"])
+            # The former empty-observation success was vacuous, and is now fail-closed.
+            with self.assertRaisesRegex(ValueError, "missing corpus/module evidence"):
+                suite.verify(corpus_profile, fixture, {"mode": "strict", "diagnostics": []})
 
             # smi.v2.parity.strict-permissive
             parity_profile = {"id": "smi.v2.parity.strict-permissive", "oracle": str(oracle), "params": {}}
