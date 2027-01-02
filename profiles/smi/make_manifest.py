@@ -1,12 +1,12 @@
 """Build a manifest from user-selected local installs and the public inspect command."""
 import argparse
-from copy import deepcopy
 import json
 import os
-from pathlib import Path
 import subprocess
 import sys
 import tempfile
+from copy import deepcopy
+from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -33,6 +33,8 @@ def main():
     arms = []
     config = json.loads(args.arms.read_text())
     for arm in config["arms"]:
+        if arm["adapter"] not in {"trishul_smi", "trishul_smi_rust_py", "pysmi"}:
+            raise ValueError("no SMI driver for requested adapter")
         runtime = (args.venvs / arm["runtime"]).absolute()
         packages = [deepcopy(config["materials"][p]) for p in arm["packages"]]
         for pkg in packages:
@@ -46,8 +48,6 @@ def main():
         lock["runtime"] = relative(runtime)
         for pkg in lock["packages"]:
             pkg["wheel"]["path"] = relative(pkg["wheel"]["path"])
-        if arm["adapter"] not in {"tsmi", "binding", "pysmi"}:
-            raise ValueError("no SMI driver for requested adapter")
         arms.append({"id": arm["id"], "adapter": relative(ROOT / "adapters" / "smi" /
                      (arm["adapter"] + ".json")), "identity": lock})
     pins = [{"path": relative((suite / "fixtures" if n.endswith(".mib") else standards) / n),
