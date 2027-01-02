@@ -1,1 +1,0 @@
-{"id":"manager","protocol":1,"interface":"python-api","cohort":"python-snmp-typed","argv":["{runtime}","-I","-B","client.py","manager"],"capabilities":["snmp.v2c.get.integer","snmp.v2c.get.mixed","snmp.v2c.get.mixed-values"]}

@@ -2,7 +2,7 @@
   "id": "trishul-snmp-rust-py",
   "protocol": 1,
   "interface": "python-native-binding",
-  "cohort": "python-snmp-values",
+  "cohort": "snmp-python-pyo3",
   "argv": ["{runtime}", "-I", "-B", "python_clients.py", "trishul_snmp_rust_py"],
   "capabilities": [
     "snmp.v2c.get.integer",

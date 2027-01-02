@@ -4,9 +4,11 @@ import importlib
 import importlib.metadata
 import json
 import sys
+import time
 
 V2C_GET_INT = "snmp.v2c.get.integer"
 V2C_GET_MIXED = "snmp.v2c.get.mixed"
+V2C_GET_MIXED_TYPED = "snmp.v2c.get.mixed-typed"
 V2C_GET_MIXED_VALUES = "snmp.v2c.get.mixed-values"
 V2C_GET_BATCH20 = "snmp.v2c.get.batch20"
 V2C_GET_CONCURRENT32 = "snmp.v2c.get.concurrent32"
@@ -16,7 +18,14 @@ FLAVORS = {
     "trishul_snmp": (
         "trishul-snmp",
         "trishul_snmp",
-        {V2C_GET_INT, V2C_GET_MIXED, V2C_GET_BATCH20, V2C_GET_CONCURRENT32},
+        {
+            V2C_GET_INT,
+            V2C_GET_MIXED,
+            V2C_GET_MIXED_TYPED,
+            V2C_GET_MIXED_VALUES,
+            V2C_GET_BATCH20,
+            V2C_GET_CONCURRENT32,
+        },
     ),
     "trishul_snmp_rust_py": (
         "trishul-snmp-rust",
@@ -26,12 +35,28 @@ FLAVORS = {
     "pysnmp_v3arch": (
         "pysnmp",
         "pysnmp",
-        {V2C_GET_INT, V2C_GET_MIXED, V2C_GET_BATCH20, V2C_GET_CONCURRENT32, V1_GET_INT},
+        {
+            V1_GET_INT,
+            V2C_GET_INT,
+            V2C_GET_MIXED,
+            V2C_GET_MIXED_TYPED,
+            V2C_GET_MIXED_VALUES,
+            V2C_GET_BATCH20,
+            V2C_GET_CONCURRENT32,
+        },
     ),
     "pysnmp_v1arch": (
         "pysnmp",
         "pysnmp",
-        {V2C_GET_INT, V2C_GET_MIXED, V2C_GET_BATCH20, V2C_GET_CONCURRENT32, V1_GET_INT},
+        {
+            V1_GET_INT,
+            V2C_GET_INT,
+            V2C_GET_MIXED,
+            V2C_GET_MIXED_TYPED,
+            V2C_GET_MIXED_VALUES,
+            V2C_GET_BATCH20,
+            V2C_GET_CONCURRENT32,
+        },
     ),
     "puresnmp": (
         "puresnmp",
@@ -43,6 +68,21 @@ FLAVORS = {
 
 def _oid_tuple(oid: str) -> tuple[int, ...]:
     return tuple(int(p) for p in oid.strip(".").split("."))
+
+
+def _timing_params(c: dict) -> tuple[bool, int, int]:
+    scope = c.get("timing_scope", "startup-inclusive")
+    if scope == "steady-state":
+        warmup = c.get("warmup_ops", 0)
+        measure = c.get("measure_ops", c.get("count", 1))
+        if type(warmup) is not int or warmup < 0:
+            raise ValueError("warmup_ops must be a non-negative integer")
+        if type(measure) is not int or measure < 1:
+            raise ValueError("measure_ops must be a positive integer")
+        return True, warmup, measure
+    if scope != "startup-inclusive":
+        raise ValueError(f"unsupported timing_scope: {scope!r}")
+    return False, 0, c.get("count", 1)
 
 
 def _encode_trishul_varbinds(varbinds, IntegerValue, OctetStringValue):
@@ -72,124 +112,242 @@ def _encode_pysnmp_varbinds(result, Integer32, OctetString):
     return rows
 
 
-async def _run_trishul_snmp(profile: str, c: dict) -> list:
-    from trishul_snmp import V2cManager, IntegerValue, OctetStringValue
-    m = V2cManager(host=c["host"], port=c["port"], community=c.get("community", "public"),
-                   retries=0, timeout=1)
+async def _run_trishul_snmp(profile: str, c: dict) -> tuple[list, dict | None]:
+    from trishul_snmp import IntegerValue, OctetStringValue, V2cManager
+
+    steady, warmup, measure = _timing_params(c)
+    m = V2cManager(
+        host=c["host"],
+        port=c["port"],
+        community=c.get("community", "public"),
+        retries=0,
+        timeout=1,
+    )
     replies = []
+    timing = None
     await m.open()
     try:
         oids = [_oid_tuple(s) for s in c["oids"]]
-        count = c.get("count", 1)
-        if profile == V2C_GET_CONCURRENT32:
-            results = await asyncio.gather(*[m.get(*oids) for _ in range(count)])
+        if steady:
+            for _ in range(warmup):
+                res = await m.get(*oids)
+                if int(res.error_status) or int(res.error_index):
+                    raise ValueError("SNMP status/index")
+            per_op_ns = []
+            t_start = time.perf_counter_ns()
+            for _ in range(measure):
+                t0 = time.perf_counter_ns()
+                res = await m.get(*oids)
+                dt = max(1, time.perf_counter_ns() - t0)
+                per_op_ns.append(dt)
+                if int(res.error_status) or int(res.error_index):
+                    raise ValueError("SNMP status/index")
+                replies.append(_encode_trishul_varbinds(res.varbinds, IntegerValue, OctetStringValue))
+            elapsed_ns = max(sum(per_op_ns), time.perf_counter_ns() - t_start, 1)
+            timing = {
+                "scope": "steady-state",
+                "elapsed_ns": elapsed_ns,
+                "ops": measure,
+                "per_op_ns": per_op_ns,
+            }
         else:
-            results = [await m.get(*oids) for _ in range(count)]
-        for res in results:
-            if int(res.error_status) or int(res.error_index):
-                raise ValueError("SNMP status/index")
-            replies.append(_encode_trishul_varbinds(res.varbinds, IntegerValue, OctetStringValue))
+            if profile == V2C_GET_CONCURRENT32:
+                results = await asyncio.gather(*[m.get(*oids) for _ in range(measure)])
+            else:
+                results = [await m.get(*oids) for _ in range(measure)]
+            for res in results:
+                if int(res.error_status) or int(res.error_index):
+                    raise ValueError("SNMP status/index")
+                replies.append(_encode_trishul_varbinds(res.varbinds, IntegerValue, OctetStringValue))
     finally:
         await m.close()
-    return replies
+    return replies, timing
 
 
-def _run_trishul_rust_py(profile: str, c: dict) -> list:
+def _run_trishul_rust_py(profile: str, c: dict) -> tuple[list, dict | None]:
     from trishul_snmp_rust import V2cClient
-    client = V2cClient(c["host"], port=c["port"], community=c.get("community", "public"),
-                       retries=0, timeout=1)
+
+    steady, warmup, measure = _timing_params(c)
+    client = V2cClient(
+        c["host"],
+        port=c["port"],
+        community=c.get("community", "public"),
+        retries=0,
+        timeout=1,
+    )
     replies = []
+    timing = None
+
+    def _call():
+        return [client.get(c["oids"][0])] if len(c["oids"]) == 1 else client.get_many(c["oids"])
+
+    def _decode(bindings):
+        rows = []
+        for oid, val in bindings:
+            if type(val) is int:
+                tag, decoded = "python-int", val
+            elif type(val) is bytes:
+                tag, decoded = "python-bytes", val.hex()
+            else:
+                raise ValueError(f"unsupported primitive: {type(val).__name__}")
+            rows.append([oid.strip("."), tag, decoded])
+        return rows
+
     try:
-        for _ in range(c.get("count", 1)):
-            bindings = ([client.get(c["oids"][0])] if len(c["oids"]) == 1
-                        else client.get_many(c["oids"]))
-            rows = []
-            for oid, val in bindings:
-                if type(val) is int:
-                    tag, decoded = "python-int", val
-                elif type(val) is bytes:
-                    tag, decoded = "python-bytes", val.hex()
-                else:
-                    raise ValueError(f"unsupported primitive: {type(val).__name__}")
-                rows.append([oid.strip("."), tag, decoded])
-            replies.append(rows)
+        if steady:
+            for _ in range(warmup):
+                _call()
+            per_op_ns = []
+            t_start = time.perf_counter_ns()
+            for _ in range(measure):
+                t0 = time.perf_counter_ns()
+                bindings = _call()
+                dt = max(1, time.perf_counter_ns() - t0)
+                per_op_ns.append(dt)
+                replies.append(_decode(bindings))
+            elapsed_ns = max(sum(per_op_ns), time.perf_counter_ns() - t_start, 1)
+            timing = {
+                "scope": "steady-state",
+                "elapsed_ns": elapsed_ns,
+                "ops": measure,
+                "per_op_ns": per_op_ns,
+            }
+        else:
+            for _ in range(measure):
+                replies.append(_decode(_call()))
     finally:
         close = getattr(client, "close", None)
         if callable(close):
             close()
-    return replies
+    return replies, timing
 
 
-async def _run_pysnmp_v3arch(profile: str, c: dict) -> list:
+async def _run_pysnmp_v3arch(profile: str, c: dict) -> tuple[list, dict | None]:
     import pysnmp.hlapi.v3arch.asyncio as api
     from pysnmp.proto.rfc1902 import Integer32, OctetString
+
+    steady, warmup, measure = _timing_params(c)
     engine = api.SnmpEngine()
+    timing = None
     try:
         mp = 0 if profile == V1_GET_INT else 1
         auth = api.CommunityData(c.get("community", "public"), mpModel=mp)
         transport = await api.UdpTransportTarget.create((c["host"], c["port"]), timeout=1, retries=0)
         objs = [api.ObjectType(api.ObjectIdentity(oid)) for oid in c["oids"]]
-        count = c.get("count", 1)
-        if profile == V2C_GET_CONCURRENT32:
-            raw_results = await asyncio.gather(*[
-                api.get_cmd(engine, auth, transport, api.ContextData(), *objs, lookupMib=False)
-                for _ in range(count)
-            ])
-        else:
-            raw_results = [
-                await api.get_cmd(engine, auth, transport, api.ContextData(), *objs, lookupMib=False)
-                for _ in range(count)
-            ]
         replies = []
-        for indication, status, index, result in raw_results:
-            if indication is not None or int(status) or int(index):
-                raise ValueError("SNMP indication/status/index")
-            replies.append(_encode_pysnmp_varbinds(result, Integer32, OctetString))
-        return replies
+        if steady:
+            for _ in range(warmup):
+                indication, status, index, _result = await api.get_cmd(
+                    engine, auth, transport, api.ContextData(), *objs, lookupMib=False
+                )
+                if indication is not None or int(status) or int(index):
+                    raise ValueError("SNMP indication/status/index")
+            per_op_ns = []
+            t_start = time.perf_counter_ns()
+            for _ in range(measure):
+                t0 = time.perf_counter_ns()
+                indication, status, index, result = await api.get_cmd(
+                    engine, auth, transport, api.ContextData(), *objs, lookupMib=False
+                )
+                dt = max(1, time.perf_counter_ns() - t0)
+                per_op_ns.append(dt)
+                if indication is not None or int(status) or int(index):
+                    raise ValueError("SNMP indication/status/index")
+                replies.append(_encode_pysnmp_varbinds(result, Integer32, OctetString))
+            elapsed_ns = max(sum(per_op_ns), time.perf_counter_ns() - t_start, 1)
+            timing = {
+                "scope": "steady-state",
+                "elapsed_ns": elapsed_ns,
+                "ops": measure,
+                "per_op_ns": per_op_ns,
+            }
+        else:
+            if profile == V2C_GET_CONCURRENT32:
+                raw_results = await asyncio.gather(*[
+                    api.get_cmd(engine, auth, transport, api.ContextData(), *objs, lookupMib=False)
+                    for _ in range(measure)
+                ])
+            else:
+                raw_results = [
+                    await api.get_cmd(engine, auth, transport, api.ContextData(), *objs, lookupMib=False)
+                    for _ in range(measure)
+                ]
+            for indication, status, index, result in raw_results:
+                if indication is not None or int(status) or int(index):
+                    raise ValueError("SNMP indication/status/index")
+                replies.append(_encode_pysnmp_varbinds(result, Integer32, OctetString))
+        return replies, timing
     finally:
         engine.close_dispatcher()
 
 
-async def _run_pysnmp_v1arch(profile: str, c: dict) -> list:
+async def _run_pysnmp_v1arch(profile: str, c: dict) -> tuple[list, dict | None]:
     import pysnmp.hlapi.v1arch.asyncio as api
     from pysnmp.proto.rfc1902 import Integer32, Null, OctetString
+
+    steady, warmup, measure = _timing_params(c)
     dispatcher = api.SnmpDispatcher()
+    timing = None
     try:
         mp = 0 if profile == V1_GET_INT else 1
         auth = api.CommunityData(c.get("community", "public"), mpModel=mp)
         transport = await api.UdpTransportTarget.create((c["host"], c["port"]), timeout=1, retries=0)
         binds = [(_oid_tuple(s), Null("")) for s in c["oids"]]
-        count = c.get("count", 1)
-        if profile == V2C_GET_CONCURRENT32:
-            raw_results = await asyncio.gather(*[
-                api.get_cmd(dispatcher, auth, transport, *binds, lookupMib=False)
-                for _ in range(count)
-            ])
-        else:
-            raw_results = [
-                await api.get_cmd(dispatcher, auth, transport, *binds, lookupMib=False)
-                for _ in range(count)
-            ]
         replies = []
-        for indication, status, index, result in raw_results:
-            if indication is not None or int(status) or int(index):
-                raise ValueError("SNMP indication/status/index")
-            replies.append(_encode_pysnmp_varbinds(result, Integer32, OctetString))
-        return replies
+        if steady:
+            for _ in range(warmup):
+                indication, status, index, _result = await api.get_cmd(
+                    dispatcher, auth, transport, *binds, lookupMib=False
+                )
+                if indication is not None or int(status) or int(index):
+                    raise ValueError("SNMP indication/status/index")
+            per_op_ns = []
+            t_start = time.perf_counter_ns()
+            for _ in range(measure):
+                t0 = time.perf_counter_ns()
+                indication, status, index, result = await api.get_cmd(
+                    dispatcher, auth, transport, *binds, lookupMib=False
+                )
+                dt = max(1, time.perf_counter_ns() - t0)
+                per_op_ns.append(dt)
+                if indication is not None or int(status) or int(index):
+                    raise ValueError("SNMP indication/status/index")
+                replies.append(_encode_pysnmp_varbinds(result, Integer32, OctetString))
+            elapsed_ns = max(sum(per_op_ns), time.perf_counter_ns() - t_start, 1)
+            timing = {
+                "scope": "steady-state",
+                "elapsed_ns": elapsed_ns,
+                "ops": measure,
+                "per_op_ns": per_op_ns,
+            }
+        else:
+            if profile == V2C_GET_CONCURRENT32:
+                raw_results = await asyncio.gather(*[
+                    api.get_cmd(dispatcher, auth, transport, *binds, lookupMib=False)
+                    for _ in range(measure)
+                ])
+            else:
+                raw_results = [
+                    await api.get_cmd(dispatcher, auth, transport, *binds, lookupMib=False)
+                    for _ in range(measure)
+                ]
+            for indication, status, index, result in raw_results:
+                if indication is not None or int(status) or int(index):
+                    raise ValueError("SNMP indication/status/index")
+                replies.append(_encode_pysnmp_varbinds(result, Integer32, OctetString))
+        return replies, timing
     finally:
         dispatcher.close()
 
 
-async def _run_puresnmp(profile: str, c: dict) -> list:
-    from puresnmp import Client, PyWrapper, V2C
+async def _run_puresnmp(profile: str, c: dict) -> tuple[list, dict | None]:
+    from puresnmp import V2C, Client, PyWrapper
+
+    steady, warmup, measure = _timing_params(c)
     client = PyWrapper(Client(c["host"], V2C(c.get("community", "public")), port=c["port"]))
-    count = c.get("count", 1)
-    if profile == V2C_GET_CONCURRENT32:
-        batches = await asyncio.gather(*[client.multiget(c["oids"]) for _ in range(count)])
-    else:
-        batches = [await client.multiget(c["oids"]) for _ in range(count)]
-    replies = []
-    for values in batches:
+    timing = None
+
+    def _decode(values):
         if len(values) != len(c["oids"]):
             raise ValueError(f"puresnmp reply length mismatch: {len(values)} != {len(c['oids'])}")
         rows = []
@@ -201,8 +359,35 @@ async def _run_puresnmp(profile: str, c: dict) -> list:
             else:
                 raise ValueError(f"unsupported primitive: {type(val).__name__}")
             rows.append([oid.strip("."), tag, decoded])
-        replies.append(rows)
-    return replies
+        return rows
+
+    replies = []
+    if steady:
+        for _ in range(warmup):
+            await client.multiget(c["oids"])
+        per_op_ns = []
+        t_start = time.perf_counter_ns()
+        for _ in range(measure):
+            t0 = time.perf_counter_ns()
+            values = await client.multiget(c["oids"])
+            dt = max(1, time.perf_counter_ns() - t0)
+            per_op_ns.append(dt)
+            replies.append(_decode(values))
+        elapsed_ns = max(sum(per_op_ns), time.perf_counter_ns() - t_start, 1)
+        timing = {
+            "scope": "steady-state",
+            "elapsed_ns": elapsed_ns,
+            "ops": measure,
+            "per_op_ns": per_op_ns,
+        }
+    else:
+        if profile == V2C_GET_CONCURRENT32:
+            batches = await asyncio.gather(*[client.multiget(c["oids"]) for _ in range(measure)])
+        else:
+            batches = [await client.multiget(c["oids"]) for _ in range(measure)]
+        for values in batches:
+            replies.append(_decode(values))
+    return replies, timing
 
 
 RUNNERS = {
@@ -218,8 +403,13 @@ def serve(flavor: str, req: dict) -> dict:
     ident = {}
 
     def reply(status: str, reason: str = "", **observed) -> dict:
-        return {"protocol": 1, "status": status, "reason": reason,
-                "identity": ident, "observed": observed}
+        return {
+            "protocol": 1,
+            "status": status,
+            "reason": reason,
+            "identity": ident,
+            "observed": observed,
+        }
 
     if flavor not in FLAVORS:
         return reply("error", f"unknown adapter flavor: {flavor!r}")
@@ -247,9 +437,16 @@ def serve(flavor: str, req: dict) -> dict:
         return reply("ok")
 
     try:
-        replies = RUNNERS[flavor](profile, req["context"])
-        return reply("ok", replies=replies)
-    except Exception as exc:
+        result = RUNNERS[flavor](profile, req["context"])
+        if isinstance(result, tuple) and len(result) == 2:
+            replies, timing = result
+        else:
+            replies, timing = result, None
+        obs = {"replies": replies}
+        if timing is not None:
+            obs["timing"] = timing
+        return reply("ok", **obs)
+    except Exception as exc:  # noqa: BLE001 - protocol-1 boundary returns JSON error
         return reply("error", f"{type(exc).__name__}: {exc}")
 
 

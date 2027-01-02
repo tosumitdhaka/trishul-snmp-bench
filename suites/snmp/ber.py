@@ -20,6 +20,7 @@ PDU_GET = 0xA0
 PDU_GETNEXT = 0xA1
 PDU_RESPONSE = 0xA2
 PDU_SET = 0xA3
+PDU_TRAP_V1 = 0xA4
 PDU_GETBULK = 0xA5
 PDU_INFORM = 0xA6
 PDU_TRAP_V2 = 0xA7
@@ -253,6 +254,69 @@ def encode_message(
     return encode_tlv(TAG_SEQUENCE, msg_body)
 
 
+def encode_trap_v1(
+    community: bytes | str,
+    enterprise: str,
+    agent_addr: bytes,
+    generic_trap: int,
+    specific_trap: int,
+    timestamp: int,
+    varbinds: list[tuple[str, tuple[int, object]]],
+) -> bytes:
+    """Encode an RFC 1157 SNMPv1 Trap-PDU (tag 0xA4)."""
+    comm = community.encode("utf-8") if isinstance(community, str) else bytes(community)
+    addr = bytes(agent_addr)
+    if len(addr) != 4:
+        raise ValueError("SNMPv1 Trap agent_addr must be 4 bytes")
+    pdu_body = (
+        encode_tlv(TAG_OID, encode_oid(enterprise))
+        + encode_tlv(TAG_IPADDRESS, addr)
+        + encode_tlv(TAG_INTEGER, encode_int(generic_trap))
+        + encode_tlv(TAG_INTEGER, encode_int(specific_trap))
+        + encode_tlv(TAG_TIMETICKS, encode_uint(timestamp))
+        + _encode_varbinds(varbinds)
+    )
+    msg_body = (
+        encode_tlv(TAG_INTEGER, encode_int(0))
+        + encode_tlv(TAG_OCTET_STRING, comm)
+        + encode_tlv(PDU_TRAP_V1, pdu_body)
+    )
+    return encode_tlv(TAG_SEQUENCE, msg_body)
+
+
+def _decode_trap_v1_pdu(praw: bytes) -> dict:
+    etag, eraw, ppos = decode_tlv(praw, 0)
+    atag, araw, ppos = decode_tlv(praw, ppos)
+    gtag, graw, ppos = decode_tlv(praw, ppos)
+    stag, sraw, ppos = decode_tlv(praw, ppos)
+    ttag, traw, ppos = decode_tlv(praw, ppos)
+    if (
+        etag != TAG_OID
+        or atag != TAG_IPADDRESS
+        or len(araw) != 4
+        or gtag != TAG_INTEGER
+        or stag != TAG_INTEGER
+        or ttag != TAG_TIMETICKS
+    ):
+        raise ValueError("malformed SNMPv1 Trap-PDU header")
+    return {
+        "enterprise": decode_oid(eraw),
+        "agent_addr": araw,
+        "generic_trap": decode_int(graw),
+        "specific_trap": decode_int(sraw),
+        "timestamp": decode_uint(traw),
+        "varbinds": _decode_varbinds(praw[ppos:]),
+    }
+
+
+def decode_trap_v1(packet: bytes) -> dict:
+    """Decode an RFC 1157 SNMPv1 Trap-PDU message."""
+    decoded = decode_message(packet)
+    if decoded["pdu_tag"] != PDU_TRAP_V1:
+        raise ValueError(f"expected SNMPv1 Trap PDU (0xA4), got {decoded['pdu_tag']:#x}")
+    return decoded
+
+
 def decode_message(packet: bytes) -> dict:
     tag, msg, end = decode_tlv(packet, 0)
     if tag != TAG_SEQUENCE or end != len(packet):
@@ -260,7 +324,19 @@ def decode_message(packet: bytes) -> dict:
     vtag, vraw, pos = decode_tlv(msg, 0)
     ctag, craw, pos = decode_tlv(msg, pos)
     ptag, praw, pos = decode_tlv(msg, pos)
-    if vtag != TAG_INTEGER or ctag != TAG_OCTET_STRING or ptag not in _PDU_TAGS or pos != len(msg):
+    if vtag != TAG_INTEGER or ctag != TAG_OCTET_STRING or pos != len(msg):
+        raise ValueError("malformed SNMP message envelope")
+    version = decode_int(vraw)
+    if ptag == PDU_TRAP_V1:
+        if version != 0:
+            raise ValueError("SNMPv1 Trap-PDU requires version 0")
+        return {
+            "version": version,
+            "community": craw,
+            "pdu_tag": ptag,
+            **_decode_trap_v1_pdu(praw),
+        }
+    if ptag not in _PDU_TAGS:
         raise ValueError("malformed SNMP message envelope")
     rtag, rraw, ppos = decode_tlv(praw, 0)
     etag, eraw, ppos = decode_tlv(praw, ppos)
@@ -268,7 +344,7 @@ def decode_message(packet: bytes) -> dict:
     if not (rtag == etag == itag == TAG_INTEGER):
         raise ValueError("malformed SNMP PDU header")
     return {
-        "version": decode_int(vraw),
+        "version": version,
         "community": craw,
         "pdu_tag": ptag,
         "req_id": decode_int(rraw),
