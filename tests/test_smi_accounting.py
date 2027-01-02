@@ -52,8 +52,13 @@ class SmiAccountingTests(unittest.TestCase):
         self.assertFalse(partial["zero_oid_failure"])
 
         empty = compute_oid_completeness({})
-        self.assertEqual(empty["completeness_ratio"], 1.0)
-        self.assertTrue(empty["all_resolved"])
+        self.assertEqual(empty["completeness_ratio"], 0.0)
+        self.assertFalse(empty["all_resolved"])
+        self.assertTrue(empty["zero_oid_failure"])
+        type_only = compute_oid_completeness({}, allow_type_only=True)
+        self.assertIsNone(type_only["completeness_ratio"])
+        self.assertEqual(type_only["classification"], "type-only-na")
+        self.assertFalse(type_only["zero_oid_failure"])
 
     def test_oid_completeness_catches_issue_29_zero_oid_failure(self):
         zero = compute_oid_completeness(

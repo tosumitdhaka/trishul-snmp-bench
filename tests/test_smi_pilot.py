@@ -279,7 +279,7 @@ class SmiPilot(unittest.TestCase):
             with suite.prepare(corpus_profile, tmp / "work-corpus") as job:
                 self.assertEqual(job.context["corpus_profile"], "rfc-core")
                 fixture = job.finish()
-            res = suite.verify(corpus_profile, fixture, {"mode": "strict", "diagnostics": []})
+            res = suite.verify(corpus_profile, fixture, {"mode": "strict", "diagnostics": [], "symbols": {"exObj": {"oid": "1.3.6.1.4.1.99999.1"}}})
             self.assertTrue(res["corpus_report"]["passed"])
 
             # smi.v2.parity.strict-permissive

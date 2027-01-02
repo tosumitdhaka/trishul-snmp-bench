@@ -252,3 +252,95 @@ def verify_downstream_oid_lookup(
             raise ValueError(f"reverse lookup mismatch for {expected_oid!r}: got {got_sym!r}, expected {sym!r}")
 
     return {"verified": len(queries), "bidirectional_ok": True}
+
+
+def verify_downstream_bundle_interop(bundle_dir, expected_queries: list[dict]) -> dict:
+    """Load emitted JSON IR files from a bundle directory and verify typed symbol + OID lookup.
+
+    Excludes sidecar files (``manifest.json``, ``oid_index.json``), parses each emitted module
+    JSON, builds a unified OID lookup map, and validates each query's ``module``, ``symbol``,
+    ``oid``, and optional ``syntax``, ``max_access``, and ``enum`` mappings.
+    """
+    import json
+    from pathlib import Path
+
+    root = Path(bundle_dir)
+    if not root.is_dir():
+        raise ValueError(f"bundle directory does not exist: {root}")
+    if not isinstance(expected_queries, list) or not expected_queries:
+        raise ValueError("expected_queries must be a non-empty list")
+
+    sidecars = {"manifest.json", "oid_index.json"}
+    modules: dict[str, dict] = {}
+    oid_map: dict[str, str] = {}
+    loaded_sidecars: list[str] = []
+
+    for path in sorted(root.glob("*.json")):
+        if path.name in sidecars:
+            loaded_sidecars.append(path.name)
+            continue
+        doc = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(doc, dict):
+            raise ValueError(f"bundle file {path.name} is not a JSON object")  # noqa: TRY004
+        if "meta" in doc and isinstance(doc["meta"], dict) and "module" in doc["meta"]:
+            mod_name = doc["meta"]["module"]
+            objects = {k: v for k, v in doc.items() if k not in ("meta", "imports")}
+        elif "module" in doc and isinstance(doc.get("objects"), dict):
+            mod_name = doc["module"]
+            objects = doc["objects"]
+        else:
+            raise ValueError(f"unrecognized emitted IR schema in {path.name}")
+        modules[mod_name] = objects
+        for sym, obj in objects.items():
+            if isinstance(obj, dict) and isinstance(obj.get("oid"), str) and obj["oid"]:
+                oid_map[f"{mod_name}::{sym}"] = obj["oid"]
+
+    if not modules:
+        raise ValueError("bundle directory contained no emitted module JSON files")
+
+    pair_queries: list[tuple[str, str]] = []
+    for query in expected_queries:
+        mod = query["module"]
+        sym = query["symbol"]
+        expected_oid = query["oid"]
+        if mod not in modules:
+            raise ValueError(f"module {mod!r} not found in emitted bundle")
+        if sym not in modules[mod]:
+            raise ValueError(f"symbol {mod}::{sym} not found in emitted bundle")
+        obj = modules[mod][sym]
+        if obj.get("oid") != expected_oid:
+            raise ValueError(
+                f"OID mismatch for {mod}::{sym}: got {obj.get('oid')!r}, expected {expected_oid!r}"
+            )
+        if "syntax" in query:
+            syntax = obj.get("syntax")
+            got_syntax = syntax.get("type") if isinstance(syntax, dict) else syntax
+            if got_syntax != query["syntax"]:
+                raise ValueError(
+                    f"syntax mismatch for {mod}::{sym}: got {got_syntax!r}, expected {query['syntax']!r}"
+                )
+        if "max_access" in query:
+            got_access = obj.get("max_access", obj.get("maxaccess"))
+            if got_access != query["max_access"]:
+                raise ValueError(
+                    f"max_access mismatch for {mod}::{sym}: got {got_access!r}, expected {query['max_access']!r}"
+                )
+        if "enum" in query:
+            syntax = obj.get("syntax")
+            enums = syntax.get("constraints", {}).get("enumeration") if isinstance(syntax, dict) else None
+            if enums is None and isinstance(obj.get("enums"), dict):
+                enums = obj["enums"]
+            if not isinstance(enums, dict):
+                raise ValueError(f"missing enum table for {mod}::{sym}")
+            for k, v in query["enum"].items():
+                if str(enums.get(str(k), enums.get(k))) != str(v):
+                    raise ValueError(f"enum mismatch for {mod}::{sym}[{k}]: got {enums.get(k)!r}, expected {v!r}")
+        pair_queries.append((f"{mod}::{sym}", expected_oid))
+
+    lookup_report = verify_downstream_oid_lookup(oid_map, pair_queries)
+    return {
+        "modules_loaded": len(modules),
+        "sidecars_present": sorted(loaded_sidecars),
+        "queries_verified": lookup_report["verified"],
+        "bidirectional_ok": lookup_report["bidirectional_ok"],
+    }
