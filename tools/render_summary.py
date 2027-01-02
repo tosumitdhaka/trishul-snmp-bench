@@ -76,8 +76,9 @@ def _render_cohort_table(bucket_key: str, bucket: object) -> list[str]:
         "| Rank | Arm | n | Median (ms) | p95 (ms) | p99 (ms) | Min–Max (ms) | Ops/s | Relative |",
         "| ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
     ]
+    ranking_eligible = bucket.get("ranking_eligible", True)
     leader_ns = None
-    if arms:
+    if arms and ranking_eligible:
         if not isinstance(arms[0], dict):
             raise ValueError(f"arm entry in {bucket_key!r} must be an object")
         leader_ns = _require_positive_number(
@@ -108,10 +109,16 @@ def _render_cohort_table(bucket_key: str, bucket: object) -> list[str]:
             else "—"
         )
         ops = _require_positive_number(arm.get("median_ops_per_sec"), "median_ops_per_sec")
-        raw_rel = arm.get("relative_to_fastest")
-        rel = med_ns / leader_ns if raw_rel is None else _require_positive_number(raw_rel, "relative_to_fastest")
+        if ranking_eligible and leader_ns is not None:
+            raw_rel = arm.get("relative_to_fastest")
+            rel = med_ns / leader_ns if raw_rel is None else _require_positive_number(raw_rel, "relative_to_fastest")
+            rank_cell = str(idx)
+            rel_cell = f"{rel:.2f}x"
+        else:
+            rank_cell = "—"
+            rel_cell = "unranked"
         lines.append(
-            f"| {idx} | {arm_id} | {count_cell} | {med_ms} | {p95_ms} | {p99_ms} | {min_max_cell} | {ops:.2f} | {rel:.2f}x |"
+            f"| {rank_cell} | {arm_id} | {count_cell} | {med_ms} | {p95_ms} | {p99_ms} | {min_max_cell} | {ops:.2f} | {rel_cell} |"
         )
     if suppressed_tails:
         lines.extend(["", "_p95/p99 suppressed for arms with n < 20._"])
