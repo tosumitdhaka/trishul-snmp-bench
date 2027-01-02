@@ -9,27 +9,32 @@ This guide covers configuring, locking, running, replaying, and comparing Python
 `trishul-snmp-bench` keeps its controller completely isolated from benchmarked libraries and tools:
 
 - **Zero third-party dependencies**: `pyproject.toml` declares `dependencies = []` and `requires-python = ">=3.11,<3.16"` (tested on Python `3.11–3.15` in CI; pure stdlib only).
-- **Process isolation**: Each participant runs in its own child process with a minimal environment allowlist (`PATH`, `LANG`, `LC_ALL`, `SYSTEMROOT`), plus explicit per-adapter `extra_env` overrides (for example, `MIBDIRS=""` or `SMIPATH=""` for CLI tools).
+- **Process isolation**: Each participant runs in its own child process with a minimal environment allowlist (`PATH`, `LANG`, `LC_ALL`, `SYSTEMROOT`), plus explicit per-adapter `extra_env` overrides (for example, `MIBDIRS=""` or `SMIPATH=""` to disable system MIB/SMI search paths for CLI tools).
 - **Python runtime isolation**: Python adapters launch with `-I` (isolated mode) and `-B` (no bytecode) against the arm's locked virtualenv interpreter (`{runtime}`).
-- **Strict verification & replay**: Every run writes a receipt containing material locks, adapter digests, oracle digests, and verified observations. `bench.py replay` re-checks the receipt without re-running participants.
+- **Strict verification & replay**: Every run writes a receipt containing locked binary/package hashes, adapter file hashes, expected-answer (`oracle`) hashes, and verified observations. `bench.py replay` (with optional `--artifact-dir DIR` for `aux_proofs`) re-checks the receipt offline without re-running participants.
 
 ### Canonical Apples-to-Apples Cohorts (`core/cohort.py`)
 
-Every cohort slug follows `<domain>-<runtime>[-<variant>]` and is registered in `core/cohort.py:KNOWN_COHORTS`. `infer_cohort()` fails closed on unknown combinations, and `require_single_cohort()` rejects cross-cohort rankings:
+A **cohort** groups implementations that perform the same work over the same API surface, value representation, and process boundary. Every cohort slug follows `<domain>-<runtime>[-<variant>]` and is registered in `core/cohort.py:KNOWN_COHORTS`. `infer_cohort()` raises `ValueError` instead of guessing on unknown combinations (it infers 7 of the 11 cohorts; `snmp-python-v1arch`, `snmp-python-v3arch`, `snmp-rust-native`, and `smi-rust-lib` must be declared explicitly in the adapter descriptor), and `require_single_cohort()` rejects cross-cohort rankings:
 
 | Constant | Slug | Meaning |
 | --- | --- | --- |
-| `SNMP_PYTHON_TYPED` | `snmp-python-typed` | Pure-Python async SNMP clients preserving public ASN.1/SMI tags |
-| `SNMP_PYTHON_VALUES` | `snmp-python-values` | Pure-Python SNMP clients returning plain primitives (`int`, `bytes`) |
-| `SNMP_PYTHON_PYO3` | `snmp-python-pyo3` | Rust-backed PyO3 SNMP Python bindings (`trishul-snmp-rust`) |
-| `SNMP_PYTHON_V1ARCH` | `snmp-python-v1arch` | `pysnmp` `v1arch` dispatcher |
-| `SNMP_PYTHON_V3ARCH` | `snmp-python-v3arch` | `pysnmp` `v3arch` `SnmpEngine` |
-| `SNMP_RUST_NATIVE` | `snmp-rust-native` | Native Rust SNMP binaries built via `runners/snmp-native` |
-| `SNMP_CLI` | `snmp-cli` | External CLI SNMP tools (`snmpget`, `snmpbulkwalk`, `snmpset`) |
+| `SNMP_PYTHON_TYPED` | `snmp-python-typed` | Pure-Python async SNMP clients preserving public ASN.1/SMI wrapper types (`Integer32`, `Counter64`, `IpAddress`, etc.) |
+| `SNMP_PYTHON_VALUES` | `snmp-python-values` | Pure-Python SNMP clients returning plain Python primitives (`int`, `bytes`) without ASN.1 wrapper construction |
+| `SNMP_PYTHON_PYO3` | `snmp-python-pyo3` | Rust-backed PyO3 SNMP Python bindings (`trishul-snmp-rust`; pays Python + FFI boundary) |
+| `SNMP_PYTHON_V1ARCH` | `snmp-python-v1arch` | `pysnmp` `v1arch` `SnmpDispatcher` (lightweight v1/v2c without SNMPv3 USM/LCD engine state) |
+| `SNMP_PYTHON_V3ARCH` | `snmp-python-v3arch` | `pysnmp` `v3arch` `SnmpEngine` (full RFC 3411 USM/LCD engine lifecycle even on v1/v2c) |
+| `SNMP_RUST_NATIVE` | `snmp-rust-native` | Native compiled Rust SNMP binaries built via `runners/snmp-native` (no Python or FFI in hot path) |
+| `SNMP_CLI` | `snmp-cli` | External OS subprocess CLI SNMP tools (`snmpget`, `snmpbulkwalk`, `snmpset`) |
 | `SMI_PYTHON` | `smi-python` | Pure-Python SMI compilers (`trishul-smi`, `pysmi`) |
-| `SMI_PYTHON_PYO3` | `smi-python-pyo3` | Rust-backed PyO3 SMI bindings (`trishul-smi-rust`) |
-| `SMI_RUST_LIB` | `smi-rust-lib` | Native Rust SMI libraries built via `runners/smi-native` |
-| `SMI_CLI` | `smi-cli` | External CLI SMI tools (`smidump`, `trishul-smi` CLI) |
+| `SMI_PYTHON_PYO3` | `smi-python-pyo3` | Rust-backed PyO3 SMI bindings (`trishul-smi-rust`; pays Python + FFI boundary) |
+| `SMI_RUST_LIB` | `smi-rust-lib` | Native compiled Rust SMI libraries built via `runners/smi-native` (no Python or FFI in hot path) |
+| `SMI_CLI` | `smi-cli` | External OS subprocess CLI SMI tools (`smidump`, `trishul-smi` CLI) |
+
+Why cohorts stay separate:
+- **`typed` vs `values`:** Constructing and validating ASN.1/SMI wrapper objects costs extra allocations compared to returning raw `int`/`bytes`.
+- **`v1arch` vs `v3arch`:** `pysnmp` exposes two distinct APIs — `v1arch` (`SnmpDispatcher`) sends v1/v2c packets without SNMPv3's **USM** (User-based Security Model) or **LCD** (Local Configuration Datastore), whereas `v3arch` (`SnmpEngine`) runs the full RFC 3411 engine lifecycle even for v1/v2c.
+- **`pyo3` vs `rust-native`/`smi-rust-lib` vs `cli`:** `pyo3` calls Rust *in-process from Python* (Python + FFI marshalling); `rust-native` / `smi-rust-lib` are standalone compiled Rust binaries; `cli` spawns a new OS subprocess per invocation and parses text stdout.
 
 ---
 
@@ -37,16 +42,16 @@ Every cohort slug follows `<domain>-<runtime>[-<variant>]` and is registered in 
 
 ### 1. Create One Isolated Virtual Environment per Participant / Version
 
-Place downloaded wheels in `$WHEELS` and install strictly with `--no-index --no-deps` inside `$VENV_DIR`:
+Place downloaded wheels in `$WHEELS` and install strictly with `--no-index --no-deps` inside `$VENV_DIR` (example versions shown below):
 
 ```sh
-python3 -m venv "$VENV_DIR/trishul-snmp-0.7.3"
-"$VENV_DIR/trishul-snmp-0.7.3/bin/python" -m pip install --no-index --no-deps \
-  "$WHEELS/trishul_snmp-0.7.3-py3-none-any.whl"
+python3 -m venv "$VENV_DIR/trishul-snmp-0.7.4"
+"$VENV_DIR/trishul-snmp-0.7.4/bin/python" -m pip install --no-index --no-deps \
+  "$WHEELS/trishul_snmp-0.7.4-py3-none-any.whl"
 
-python3 -m venv "$VENV_DIR/pysnmp-7.1.38"
-"$VENV_DIR/pysnmp-7.1.38/bin/python" -m pip install --no-index --no-deps \
-  "$WHEELS/pysnmp-7.1.38-py3-none-any.whl" \
+python3 -m venv "$VENV_DIR/pysnmp-7.1.32"
+"$VENV_DIR/pysnmp-7.1.32/bin/python" -m pip install --no-index --no-deps \
+  "$WHEELS/pysnmp-7.1.32-py3-none-any.whl" \
   "$WHEELS/pyasn1-0.6.5-py3-none-any.whl"
 ```
 
@@ -58,12 +63,12 @@ Create an identity draft JSON pointing to the venv interpreter and its packages 
 
 ```json
 {
-  "runtime": "$VENV_DIR/trishul-snmp-0.7.3/bin/python",
+  "runtime": "$VENV_DIR/trishul-snmp-0.7.4/bin/python",
   "packages": [
     {
       "distribution": "trishul-snmp",
       "module": "trishul_snmp",
-      "wheel": { "path": "../wheels/trishul_snmp-0.7.3-py3-none-any.whl" }
+      "wheel": { "path": "../wheels/trishul_snmp-0.7.4-py3-none-any.whl" }
     }
   ]
 }
@@ -75,14 +80,14 @@ Run `lock` (or `inspect`) to attest installed materials and compute `runtime_sha
 python3 -B bench.py lock "$RUN_DIR/identity-draft.json" > "$RUN_DIR/identity-locked.json"
 ```
 
-Reference pilot builders read `profiles/snmp/arms.json` and `profiles/smi/arms.json`:
+Reference profile builders read `profiles/snmp/arms.json` and `profiles/smi/arms.json`:
 
 ```sh
-# SNMP pilot (integer, mixed-typed, or mixed-values)
+# SNMP profile (integer, mixed-typed, or mixed-values)
 python3 -B profiles/snmp/make_manifest.py integer \
   --wheelhouse "$WHEELS" --venvs "$VENV_DIR" --out "$RUN_DIR/snmp-integer.json"
 
-# SMI pilot (requires pinned standards: SNMPv2-SMI.txt, SNMPv2-TC.txt, SNMPv2-CONF.txt)
+# SMI profile (requires pinned standards: SNMPv2-SMI.txt, SNMPv2-TC.txt, SNMPv2-CONF.txt)
 python3 -B profiles/smi/make_manifest.py \
   --venvs "$VENV_DIR" --wheelhouse "$WHEELS" --standards "$MIBS" --out "$RUN_DIR/smi-manifest.json"
 ```
@@ -107,7 +112,7 @@ Legacy `adapters/snmp/{manager,dispatcher,binding}.json`, `adapters/snmp/client.
 
 | Descriptor | `id` | `interface` | `cohort` | Entry |
 | --- | --- | --- | --- | --- |
-| `trishul_smi.json` | `trishul-smi` | `python-api` | `smi-python` | `compiler.py tsmi` |
+| `trishul_smi.json` | `trishul-smi` | `python-api` | `smi-python` | `compiler.py trishul_smi` |
 | `pysmi.json` | `pysmi` | `python-api` | `smi-python` | `compiler.py pysmi` |
 | `trishul_smi_rust_py.json` | `trishul-smi-rust-py` | `python-native-binding` | `smi-python-pyo3` | `compiler.py binding` |
 | `mib_rs.json` | `mib-rs` | `native-executable` | `smi-rust-lib` | `{runtime}` |
@@ -117,8 +122,8 @@ Legacy `adapters/snmp/{manager,dispatcher,binding}.json`, `adapters/snmp/client.
 ### 4. Profile Options (`allow_ephemeral_ports`, `transport`, `timing_scope`)
 
 - **`allow_ephemeral_ports` (`bool`, default `false`)**: Set in `profile.params` for stateless CLI adapters (`netsnmp-cli`) or per-request UDP clients (`puresnmp`) that open a fresh ephemeral UDP source port per GET.
-- **`transport` (`"udp4" | "udp6" | "tcp"`, default `"udp4"`)**: Opt-in transport selector in SNMP `profile.params`.
-- **`controls.timing_scope` (`"startup-inclusive" | "steady-state"`, default `"startup-inclusive"`)**:
+- **`transport` (`"udp" | "udp6" | "tcp"`, default `"udp"`)**: Opt-in transport selector in SNMP `profile.params`.
+- **`controls.timing_scope` (`"startup-inclusive" | "steady-state"`, default `"startup-inclusive"`)**: Requires `controls.mode: "controlled"` with a nonnegative `cpu` (`core/controls.py`).
   - `startup-inclusive`: measures outer fixture setup, process/interpreter startup, API work, and teardown.
   - `steady-state`: sends `timing_scope`, `warmup_ops`, and `measure_ops` inside `payload["context"]`. Every `"status": "ok"` participant response **must** return `"timing": {"scope": "steady-state", "elapsed_ns": int > 0, "ops": measure_ops}` (and if `per_op_ns` is present, `len(per_op_ns) == ops` and `elapsed_ns >= sum(per_op_ns)`).
 
@@ -127,17 +132,18 @@ Legacy `adapters/snmp/{manager,dispatcher,binding}.json`, `adapters/snmp/client.
 ```sh
 python3 -B bench.py plan "$RUN_DIR/manifest.json"
 python3 -B bench.py run "$RUN_DIR/manifest.json" --out "$RUN_DIR/receipt.json" \
-  --warmup 1 --repeats 5 --order balanced-serial --drift-control trishul-snmp-0.7.3
-python3 -B bench.py replay "$RUN_DIR/manifest.json" "$RUN_DIR/receipt.json"
-python3 -B bench.py compare "$RUN_DIR/manifest.json" "$RUN_DIR/receipt.json"
+  --warmup 1 --repeats 5 --order balanced-serial --drift-control trishul-snmp-0.7.4
+python3 -B bench.py replay "$RUN_DIR/manifest.json" "$RUN_DIR/receipt.json" \
+  --artifact-dir "$RUN_DIR/artifacts"
+python3 -B bench.py compare "$RUN_DIR/manifest.json" "$RUN_DIR/receipt.json" \
+  --pair "$RUN_DIR/other-manifest.json" "$RUN_DIR/other-receipt.json" \
+  --artifact-dir "$RUN_DIR/artifacts"
 ```
 
-Supported `bench.py run` flags:
-- `--out PATH` (required): exclusive receipt output file path.
-- `--warmup INT` (default `0`): warmup runs per arm before measured repeats.
-- `--repeats INT` (default `1`): measured repeats per arm.
-- `--order {balanced-serial,serial}` (default `balanced-serial`): execution scheduling order.
-- `--drift-control ARM_ID` (optional): repeat a pinned control arm to detect host drift.
+Supported CLI flags:
+- `run`: `--out PATH` (required exclusive receipt output file), `--warmup INT` (default `0`), `--repeats INT` (default `1`), `--order {balanced-serial,serial}` (default `balanced-serial`, alternating AB/BA across repeats to cancel host drift), `--drift-control ARM_ID` (optional pinned control arm).
+- `replay`: optional `--artifact-dir DIR` to verify content-addressed `aux_proofs` on disk.
+- `compare`: optional repeatable `--pair MANIFEST RECEIPT` to merge same-profile/same-oracle receipts, plus optional `--artifact-dir DIR`.
 
 ---
 
@@ -145,9 +151,9 @@ Supported `bench.py run` flags:
 
 ### 1. Building Native Rust Runners
 
-Both crates use Rust edition `2024`, MSRV `1.88`, `publish = false`, and `default = []`. Feature-gated arms carry explicit `compile_error!` guards when misconfigured, and are validated on GitHub Actions `rust-check` and `native-smoke`.
+Both crates use Rust edition `2024`, MSRV (Minimum Supported Rust Version) `1.88`, `publish = false`, and `default = []`. Feature-gated arms carry explicit `compile_error!` guards when misconfigured, and are validated on GitHub Actions `rust-check` and `native-smoke`.
 
-- **`runners/snmp-native/Cargo.toml`**: `arm-trishul-v2c` (`trishul-snmp 0.2.4`), `arm-trishul-v3` (`trishul-snmp/v3`), `arm-snmp2` (`snmp2 0.5.3`, `default-features = false, features = ["tokio", "crypto-rust", "heap_buffers"]`), `arm-async-snmp` (`async-snmp 0.1`).
+- **`runners/snmp-native/Cargo.toml`**: `arm-trishul-v2c` (`trishul-snmp 0.2.4`), `arm-trishul-v3` (`trishul-snmp/v3`), `arm-snmp2` (`snmp2 0.5.3`, `default-features = false, features = ["tokio", "crypto-rust", "heap_buffers"]`), `arm-async-snmp` (`async-snmp 0.1`), plus binary `snmp-peer` (`src/peer.rs`).
 - **`runners/smi-native/Cargo.toml`**: `arm-trishul-smi` (`trishul-smi 0.1.2`), `arm-mib-rs` (`mib-rs 0.1`).
 
 ```sh
@@ -157,14 +163,14 @@ cargo build --release --manifest-path runners/smi-native/Cargo.toml --features a
 
 ### 2. Locking Native Executables (`bench.py lock`)
 
-`core/identity.py` supports three `executable.version_mode` values: `json` (default ELF returning `{"name", "version"}`), `regex` (named group `(?P<version>...)` checked via `core/common.py:detect_cli_version()`, requiring exit code `0`), and `wrapper` (pins both wrapper interpreter `runtime_sha256` and native `target_sha256`).
+`core/identity.py` supports three `executable.version_mode` values: `json` (default executable returning `{"name", "version"}`), `regex` (named group `(?P<version>...)` checked via `core/common.py:detect_cli_version()`, requiring exit code `0`), and `wrapper` (for script-wrapped binaries, pinning both wrapper interpreter `runtime_sha256` and native `target_sha256`).
 
 Optional `executable.build` provenance fields: `source_vcs_rev`, `lockfile_sha256`, `compiler`, `features` (sorted unique), and `linked_libs`.
 
 ### 3. Native CLI Peers
 
-- **Net-SNMP CLI (`adapters/snmp/netsnmp_cli.json`, cohort `snmp-cli`)**: Invokes `snmpget`, `snmpbulkwalk`, and `snmpset` with `-m "" -On -r 0` and `MIBDIRS=""`.
-- **Native SMI CLIs (`adapters/smi/trishul_smi_rust_cli.json`, `adapters/smi/smidump.json`, cohort `smi-cli`)**: Invokes `trishul-smi` and `smidump` with `SMIPATH=""` and explicit staged input directories.
+- **Net-SNMP CLI (`adapters/snmp/netsnmp_cli.json`, cohort `snmp-cli`)**: Invokes `snmpget`, `snmpbulkwalk`, and `snmpset` with `-m "" -On -r 0` and `MIBDIRS=""` (disables system MIB search paths, outputs numeric OIDs, disables retries for offline reproducibility).
+- **Native SMI CLIs (`adapters/smi/trishul_smi_rust_cli.json`, `adapters/smi/smidump.json`, cohort `smi-cli`)**: Invokes `trishul-smi` and `smidump` with `SMIPATH=""` (disables system SMI search paths) and explicit staged input directories.
 
 ---
 

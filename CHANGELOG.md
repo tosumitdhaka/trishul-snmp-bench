@@ -10,16 +10,16 @@ Major harness consolidation standardizing naming and cohorts, adding true `stead
 ### Breaking Changes
 - **Canonical cohort slugs (`core/cohort.py`):** Standardized all 11 cohorts to `<domain>-<runtime>[-<variant>]` (`snmp-python-typed`, `snmp-python-values`, `snmp-python-pyo3`, `snmp-python-v1arch`, `snmp-python-v3arch`, `snmp-rust-native`, `snmp-cli`, `smi-python`, `smi-python-pyo3`, `smi-rust-lib`, `smi-cli`) registered in `KNOWN_COHORTS`; `infer_cohort()` now fails closed on unknown combinations.
 - **Retired legacy adapters:** Removed ambiguous `adapters/snmp/{manager,dispatcher,binding}.json`, `adapters/snmp/client.py`, and `adapters/smi/{tsmi,binding}.json` in favor of explicit canonical descriptors (`trishul_snmp.json`, `pysnmp_v1arch.json`, `pysnmp_v3arch.json`, `trishul_snmp_rust_py.json`, `trishul_smi.json`, `trishul_smi_rust_py.json`).
-- **Profile ID symmetry:** Renamed `snmp.v2c.get.mixed` to `snmp.v2c.get.mixed-typed` (keeping `snmp.v2c.get.mixed-values`).
+- **Profile ID symmetry:** Added canonical `snmp.v2c.get.mixed-typed` alongside the retained legacy alias `snmp.v2c.get.mixed` (and `snmp.v2c.get.mixed-values`).
 
 ### Added
-- **Steady-state timing & PR #1 rigor (`core/`):** Participant-reported post-warmup hot-loop timing protocol (`controls.timing_scope = "steady-state"`) with fail-closed `elapsed_ns`/`ops`/`per_op_ns` verification, `core/quiet.py` CPU-steal and load-window checks, `core/memory_floor.py` post-exec `VmHWM` peak RSS tracking, `bench.py lock` alias for `inspect`, and `--drift-control` schedule support.
+- **Steady-state timing & PR #1 rigor (`core/`):** Participant-reported post-warmup hot-loop timing protocol (`controls.timing_scope = "steady-state"`) with fail-closed `elapsed_ns`/`ops`/`per_op_ns` verification, standalone helper modules `core/quiet.py` (CPU-steal and load-window checks) and `core/memory_floor.py` (post-exec `VmHWM` peak RSS tracking), `bench.py lock` alias for `inspect`, and `--drift-control` schedule support.
 - **Shared core helpers (`core/common.py`):** Exported `parse_strict_json()` (rejecting duplicate keys and nonfinite JSON constants) and `detect_cli_version()` (requiring exit code `0` and scanning combined `stdout + "\n" + stderr`).
-- **Expanded SNMP & SMI suites:** Wired `ber.py` and `workloads.py` (with `GETNEXT`, SNMPv1 `noSuchName`, row-major `GETBULK`, traps, informs, agent capacity, SNMPv3 USM, and opt-in `udp6`/`tcp`), ported `suites/snmp/wire_vectors.py` and `runners/snmp-native/src/peer.rs`, and wired SMI `accounting.py`, `corpus.py`, `ir_validation.py`, and `parity.py` with `compile_error!` guards in `runners/{snmp,smi}-native`.
+- **Expanded SNMP & SMI suites:** Wired `ber.py` and `workloads.py` (with `GETNEXT`, SNMPv1 `noSuchName`, row-major `GETBULK`, traps, informs, agent capacity, SNMPv3 USM, and opt-in `udp6`/`tcp`), ported `suites/snmp/wire_vectors.py` and the `snmp-peer` target (`runners/snmp-native/src/peer.rs`), and wired SMI `accounting.py`, `corpus.py`, `ir_validation.py`, and `parity.py` with `compile_error!` guards in `runners/{snmp,smi}-native`.
 - **Attribution notices:** Restored `NOTICE.md` and `LICENSES/trishul-snmp-MIT.txt` from `origin/review/shared-benchmark-foundation`.
 
 ### Changed
-- **Documentation & release contract:** Updated `README.md`, `docs/usage-python-and-rust.md`, `docs/evidence.md`, and `docs/coverage.md` for `v0.2.0` (`@v0.2.0`, `$VENV_DIR`, zero `/tmp/` paths).
+- **Documentation & release contract:** Updated `README.md`, `docs/usage-python-and-rust.md`, `docs/evidence.md`, `docs/coverage.md`, `profiles/snmp/README.md`, and `profiles/smi/README.md` for `v0.2.0` (`@v0.2.0`, `$VENV_DIR`, zero `/tmp/` paths, cohort boundary explanations, and code-synced capability matrices).
 - **Contract tests:** Updated `tests/test_repository_contract.py` to allowlist `LICENSES/trishul-snmp-MIT.txt` and accept `python3 -B -m unittest discover -s tests -v`; updated `tests/test_nway_cohort_e2e.py` to use canonical cohort constants.
 
 ## [0.1.5] - 2027-01-02
