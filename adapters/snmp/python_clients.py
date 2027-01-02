@@ -256,7 +256,10 @@ async def _run_trishul_snmp(profile: str, c: dict) -> tuple[list, dict | None]:
                 res = await m.set(*vbs_in)
                 if int(res.error_status) or int(res.error_index):
                     raise ValueError("SNMP SET status/index")
-                return _encode_trishul_varbinds(res.varbinds, IntegerValue, OctetStringValue)
+                readback = await m.get(*[oid for oid, _ in vbs_in])
+                if int(readback.error_status) or int(readback.error_index):
+                    raise ValueError("SNMP SET readback GET status/index")
+                return _encode_trishul_varbinds(readback.varbinds, IntegerValue, OctetStringValue)
             oids = [_oid_tuple(s) for s in c["oids"]]
             res = await m.get(*oids)
             if int(res.error_status) or int(res.error_index):
@@ -264,15 +267,27 @@ async def _run_trishul_snmp(profile: str, c: dict) -> tuple[list, dict | None]:
             return _encode_trishul_varbinds(res.varbinds, IntegerValue, OctetStringValue)
 
         if steady:
-            for _ in range(warmup):
-                await _op_once()
-            per_op_ns = []
-            t_start = time.perf_counter_ns()
-            for _ in range(measure):
-                t0 = time.perf_counter_ns()
-                row = await _op_once()
-                per_op_ns.append(max(1, time.perf_counter_ns() - t0))
-                replies.append(row)
+            if profile == V2C_GET_CONCURRENT32:
+                concurrency = int(c.get("concurrency", 32))
+                for _ in range(warmup):
+                    await asyncio.gather(*[_op_once() for _ in range(concurrency)])
+                per_op_ns = []
+                t_start = time.perf_counter_ns()
+                for _ in range(measure):
+                    t0 = time.perf_counter_ns()
+                    batch_rows = list(await asyncio.gather(*[_op_once() for _ in range(concurrency)]))
+                    per_op_ns.append(max(1, time.perf_counter_ns() - t0))
+                    replies.extend(batch_rows)
+            else:
+                for _ in range(warmup):
+                    await _op_once()
+                per_op_ns = []
+                t_start = time.perf_counter_ns()
+                for _ in range(measure):
+                    t0 = time.perf_counter_ns()
+                    row = await _op_once()
+                    per_op_ns.append(max(1, time.perf_counter_ns() - t0))
+                    replies.append(row)
             elapsed_ns = max(sum(per_op_ns), time.perf_counter_ns() - t_start, 1)
             timing = {
                 "scope": "steady-state",

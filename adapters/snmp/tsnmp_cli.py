@@ -120,21 +120,31 @@ def _normalize_varbinds(raw_json: bytes) -> list[list]:
         oid = str(item.get("oid", "")).lstrip(".")
         raw_type = str(item.get("type", item.get("value_type", item.get("tag", "")))).strip()
         tag = _TAG_MAP.get(raw_type.lower(), raw_type)
-        val = item.get("value")
+        val = item["value"] if "value" in item else item.get("display_value")
         if tag in {"INTEGER", "Counter32", "Gauge32", "TimeTicks", "Counter64"}:
-            val = int(val)
+            if val is None:
+                raise ValueError(f"missing numeric value for {oid} ({tag})")
+            val = int(str(val).strip())
         elif tag == "OCTET STRING":
             if isinstance(item.get("hex"), str):
                 val = item["hex"].lower()
             elif isinstance(val, str):
-                # tsnmp --json may emit hex or utf-8 text; prefer raw hex if already hex-encoded
                 raw_hex = item.get("raw_hex")
-                val = raw_hex.lower() if isinstance(raw_hex, str) else val.encode("utf-8").hex()
+                if isinstance(raw_hex, str):
+                    val = raw_hex.lower()
+                elif val.startswith(("0x", "0X")):
+                    val = val[2:].replace(":", "").replace(" ", "").lower()
+                else:
+                    val = val.encode("utf-8").hex()
             elif isinstance(val, list):
                 val = bytes(val).hex()
         elif tag == "OID":
+            if val is None:
+                raise ValueError(f"missing OID value for {oid}")
             val = str(val).lstrip(".")
         elif tag == "IpAddress":
+            if val is None:
+                raise ValueError(f"missing IpAddress value for {oid}")
             val = str(val)
         rows.append([oid, tag, val])
     return rows

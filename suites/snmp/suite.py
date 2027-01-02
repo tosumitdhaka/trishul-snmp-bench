@@ -178,19 +178,16 @@ def _validate_params(profile: dict) -> dict:
         try:
             bytes.fromhex(eid)
         except ValueError as exc:
-            raise ValueError("invalid SNMPv3 engine_id hex") from exc
-        try:
-            bytes.fromhex(params["engine_id"])
-        except ValueError as exc:
-            raise ValueError(f"invalid SNMPv3 engine_id hex: {params['engine_id']!r}") from exc
+            raise ValueError(f"invalid SNMPv3 engine_id hex: {eid!r}") from exc
     return params
 
 
 def oracle(profile: dict) -> list:
     _validate_params(profile)
     pid = profile["id"]
-    if pid == "snmp.v2c.get.batch20":
+    if pid in {"snmp.v2c.get.batch10", "snmp.v2c.get.batch20"}:
         store = workloads.build_batch20_fixture()
+        items = list(store.items())[:10] if pid == "snmp.v2c.get.batch10" else list(store.items())
         return [
             [
                 oid,
@@ -199,7 +196,7 @@ def oracle(profile: dict) -> list:
                 if tag == ber.TAG_IPADDRESS and isinstance(val, (bytes, bytearray))
                 else (val.hex() if isinstance(val, bytes) else val),
             ]
-            for oid, (tag, val) in store.items()
+            for oid, (tag, val) in items
         ]
     if pid in _WALK_PROFILES:
         store = workloads.build_bulk200_fixture()
@@ -216,7 +213,7 @@ def oracle(profile: dict) -> list:
         return data[pid]
     if pid == "snmp.v2c.get.mixed-typed" and "snmp.v2c.get.mixed" in data:
         return data["snmp.v2c.get.mixed"]
-    if pid == "snmp.v3.usm.get" and "snmp.v2c.get.integer" in data:
+    if pid in {"snmp.v3.usm.get", "snmp.v2c.get.serial500"} and "snmp.v2c.get.integer" in data:
         return data["snmp.v2c.get.integer"]
     raise KeyError(f"oracle missing profile id: {pid}")
 
@@ -227,6 +224,8 @@ def _expected_count(profile: dict) -> int:
         return params["count"]
     if profile["id"] == "snmp.v2c.get.concurrent32":
         return 32
+    if profile["id"] == "snmp.v2c.get.serial500":
+        return 500
     if profile["id"] in _WALK_PROFILES or profile["id"] == "snmp.v2c.set.readback":
         return 1
     return COUNT
@@ -438,19 +437,41 @@ def verify(profile: dict, context_evidence: dict, adapter_observed: dict) -> dic
     if pid in _WALK_PROFILES:
         if not wire:
             raise ValueError("expected wire exchanges for walk")
-        for port, _req, _resp in wire:
+        expected_pdu = ber.PDU_GETBULK if pid == "snmp.v2c.walk.bulk200" else ber.PDU_GETNEXT
+        saw_expected_pdu = False
+        saw_terminal = False
+        expected_oids = [r[0] for r in rows]
+        expected_by_oid = {r[0]: r[2] for r in rows}
+        prefix = ".".join(expected_oids[0].split(".")[:-1]) + "." if expected_oids else ""
+        for port, req_hex, resp_hex in wire:
             if type(port) is not int or not 0 < port < 65536:
                 raise ValueError("invalid observed source")
             ports.add(port)
+            req_dec = ber.decode_message(bytes.fromhex(req_hex))
+            resp_dec = ber.decode_message(bytes.fromhex(resp_hex))
+            if req_dec["pdu_tag"] == expected_pdu:
+                if expected_pdu == ber.PDU_GETBULK and req_dec["err_idx_or_max_rep"] < 1:
+                    raise ValueError("GETBULK request missing positive max_repetitions")
+                saw_expected_pdu = True
+            if resp_dec["pdu_tag"] != ber.PDU_RESPONSE or resp_dec["err_or_non_rep"] != 0:
+                raise ValueError("walk response PDU error")
+            for vb_oid, (vb_tag, _vb_val) in resp_dec["varbinds"]:
+                if vb_tag == ber.TAG_END_OF_MIB_VIEW or (prefix and not vb_oid.startswith(prefix)):
+                    saw_terminal = True
+        if not saw_expected_pdu:
+            raise ValueError(f"walk wire trace missing expected PDU for {pid}")
+        if not saw_terminal:
+            raise ValueError("walk wire trace missing terminal EndOfMibView or subtree exit")
         replies = adapter_observed.get("replies")
         if type(replies) is not list or len(replies) < 1:
             raise ValueError("missing walk replies")
-        expected_oids = [r[0] for r in rows]
         for call in replies:
             observed_vbs = []
             for oid, tag, val in call:
                 if tag in {"EndOfMibView", "NoSuchObject", "NoSuchInstance"}:
                     continue
+                if oid in expected_by_oid and val != expected_by_oid[oid]:
+                    raise ValueError(f"walk value mismatch for {oid}: got {val!r}, expected {expected_by_oid[oid]!r}")
                 t_int = _TAG_BY_NAME.get(tag, ber.TAG_COUNTER32)
                 observed_vbs.append((oid, (t_int, val)))
             workloads.verify_walk_completeness(expected_oids, observed_vbs)
@@ -462,21 +483,45 @@ def verify(profile: dict, context_evidence: dict, adapter_observed: dict) -> dic
             "replies": [rows],
         }
 
-    # Standard GET / mixed / batch20 / concurrent32
+    # Standard GET / mixed / batch10 / batch20 / serial500 / concurrent32
     expected_wire = count
     if params.get("timing_scope") == "steady-state":
         expected_wire = params.get("warmup_ops", 0) + params.get("measure_ops", count)
 
     if pid == "snmp.v2c.set.readback":
-        if not wire:
-            raise ValueError("missing SET wire exchange")
+        if len(wire) < 2:
+            raise ValueError("SET/readback requires both SET and correlated GET wire exchanges")
+        saw_set = False
+        saw_get_after_set = False
+        expected_map = {r[0]: r[2] for r in rows}
+        for port, req_hex, resp_hex in wire:
+            if type(port) is not int or not 0 < port < 65536:
+                raise ValueError("invalid observed source")
+            ports.add(port)
+            req_dec = ber.decode_message(bytes.fromhex(req_hex))
+            resp_dec = ber.decode_message(bytes.fromhex(resp_hex))
+            if resp_dec["pdu_tag"] != ber.PDU_RESPONSE or resp_dec["err_or_non_rep"] != 0:
+                raise ValueError("SET/readback response PDU error")
+            if req_dec["pdu_tag"] == ber.PDU_SET:
+                saw_set = True
+            elif req_dec["pdu_tag"] == ber.PDU_GET and saw_set:
+                resp_vbs = {oid: val for oid, (_t, val) in resp_dec["varbinds"]}
+                if all(resp_vbs.get(oid) == exp for oid, exp in expected_map.items()):
+                    saw_get_after_set = True
+        if not saw_set or not saw_get_after_set:
+            raise ValueError("SET/readback missing verified SET followed by correlated GET readback")
         replies = adapter_observed.get("replies", [])
         if type(replies) is not list or len(replies) < 1:
-            raise ValueError("missing SET replies")
+            raise ValueError("missing SET readback replies")
+        for call in replies:
+            call_map = {oid: val for oid, _tag, val in call}
+            for oid, exp in expected_map.items():
+                if call_map.get(oid) != exp:
+                    raise ValueError(f"SET readback value mismatch for {oid}: got {call_map.get(oid)!r}, expected {exp!r}")
         return {
             "requests": len(wire),
             "responses": len(wire),
-            "source_count": len({w[0] for w in wire}),
+            "source_count": len(ports),
             "bindings_per_pdu": len(rows),
             "replies": [rows],
         }

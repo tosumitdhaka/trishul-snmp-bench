@@ -20,6 +20,8 @@
     "snmp.v2c.inform.send",
     "snmp.v2c.inform.receive",
     "snmp.v2c.agent.capacity",
-    "snmp.v3.usm.get"
+    "snmp.v3.usm.get",
+    "snmp.v2c.get.serial500",
+    "snmp.v2c.get.batch10"
   ]
 }
