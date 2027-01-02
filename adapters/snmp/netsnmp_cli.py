@@ -51,8 +51,8 @@ def _parse_typed_value(type_tag: str, raw: str):
         return "STRING", m.group(1) if m else val
     if tag == "Hex-STRING":
         if _HEX_RE.fullmatch(val):
-            return "Hex-STRING", "".join(val.split()).lower()
-        return "Hex-STRING", val
+            return "OCTET STRING", "".join(val.split()).lower()
+        return "OCTET STRING", val
     if tag == "IpAddress":
         return "IpAddress", val
     if tag == "OID":
@@ -65,7 +65,7 @@ def parse_output(text: str) -> list[list]:
     rows = []
     for line in text.splitlines():
         stripped = line.strip()
-        if not stripped:
+        if not stripped or "No more variables left in this MIB View" in stripped:
             continue
         match = _LINE_RE.match(stripped)
         if not match:
@@ -132,14 +132,23 @@ def _detect_version(tool_path: str, runner=common.run_process) -> str:
     return "unknown"
 
 
-def _response(status: str, reason: str = "", identity: dict | None = None, **obs) -> dict:
-    return {
+def _response(
+    status: str,
+    reason: str = "",
+    identity: dict | None = None,
+    timing: dict | None = None,
+    **obs,
+) -> dict:
+    res = {
         "protocol": 1,
         "status": status,
         "reason": reason,
         "identity": identity or {},
         "observed": obs,
     }
+    if timing is not None:
+        res["timing"] = timing
+    return res
 
 
 def serve(
@@ -217,16 +226,16 @@ def serve(
             per_op_ns.append(dt)
         except (OSError, ValueError, UnicodeDecodeError) as exc:
             return _response("error", f"{type(exc).__name__}: {exc}", identity=ident)
-    obs: dict = {"replies": replies}
+    timing = None
     if steady:
         elapsed_ns = max(sum(per_op_ns), time.perf_counter_ns() - t_start, 1)
-        obs["timing"] = {
+        timing = {
             "scope": "steady-state",
             "elapsed_ns": elapsed_ns,
             "ops": measure,
             "per_op_ns": per_op_ns,
         }
-    return _response("ok", identity=ident, **obs)
+    return _response("ok", identity=ident, timing=timing, replies=replies)
 
 
 def main(argv: list[str] | None = None) -> int:

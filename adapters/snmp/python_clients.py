@@ -89,12 +89,29 @@ def _encode_trishul_varbinds(varbinds, IntegerValue, OctetStringValue):
     rows = []
     for vb in varbinds:
         v = vb.value
-        if type(v) is IntegerValue:
+        cls = type(v).__name__
+        if type(v) is IntegerValue or cls == "IntegerValue":
             tag, decoded = "INTEGER", v.value
-        elif type(v) is OctetStringValue:
+        elif type(v) is OctetStringValue or cls == "OctetStringValue":
             tag, decoded = "OCTET STRING", v.value.hex()
+        elif cls == "Counter32Value":
+            tag, decoded = "Counter32", int(v.value)
+        elif cls == "Gauge32Value":
+            tag, decoded = "Gauge32", int(v.value)
+        elif cls == "TimeTicksValue":
+            tag, decoded = "TimeTicks", int(v.value)
+        elif cls == "Counter64Value":
+            tag, decoded = "Counter64", int(v.value)
+        elif cls == "IpAddressValue":
+            raw = v.value
+            tag = "IpAddress"
+            decoded = ".".join(str(b) for b in raw) if isinstance(raw, (bytes, bytearray)) else str(raw)
+        elif cls == "ObjectIdentifierValue":
+            raw = v.value
+            tag = "OID"
+            decoded = ".".join(map(str, raw)) if isinstance(raw, (tuple, list)) else str(raw).lstrip(".")
         else:
-            raise ValueError(f"unsupported value type: {type(v).__name__}")
+            raise ValueError(f"unsupported value type: {cls}")
         rows.append([".".join(map(str, vb.oid)), tag, decoded])
     return rows
 
@@ -102,12 +119,19 @@ def _encode_trishul_varbinds(varbinds, IntegerValue, OctetStringValue):
 def _encode_pysnmp_varbinds(result, Integer32, OctetString):
     rows = []
     for oid, value in result:
+        cls = type(value).__name__
         if value.tagSet == Integer32.tagSet:
             tag, decoded = "INTEGER", int(value)
         elif value.tagSet == OctetString.tagSet:
             tag, decoded = "OCTET STRING", value.asOctets().hex()
+        elif cls in {"Counter32", "Gauge32", "TimeTicks", "Counter64"}:
+            tag, decoded = cls, int(value)
+        elif cls == "IpAddress":
+            tag, decoded = "IpAddress", value.prettyPrint()
+        elif cls == "ObjectIdentifier":
+            tag, decoded = "OID", ".".join(map(str, value))
         else:
-            raise ValueError(f"unsupported value type: {type(value).__name__}")
+            raise ValueError(f"unsupported value type: {cls}")
         rows.append([".".join(map(str, oid)), tag, decoded])
     return rows
 
@@ -188,6 +212,8 @@ def _run_trishul_rust_py(profile: str, c: dict) -> tuple[list, dict | None]:
                 tag, decoded = "python-int", val
             elif type(val) is bytes:
                 tag, decoded = "python-bytes", val.hex()
+            elif type(val) is str:
+                tag, decoded = "python-str", val.lstrip(".")
             else:
                 raise ValueError(f"unsupported primitive: {type(val).__name__}")
             rows.append([oid.strip("."), tag, decoded])
@@ -356,6 +382,12 @@ async def _run_puresnmp(profile: str, c: dict) -> tuple[list, dict | None]:
                 tag, decoded = "python-int", val
             elif isinstance(val, (bytes, bytearray)):
                 tag, decoded = "python-bytes", bytes(val).hex()
+            elif type(val).__name__ == "timedelta":
+                tag, decoded = "python-int", round(val.total_seconds() * 100)
+            elif type(val).__name__ in {"IPv4Address", "IPv6Address"}:
+                tag, decoded = "python-str", str(val)
+            elif type(val) is str:
+                tag, decoded = "python-str", val.lstrip(".")
             else:
                 raise ValueError(f"unsupported primitive: {type(val).__name__}")
             rows.append([oid.strip("."), tag, decoded])
@@ -402,14 +434,17 @@ RUNNERS = {
 def serve(flavor: str, req: dict) -> dict:
     ident = {}
 
-    def reply(status: str, reason: str = "", **observed) -> dict:
-        return {
+    def reply(status: str, reason: str = "", timing: dict | None = None, **observed) -> dict:
+        res = {
             "protocol": 1,
             "status": status,
             "reason": reason,
             "identity": ident,
             "observed": observed,
         }
+        if timing is not None:
+            res["timing"] = timing
+        return res
 
     if flavor not in FLAVORS:
         return reply("error", f"unknown adapter flavor: {flavor!r}")
@@ -442,10 +477,7 @@ def serve(flavor: str, req: dict) -> dict:
             replies, timing = result
         else:
             replies, timing = result, None
-        obs = {"replies": replies}
-        if timing is not None:
-            obs["timing"] = timing
-        return reply("ok", **obs)
+        return reply("ok", timing=timing, replies=replies)
     except Exception as exc:  # noqa: BLE001 - protocol-1 boundary returns JSON error
         return reply("error", f"{type(exc).__name__}: {exc}")
 

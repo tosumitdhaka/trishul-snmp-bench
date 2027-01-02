@@ -37,9 +37,20 @@ def suite_module(desc):
     return mod
 
 
-def _make_verifier(profile, suite):
+def _profile_for_policy(profile, policy):
+    if policy.get("timing_scope") != "steady-state":
+        return profile
+    params = dict(profile.get("params", {}))
+    params["timing_scope"] = "steady-state"
+    params["warmup_ops"] = policy.get("warmup_ops", DEFAULT_WARMUP_OPS)
+    params["measure_ops"] = policy.get("measure_ops", DEFAULT_MEASURE_OPS)
+    return {**profile, "params": params}
+
+
+def _make_verifier(profile, suite, policy=None):
+    effective = _profile_for_policy(profile, policy) if policy is not None else profile
     def _verify(row):
-        return suite.verify(profile, row["fixture"], row["raw"])
+        return suite.verify(effective, row["fixture"], row["raw"])
     return _verify
 
 
@@ -105,8 +116,9 @@ def execute(a, adapter, ident, base, suite, profile, policy, controls):
                 if adapter["interface"] == "python-native-binding":
                     need(Path(origin).suffix in (".so", ".pyd", ".dylib"), "native module lock required")
                 response(wrap(argv, "probe"), "probe", profile, {}, subj, origin)
+            effective_profile = _profile_for_policy(profile, policy)
             with ctx() as obs:
-                with suite.prepare(profile, wd) as session:
+                with suite.prepare(effective_profile, wd) as session:
                     if obs and hasattr(obs, "mark"):
                         obs.mark("fixture_ready")
                     run_ctx = _build_run_context(session.context, policy)
@@ -123,7 +135,7 @@ def execute(a, adapter, ident, base, suite, profile, policy, controls):
                     fixture = session.finish()
                 metrics = obs.metrics() if obs else {}
                 observed = obs.observations([wd / "run"]) if obs else {}
-            normalized = suite.verify(profile, fixture, raw)
+            normalized = suite.verify(effective_profile, fixture, raw)
             need(isinstance(normalized, dict) and normalized, "missing independent suite proof")
             result_slot = dict(slot, status=policy["mode"] + "_ok", reason="", raw=raw, fixture=fixture,
                                proof=normalized, metrics=metrics, controls=observed)
@@ -161,7 +173,7 @@ def compare(pairs, artifact_dir=None):
         need(proof, "compare requires evidence module")
         rec = read(receipt_path)
         proof.replay(rec, plan_hash, data["slots"],
-                     _make_verifier(profile, suite), policy, artifact_dir=artifact_dir)
+                     _make_verifier(profile, suite, policy), policy, artifact_dir=artifact_dir)
         timing_scope = policy.get("timing_scope", "startup-inclusive")
         slot_meta = {s["id"]: s for s in data["slots"]}
         for row in rec["slots"]:
@@ -202,7 +214,7 @@ def dispatch(args):
     if args.cmd == "replay":
         need(proof, "strict replay requires evidence module")
         return proof.replay(read(args.receipt), plan_hash, data["slots"],
-                            _make_verifier(profile, suite), policy, artifact_dir=artifact_dir)
+                            _make_verifier(profile, suite, policy), policy, artifact_dir=artifact_dir)
     need(not args.out.exists(), "receipt destination already exists")
     warmup = getattr(args, "warmup", 0)
     repeats = getattr(args, "repeats", 1)

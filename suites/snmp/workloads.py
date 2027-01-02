@@ -117,6 +117,10 @@ class LocalSnmpResponder:
         self.max_response_bytes = max_response_bytes
         self._lock = threading.Lock()
         self._stop = threading.Event()
+        self._started = False
+        self._closed = False
+        self.exchanges: list = []
+        self.errors: list[str] = []
         self.received_traps: list[dict] = []
         self.sock = socket.socket(family, sock_type)
         try:
@@ -133,14 +137,25 @@ class LocalSnmpResponder:
         target = self._serve_tcp if self.transport == "tcp" else self._serve
         self._thread = threading.Thread(target=target, daemon=True)
 
-    def __enter__(self):
-        self._thread.start()
+    def start(self):
+        if not self._started:
+            self._started = True
+            self._thread.start()
         return self
 
+    def stop(self):
+        if not self._closed:
+            self._closed = True
+            self._stop.set()
+            if self._started:
+                self._thread.join(timeout=2.0)
+            self.sock.close()
+
+    def __enter__(self):
+        return self.start()
+
     def __exit__(self, *_exc):
-        self._stop.set()
-        self._thread.join(timeout=2.0)
-        self.sock.close()
+        self.stop()
 
     def _sorted_oids(self) -> list[str]:
         return sorted(self.store.keys(), key=oid_key)
@@ -247,7 +262,9 @@ class LocalSnmpResponder:
                 break
             try:
                 resp = self._handle(data)
-            except (ValueError, KeyError, IndexError):
+            except (ValueError, KeyError, IndexError) as exc:
+                with self._lock:
+                    self.errors.append(str(exc))
                 continue
             if resp is None:
                 continue
@@ -255,11 +272,13 @@ class LocalSnmpResponder:
                 self.sock.sendto(resp, addr)
             except OSError:
                 break
+            with self._lock:
+                self.exchanges.append([addr[1], data.hex(), resp.hex()])
 
     def _serve_tcp(self):
         while not self._stop.is_set():
             try:
-                conn, _addr = self.sock.accept()
+                conn, addr = self.sock.accept()
             except TimeoutError:
                 continue
             except OSError:
@@ -273,7 +292,11 @@ class LocalSnmpResponder:
                     resp = self._handle(data)
                     if resp is not None:
                         conn.sendall(resp)
-                except (TimeoutError, ValueError, KeyError, IndexError, OSError):
+                        with self._lock:
+                            self.exchanges.append([addr[1], data.hex(), resp.hex()])
+                except (TimeoutError, ValueError, KeyError, IndexError, OSError) as exc:
+                    with self._lock:
+                        self.errors.append(str(exc))
                     continue
 
 

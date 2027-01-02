@@ -52,6 +52,7 @@ _VALUES_PROFILES = {
     "snmp.v1.get.integer",
     "snmp.v2c.get.integer",
     "snmp.v2c.get.mixed-values",
+    "snmp.v2c.get.batch20",
 }
 
 _GET_PROFILES = {
@@ -159,7 +160,13 @@ def oracle(profile: dict) -> list:
     if pid == "snmp.v2c.get.batch20":
         store = workloads.build_batch20_fixture()
         return [
-            [oid, _NAME_BY_TAG[tag], val.hex() if isinstance(val, bytes) else val]
+            [
+                oid,
+                _NAME_BY_TAG[tag],
+                ".".join(str(b) for b in val)
+                if tag == ber.TAG_IPADDRESS and isinstance(val, (bytes, bytearray))
+                else (val.hex() if isinstance(val, bytes) else val),
+            ]
             for oid, (tag, val) in store.items()
         ]
     if pid in _WALK_PROFILES:
@@ -256,7 +263,7 @@ class Session:
             ctx["oids"] = ["1.3.6.1.4.1.99999"]
         if self.profile_id == "snmp.v2c.set.readback" and rows:
             oid, tag_name, val = rows[0]
-            ctx["assignments"] = [f"{oid} {'i' if tag_name == 'INTEGER' else 's'} {val}"]
+            ctx["assignments"] = [oid, "i" if tag_name == "INTEGER" else "s", str(val)]
         if params.get("timing_scope"):
             ctx["timing_scope"] = params["timing_scope"]
             ctx["warmup_ops"] = params.get("warmup_ops", 0)
@@ -330,6 +337,8 @@ def _normalize_row_value(tag: str, value):
 
 def _check_binding(oid, tag, value, expected, *, allow_python_primitives: bool) -> None:
     allowed_tags = {expected[1]}
+    if expected[1] == "OCTET STRING":
+        allowed_tags.add("STRING")
     if allow_python_primitives:
         mapped = {
             "INTEGER": "python-int",
@@ -338,10 +347,14 @@ def _check_binding(oid, tag, value, expected, *, allow_python_primitives: bool) 
             "Gauge32": "python-int",
             "TimeTicks": "python-int",
             "Counter64": "python-int",
+            "IpAddress": "python-str",
+            "OID": "python-str",
         }.get(expected[1])
         if mapped:
             allowed_tags.add(mapped)
     norm_val = _normalize_row_value(tag, value)
+    if tag == "STRING" and expected[1] == "OCTET STRING" and isinstance(value, str):
+        norm_val = value.encode("utf-8").hex()
     exp_val = expected[2]
     if expected[1] == "IpAddress" and isinstance(exp_val, (bytes, bytearray)):
         exp_val = ".".join(str(b) for b in exp_val)
@@ -378,15 +391,15 @@ def verify(profile: dict, context_evidence: dict, adapter_observed: dict) -> dic
         replies = adapter_observed.get("replies")
         if type(replies) is not list or len(replies) < 1:
             raise ValueError("missing walk replies")
-        observed_vbs = []
+        expected_oids = [r[0] for r in rows]
         for call in replies:
+            observed_vbs = []
             for oid, tag, val in call:
                 if tag in {"EndOfMibView", "NoSuchObject", "NoSuchInstance"}:
                     continue
                 t_int = _TAG_BY_NAME.get(tag, ber.TAG_COUNTER32)
                 observed_vbs.append((oid, (t_int, val)))
-        expected_oids = [r[0] for r in rows]
-        workloads.verify_walk_completeness(expected_oids, observed_vbs)
+            workloads.verify_walk_completeness(expected_oids, observed_vbs)
         return {
             "requests": len(wire),
             "responses": len(wire),

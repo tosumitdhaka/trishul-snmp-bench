@@ -119,7 +119,7 @@ class SnmpOpsV020Tests(unittest.TestCase):
         self.assertEqual(res["status"], "ok")
         self.assertEqual(len(calls), 3)
         self.assertEqual(len(res["observed"]["replies"]), 2)
-        timing = res["observed"]["timing"]
+        timing = res["timing"]
         self.assertEqual(timing["scope"], "steady-state")
         self.assertEqual(timing["ops"], 2)
         self.assertEqual(len(timing["per_op_ns"]), 2)
