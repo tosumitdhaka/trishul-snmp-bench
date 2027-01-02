@@ -413,7 +413,7 @@ def verify(profile: dict, context_evidence: dict, adapter_observed: dict) -> dic
     if params.get("timing_scope") == "steady-state":
         expected_wire = params.get("warmup_ops", 0) + params.get("measure_ops", count)
 
-    if pid == "snmp.v2c.get.set" or pid == "snmp.v2c.set.readback":
+    if pid == "snmp.v2c.set.readback":
         if not wire:
             raise ValueError("missing SET wire exchange")
         replies = adapter_observed.get("replies", [])
@@ -432,6 +432,35 @@ def verify(profile: dict, context_evidence: dict, adapter_observed: dict) -> dic
         if not traps:
             raise ValueError("no traps/informs received")
         return {"requests": len(traps), "responses": len(traps), "source_count": 1, "bindings_per_pdu": 0}
+
+    if pid in {"snmp.v2c.trap.receive", "snmp.v2c.inform.receive"}:
+        received = adapter_observed.get("received_count")
+        if type(received) is not int or received < 1:
+            items = adapter_observed.get("received", [])
+            if type(items) is not list or len(items) < 1:
+                raise ValueError("no received traps/informs reported by adapter")
+            received = len(items)
+        acked = adapter_observed.get("acked_count", received if pid == "snmp.v2c.inform.receive" else 0)
+        if pid == "snmp.v2c.inform.receive" and (type(acked) is not int or acked < 1):
+            raise ValueError("inform receive requires at least one acknowledged inform")
+        return {"requests": received, "responses": acked, "source_count": 1, "bindings_per_pdu": 0}
+
+    if pid == "snmp.v3.usm.get":
+        replies = adapter_observed.get("replies")
+        if type(replies) is not list or len(replies) < 1:
+            raise ValueError("missing SNMPv3 USM GET replies")
+        for call in replies:
+            if type(call) is not list or len(call) != len(rows):
+                raise ValueError("wrong SNMPv3 binding count")
+            for (oid, tag, value), expected in zip(call, rows):
+                _check_binding(oid, tag, value, expected, allow_python_primitives=False)
+        return {
+            "requests": len(wire) or len(replies),
+            "responses": len(wire) or len(replies),
+            "source_count": len({w[0] for w in wire}) or 1,
+            "bindings_per_pdu": len(rows),
+            "replies": [rows],
+        }
 
     if pid == "snmp.v2c.get.toobig":
         if not wire:

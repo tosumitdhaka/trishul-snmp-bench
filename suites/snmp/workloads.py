@@ -245,6 +245,7 @@ class LocalSnmpResponder:
                                 out_vbs.append((cur, (ber.TAG_END_OF_MIB_VIEW, None)))
                                 ended[idx] = True
             elif pdu == ber.PDU_INFORM:
+                self.received_traps.append(msg)
                 out_vbs = list(vbs)
 
         resp = ber.encode_message(version, comm, ber.PDU_RESPONSE, req_id, err_status, err_index, out_vbs)

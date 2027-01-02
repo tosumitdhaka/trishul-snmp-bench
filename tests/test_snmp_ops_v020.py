@@ -160,5 +160,45 @@ class SnmpOpsV020Tests(unittest.TestCase):
         self.assertEqual(verified["requests"], 2)
 
 
+    def test_inform_send_receive_and_v3_verify(self):
+        # 1. LocalSnmpResponder records PDU_INFORM in received_traps AND ACKs it
+        with workloads.LocalSnmpResponder({}) as resp:
+            inform_pkt = ber.encode_message(
+                1, "public", ber.PDU_INFORM, 77, 0, 0,
+                [("1.3.6.1.2.1.1.3.0", (ber.TAG_TIMETICKS, 100))],
+            )
+            with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+                s.settimeout(1.0)
+                s.sendto(inform_pkt, (resp.host, resp.port))
+                ack, _ = s.recvfrom(65535)
+                decoded = ber.decode_message(ack)
+                self.assertEqual(decoded["pdu_tag"], ber.PDU_RESPONSE)
+                self.assertEqual(decoded["req_id"], 77)
+            fixture = {
+                "exchanges": list(resp.exchanges),
+                "errors": list(resp.errors),
+                "received_traps": list(resp.received_traps),
+            }
+        self.assertEqual(len(fixture["received_traps"]), 1)
+        prof_inf = {"id": "snmp.v2c.inform.send", "params": {}, "oracle": str(ROOT / "suites/snmp/oracle.json")}
+        verified = suite.verify(prof_inf, fixture, {})
+        self.assertEqual(verified["requests"], 1)
+
+        # 2. Trap/Inform receive verify branches
+        prof_tr = {"id": "snmp.v2c.trap.receive", "params": {}, "oracle": str(ROOT / "suites/snmp/oracle.json")}
+        self.assertEqual(suite.verify(prof_tr, {"exchanges": [], "errors": []}, {"received_count": 5})["requests"], 5)
+        prof_ir = {"id": "snmp.v2c.inform.receive", "params": {}, "oracle": str(ROOT / "suites/snmp/oracle.json")}
+        self.assertEqual(
+            suite.verify(prof_ir, {"exchanges": [], "errors": []}, {"received_count": 3, "acked_count": 3})["responses"],
+            3,
+        )
+
+        # 3. SNMPv3 USM GET verify branch
+        prof_v3 = {"id": "snmp.v3.usm.get", "params": {}, "oracle": str(ROOT / "suites/snmp/oracle.json")}
+        rows = suite.oracle(prof_v3)
+        res_v3 = suite.verify(prof_v3, {"exchanges": [], "errors": []}, {"replies": [rows]})
+        self.assertEqual(res_v3["requests"], 1)
+
+
 if __name__ == "__main__":
     unittest.main()
