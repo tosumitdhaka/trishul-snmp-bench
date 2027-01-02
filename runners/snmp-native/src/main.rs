@@ -351,19 +351,19 @@ fn run_trishul_snmp(profile_id: &str, context: &Value, cfg: &TimingConfig) -> Re
                         .bulkwalk(root.clone(), WalkOptions::default())
                         .await
                         .map_err(|e| format!("bulkwalk failed: {e}"))?;
-                    Ok(Value::Array(rows.iter().map(format_varbind).collect()))
+                    Ok::<Value, String>(Value::Array(rows.iter().map(format_varbind).collect()))
                 } else if oids_ref.len() == 1 {
                     let vb = mgr
                         .get_one(oids_ref[0].clone())
                         .await
                         .map_err(|e| format!("get_one failed: {e}"))?;
-                    Ok(Value::Array(vec![format_varbind(&vb)]))
+                    Ok::<Value, String>(Value::Array(vec![format_varbind(&vb)]))
                 } else {
                     let resp = mgr
                         .get(oids_ref)
                         .await
                         .map_err(|e| format!("get failed: {e}"))?;
-                    Ok(Value::Array(resp.varbinds.iter().map(format_varbind).collect()))
+                    Ok::<Value, String>(Value::Array(resp.varbinds.iter().map(format_varbind).collect()))
                 }
             }
         };
