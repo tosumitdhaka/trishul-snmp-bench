@@ -15,6 +15,8 @@ PROFILE_ALIASES = {
     "mixed": "snmp.v2c.get.mixed",
     "mixed-typed": "snmp.v2c.get.mixed-typed",
     "mixed-values": "snmp.v2c.get.mixed-values",
+    "serial500": "snmp.v2c.get.serial500",
+    "batch10": "snmp.v2c.get.batch10",
     "batch20": "snmp.v2c.get.batch20",
     "concurrent32": "snmp.v2c.get.concurrent32",
     "toobig": "snmp.v2c.get.toobig",
