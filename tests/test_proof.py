@@ -1,10 +1,10 @@
 import copy
 import json
-from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import unittest
+from pathlib import Path
 
 from core import controls, proof
 
@@ -115,6 +115,7 @@ class EvidenceTests(unittest.TestCase):
 class LinuxControlsTests(unittest.TestCase):
     def test_cli_wraps_only_required_roles_without_skipping_preflight(self):
         import os
+
         import test_core
         # Reuse the real isolated package and neutral oracle from the core CLI tests.
         case = test_core.Controller()
@@ -140,9 +141,9 @@ def track_wrap(argv, policy, path):
 def track_inspect(*args):
     calls.append("inspection")
     return original_inspect(*args)
-def track_response(argv, op, *args):
+def track_response(argv, op, *args, **kwargs):
     calls.append(op)
-    return original_response(argv, op, *args)
+    return original_response(argv, op, *args, **kwargs)
 with patch.object(controls, "wrap", track_wrap), patch.object(driver, "inspect", track_inspect), patch.object(driver, "response", track_response):
     bench.main()
 print(json.dumps({"calls":calls, "wraps":wraps}))

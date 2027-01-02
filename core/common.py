@@ -2,12 +2,13 @@
 import hashlib
 import json
 import os
-from pathlib import Path
+import re
 import selectors
 import signal
 import subprocess
 import tempfile
 import time
+from pathlib import Path
 
 LIMIT = 2 << 20
 _ENV_ALLOWLIST = ("PATH", "LANG", "LC_ALL", "SYSTEMROOT")
@@ -43,14 +44,27 @@ def encode(value):
 
 def parse(data, limit: int = LIMIT):
     _check_limit(limit)
+
     def unique(pairs):
         result = dict(pairs)
         need(len(result) == len(pairs), "duplicate JSON key")
         return result
+
     need(len(data) <= limit, "JSON exceeds size limit")
     value = json.loads(data.decode("utf-8"), object_pairs_hook=unique)
     encode(value)  # rejects NaN, infinity, including overflowing exponents
     return value
+
+
+def parse_strict_json(data: bytes | str, limit: int = LIMIT):
+    """Parse strict UTF-8 JSON (bytes or str), rejecting duplicate keys and NaN/Infinity."""
+    if isinstance(data, str):
+        raw = data.encode("utf-8")
+    elif isinstance(data, (bytes, bytearray)):
+        raw = bytes(data)
+    else:
+        raise ValueError("JSON input must be bytes or str")  # noqa: TRY004
+    return parse(raw, limit=limit)
 
 
 def read(path, limit: int = LIMIT):
@@ -112,6 +126,25 @@ def run_process(argv, stdin_bytes: bytes = b"", timeout=25, limit: int = LIMIT,
                     os.killpg(proc.pid, signal.SIGKILL)
                 except ProcessLookupError:
                     pass
+
+
+def detect_cli_version(argv: list[str], pattern: str, timeout: float = 25) -> str:
+    """Run a CLI version command, require exit 0, and extract (?P<version>...) from stdout+stderr."""
+    need(isinstance(argv, list) and bool(argv), "argv must be a non-empty list")
+    need(all(isinstance(arg, str) and bool(arg) and "\x00" not in arg for arg in argv),
+         "argv entries must be non-empty strings without NUL")
+    need(not argv[0].startswith("-"), "executable path must not start with '-'")
+    need(isinstance(pattern, str) and bool(pattern), "version pattern must be a non-empty string")
+    compiled = re.compile(pattern)
+    need("version" in compiled.groupindex, "version pattern must define (?P<version>...) group")
+    code, stdout, stderr = run_process(argv, timeout=timeout)
+    need(code == 0, f"version command exited with status {code}")
+    combined = stdout.decode("utf-8", errors="replace") + "\n" + stderr.decode("utf-8", errors="replace")
+    match = compiled.search(combined)
+    need(match is not None, "version output did not match pattern")
+    version = match.group("version").strip()
+    need(bool(version), "matched version string is empty")
+    return version
 
 
 def protocol(argv, payload, timeout=25, limit: int = LIMIT,

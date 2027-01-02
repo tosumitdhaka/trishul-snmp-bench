@@ -1,8 +1,9 @@
 """Manifest-driven local benchmark pilot; no automatic package installation."""
 import argparse
 import json
-from pathlib import Path
 import sys
+from pathlib import Path
+
 from core.common import read
 from core.identity import inspect
 from core.manifest import load
@@ -11,7 +12,7 @@ from core.manifest import load
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     subs = ap.add_subparsers(dest="cmd", required=True)
-    for name in ("inspect", "plan", "run", "replay", "compare"):
+    for name in ("inspect", "lock", "plan", "run", "replay", "compare"):
         p = subs.add_parser(name)
         p.add_argument("file", type=Path)
         if name == "run":
@@ -19,6 +20,7 @@ def main():
             p.add_argument("--warmup", type=int, default=0)
             p.add_argument("--repeats", type=int, default=1)
             p.add_argument("--order", choices=("balanced-serial", "serial"), default="balanced-serial")
+            p.add_argument("--drift-control", dest="drift_control", default=None)
         if name in ("replay", "compare"):
             p.add_argument("receipt", type=Path)
             p.add_argument("--artifact-dir", type=Path, default=None)
@@ -26,7 +28,7 @@ def main():
             p.add_argument("--pair", nargs=2, type=Path, action="append",
                            metavar=("MANIFEST", "RECEIPT"), default=[])
     args = ap.parse_args()
-    if args.cmd == "inspect":
+    if args.cmd in ("inspect", "lock"):
         result, _ = inspect(read(args.file), args.file.absolute().parent)
     elif args.cmd == "plan":
         result = load(args.file)[0]
