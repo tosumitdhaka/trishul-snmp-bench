@@ -43,6 +43,10 @@ jobs:
           result = unittest.TextTestRunner(verbosity=2).run(suite)
           raise SystemExit(not result.wasSuccessful())
           PY
+      - name: Verify guarded SMI protocol (offline only)
+        run: |
+          bash -n suites/smi/guarded/run.sh
+          python -I -B -m unittest discover -s suites/smi/guarded -p 'test_*.py'
       - name: Cohort comparison smoke check
         run: |
           python -B -c "import core.cohort, core.schedule; r = core.schedule.compare_by_cohort([{'arm_id': 'a', 'cohort': core.cohort.SNMP_PYTHON_TYPED, 'timing_scope': 'startup-inclusive', 'median_ns': 100, 'p95_ns': 120, 'p99_ns': 130, 'median_ops_per_sec': 10000000.0}, {'arm_id': 'b', 'cohort': core.cohort.SNMP_CLI, 'timing_scope': 'startup-inclusive', 'median_ns': 50, 'p95_ns': 60, 'p99_ns': 70, 'median_ops_per_sec': 20000000.0}]); assert len(r) == 2, r"
