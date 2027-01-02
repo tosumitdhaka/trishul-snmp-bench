@@ -136,9 +136,12 @@ def compare(pairs, artifact_dir=None):
                     "arm_id": row["id"],
                     "cohort": cohort,
                     "timing_scope": timing_scope,
+                    "count": dist["count"],
+                    "min_ns": dist["min_ns"],
                     "median_ns": dist["p50_ns"],
                     "p95_ns": dist["p95_ns"],
                     "p99_ns": dist["p99_ns"],
+                    "max_ns": dist["max_ns"],
                     "median_ops_per_sec": dist["median_ops_per_sec"],
                 })
             else:

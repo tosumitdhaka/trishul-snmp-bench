@@ -101,5 +101,17 @@ class DriverScheduleCompareTests(unittest.TestCase):
             f"{cohort.PYTHON_SNMP_TYPED}::startup-inclusive",
             f"{cohort.PYTHON_SNMP_VALUES}::startup-inclusive",
         })
-        self.assertEqual(len(report["cohorts"][f"{cohort.PYTHON_SNMP_TYPED}::startup-inclusive"]["arms"]), 2)
-        self.assertEqual(len(report["cohorts"][f"{cohort.PYTHON_SNMP_VALUES}::startup-inclusive"]["arms"]), 1)
+        typed_arms = report["cohorts"][f"{cohort.PYTHON_SNMP_TYPED}::startup-inclusive"]["arms"]
+        values_arms = report["cohorts"][f"{cohort.PYTHON_SNMP_VALUES}::startup-inclusive"]["arms"]
+        self.assertEqual(len(typed_arms), 2)
+        self.assertEqual(len(values_arms), 1)
+        for arm in (*typed_arms, *values_arms):
+            self.assertEqual(arm["count"], 2)
+            self.assertLessEqual(arm["min_ns"], arm["median_ns"])
+            self.assertLessEqual(arm["median_ns"], arm["max_ns"])
+        from tools import render_summary
+        md = render_summary.render_markdown(report)
+        self.assertIn("_p95/p99 suppressed for arms with n < 20._", md)
+        self.assertIn("| 2 |", md)
+        self.assertNotIn("| — |", md.split("### python-snmp-typed")[1].splitlines()[2])
+

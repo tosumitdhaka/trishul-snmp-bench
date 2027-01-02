@@ -365,3 +365,37 @@ class TestCriticHardening(unittest.TestCase):
                     "median_ops_per_sec": 10_000_000.0,
                 }
             ])
+
+    def test_compare_by_cohort_forwards_and_validates_count_min_max(self):
+        base = {
+            "arm_id": "a1",
+            "cohort": "python-snmp-typed",
+            "timing_scope": "startup-inclusive",
+            "count": 5,
+            "min_ns": 90,
+            "median_ns": 100,
+            "p95_ns": 120,
+            "p99_ns": 150,
+            "max_ns": 160,
+            "median_ops_per_sec": 10_000_000.0,
+        }
+        report = schedule.compare_by_cohort([base])
+        arm = report["python-snmp-typed::startup-inclusive"]["arms"][0]
+        self.assertEqual(arm["count"], 5)
+        self.assertEqual(arm["min_ns"], 90)
+        self.assertEqual(arm["max_ns"], 160)
+
+        for bad in (
+            {**base, "count": 0},
+            {**base, "count": -1},
+            {**base, "count": True},
+            {**base, "min_ns": -1},
+            {**base, "min_ns": True},
+            {**base, "min_ns": 101},
+            {**base, "max_ns": -1},
+            {**base, "max_ns": False},
+            {**base, "max_ns": 149},
+        ):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                schedule.compare_by_cohort([bad])
+

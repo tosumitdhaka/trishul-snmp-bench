@@ -71,6 +71,32 @@ class PilotTest(unittest.TestCase):
         with self.assertRaises(ValueError), suite.prepare(self.profile, None):
             self.fail("unexpected context")
 
+    def test_allow_ephemeral_ports(self):
+        wire = {
+            "exchanges": [
+                [40001, GET.hex(), REPLY.hex()],
+                [40002, GET.hex(), REPLY.hex()],
+            ],
+            "errors": [],
+        }
+        # Default (False) rejects distinct ephemeral source ports.
+        with self.assertRaisesRegex(ValueError, "one source"):
+            suite.verify(self.profile, wire, self.obs)
+        # Explicit False also rejects distinct ports.
+        self.profile["params"] = {"allow_ephemeral_ports": False}
+        with self.assertRaisesRegex(ValueError, "one source"):
+            suite.verify(self.profile, wire, self.obs)
+        # Explicit True accepts 1 <= len(ports) <= COUNT and reports source_count.
+        self.profile["params"] = {"allow_ephemeral_ports": True}
+        proof = suite.verify(self.profile, wire, self.obs)
+        self.assertEqual(proof["source_count"], 2)
+        # Non-bool values are rejected.
+        for bad in (1, "true", None, []):
+            with self.subTest(bad=bad):
+                self.profile["params"] = {"allow_ephemeral_ports": bad}
+                with self.assertRaisesRegex(ValueError, "boolean"):
+                    suite.verify(self.profile, wire, self.obs)
+
 
 if __name__ == "__main__":
     unittest.main()
