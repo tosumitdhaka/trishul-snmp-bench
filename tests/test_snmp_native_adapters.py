@@ -1,9 +1,8 @@
-from pathlib import Path
 import importlib.util
 import json
-import sys
 import tomllib
 import unittest
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 ADAPTER_PATH = ROOT / "adapters" / "snmp" / "netsnmp_cli.py"
@@ -42,11 +41,12 @@ class SnmpNativeAdaptersTests(unittest.TestCase):
         rust = json.loads((ROOT / "adapters" / "snmp" / "rust_native.json").read_text("utf-8"))
         self.assertEqual(rust["protocol"], 1)
         self.assertEqual(rust["interface"], "native-executable")
-        self.assertEqual(rust["cohort"], "rust-snmp-native")
+        self.assertEqual(rust["cohort"], "snmp-rust")
         self.assertEqual(rust["argv"], ["{runtime}"])
         for cap in (
             "snmp.v2c.get.integer",
-            "snmp.v2c.get.mixed",
+            "snmp.v2c.get.mixed-typed",
+            "snmp.v2c.get.mixed-values",
             "snmp.v2c.get.batch20",
             "snmp.v2c.walk.bulk200",
             "snmp.v2c.get.concurrent32",
@@ -57,7 +57,7 @@ class SnmpNativeAdaptersTests(unittest.TestCase):
         cli = json.loads((ROOT / "adapters" / "snmp" / "netsnmp_cli.json").read_text("utf-8"))
         self.assertEqual(cli["protocol"], 1)
         self.assertEqual(cli["interface"], "native-executable")
-        self.assertEqual(cli["cohort"], "cli-snmp")
+        self.assertEqual(cli["cohort"], "snmp-cli")
         for cap in (
             "snmp.v2c.get.integer",
             "snmp.v2c.get.mixed",
@@ -69,7 +69,7 @@ class SnmpNativeAdaptersTests(unittest.TestCase):
             self.assertIn(cap, cli["capabilities"])
 
     def test_parse_output_all_snmp_types(self):
-        sample = "\n".join([
+        sample = "\n".join([  # noqa: FLY002
             ".1.3.6.1.2.1.1.1.0 = STRING: \"test-agent\"",
             ".1.3.6.1.2.1.1.2.0 = OID: .1.3.6.1.4.1.9999",
             ".1.3.6.1.2.1.1.3.0 = Timeticks: (12345) 0:02:03.45",

@@ -26,7 +26,7 @@ def _validate_oid(oid: object, label: str) -> tuple[int, ...]:
 def validate_ir_document(doc: dict) -> dict:
     """Validate canonical neutral SMI IR document shape, OIDs, symbols, and diagnostics."""
     if not isinstance(doc, dict):
-        raise ValueError("IR document must be a dict")
+        raise ValueError("IR document must be a dict")  # noqa: TRY004
     for field in ("schema_version", "modules", "nodes", "diagnostics"):
         if field not in doc:
             raise ValueError(f"IR document missing required field: {field}")
@@ -35,16 +35,16 @@ def validate_ir_document(doc: dict) -> dict:
     nodes = doc["nodes"]
     diagnostics = doc["diagnostics"]
     if not isinstance(modules, list):
-        raise ValueError("modules must be a list")
+        raise ValueError("modules must be a list")  # noqa: TRY004
     if not isinstance(nodes, list):
-        raise ValueError("nodes must be a list")
+        raise ValueError("nodes must be a list")  # noqa: TRY004
     if not isinstance(diagnostics, list):
-        raise ValueError("diagnostics must be a list")
+        raise ValueError("diagnostics must be a list")  # noqa: TRY004
 
     seen_symbols = set()
     for idx, node in enumerate(nodes):
         if not isinstance(node, dict):
-            raise ValueError(f"nodes[{idx}] must be a dict")
+            raise ValueError(f"nodes[{idx}] must be a dict")  # noqa: TRY004
         module = node.get("module")
         symbol = node.get("symbol")
         kind = node.get("kind")
@@ -69,7 +69,7 @@ def validate_ir_document(doc: dict) -> dict:
 
     for idx, diag in enumerate(diagnostics):
         if not isinstance(diag, dict):
-            raise ValueError(f"diagnostics[{idx}] must be a dict")
+            raise ValueError(f"diagnostics[{idx}] must be a dict")  # noqa: TRY004
         if not isinstance(diag.get("severity"), str) or not diag["severity"]:
             raise ValueError(f"diagnostics[{idx}]: severity must be a non-empty string")
         if not isinstance(diag.get("message"), str) or not diag["message"]:

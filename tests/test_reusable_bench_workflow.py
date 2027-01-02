@@ -1,8 +1,8 @@
 """Contract tests for .github/workflows/reusable-bench.yml."""
-from pathlib import Path
 import re
 import tomllib
 import unittest
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 WORKFLOW = ROOT / ".github" / "workflows" / "reusable-bench.yml"
@@ -68,7 +68,7 @@ class ReusableBenchWorkflowTests(unittest.TestCase):
                     continue
             if stripped.startswith("run:"):
                 run_lines.append(stripped[4:])
-                if stripped.endswith("|") or stripped.endswith(">"):
+                if stripped.endswith(("|", ">")):
                     in_run = True
                     run_indent = indent
         joined = "\n".join(run_lines)

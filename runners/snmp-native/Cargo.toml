@@ -1,9 +1,17 @@
 [package]
 name = "snmp-native"
-version = "0.1.5"
+version = "0.2.0"
 edition = "2024"
 rust-version = "1.88"
 publish = false
+
+[[bin]]
+name = "snmp-native"
+path = "src/main.rs"
+
+[[bin]]
+name = "snmp-peer"
+path = "src/peer.rs"
 
 [features]
 default = []
@@ -19,3 +27,7 @@ tokio = { version = "1", features = ["rt", "macros", "net", "time"] }
 trishul-snmp = { version = "0.2.4", default-features = false, optional = true }
 snmp2 = { version = "0.5.3", default-features = false, features = ["tokio", "crypto-rust", "heap_buffers"], optional = true }
 async-snmp = { version = "0.1", optional = true }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1

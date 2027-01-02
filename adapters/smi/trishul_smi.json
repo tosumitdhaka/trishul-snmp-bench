@@ -1,0 +1,21 @@
+{
+  "id": "trishul-smi",
+  "protocol": 1,
+  "interface": "python-api",
+  "cohort": "smi-python",
+  "runtime": "pure-python",
+  "argv": [
+    "{runtime}",
+    "-I",
+    "-B",
+    "compiler.py",
+    "trishul_smi"
+  ],
+  "capabilities": [
+    "smi.v2.compile.local-dependency",
+    "smi.v2.compile.corpus",
+    "smi.v2.parity.strict-permissive",
+    "smi.v2.determinism.cold",
+    "smi.v2.ir.validate"
+  ]
+}

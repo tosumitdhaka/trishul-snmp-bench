@@ -2,13 +2,13 @@ import base64
 import hashlib
 import json
 import os
-from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import unittest
 import venv
 import zipfile
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CLI = [sys.executable, "-B", str(ROOT/"bench.py")]
@@ -43,7 +43,7 @@ def dump(path, obj):
 
 
 def cli(*argv, code=0):
-    res = subprocess.run([*CLI,*map(str,argv)],capture_output=True,text=True,timeout=35)
+    res = subprocess.run([*CLI,*map(str,argv)],check=False,capture_output=True,text=True,timeout=35)
     if res.returncode != code:
         raise AssertionError((res.returncode,res.stdout,res.stderr))
     return json.loads(res.stdout) if res.stdout else {}
@@ -82,16 +82,16 @@ class Controller(unittest.TestCase):
         self.manifest,self.trace = self.d/"manifest.json",self.d/"trace.json"
         for name,text in [("third.py",SUITE),("bridge.py",ADAPTER)]:
             (self.d/name).write_text(text)
-        dump(self.d/"third.json",dict(id="third",protocol=1,capabilities=["answer"],entry="third.py"))
-        dump(self.d/"bridge.json",dict(id="bridge",protocol=1,capabilities=["answer"],interface="python-api",
-                                             argv=["{runtime}","-I","-B","bridge.py"]))
+        dump(self.d/"third.json",{"id": "third","protocol": 1,"capabilities": ["answer"],"entry": "third.py"})
+        dump(self.d/"bridge.json",{"id": "bridge","protocol": 1,"capabilities": ["answer"],"interface": "python-api",
+                                             "argv": ["{runtime}","-I","-B","bridge.py"]})
         dump(self.d/"expected.json",{"value":42})
         self.plan={"schema":1,"profile":{"id":"answer","suite":"third.json","oracle":"expected.json","params":{}},
                    "controls":{"mode":"functional"},"arms":[]}
         for ver in ("2.2","9.0"):
             draft=self.d/"draft.json"
             dump(draft,isolated_wheel(self.d,ver))
-            self.plan["arms"].append(dict(id=ver,adapter="bridge.json",identity=cli("inspect",draft)))
+            self.plan["arms"].append({"id": ver,"adapter": "bridge.json","cohort": "snmp-python-typed","identity": cli("inspect",draft)})
         dump(self.manifest,self.plan)
 
     def test_version_order_and_extension_without_core_change(self):
@@ -166,7 +166,7 @@ with patch.object(driver, 'protocol', fast), patch.object(identity, 'protocol', 
     bench.main()
 """
         proc = subprocess.run([sys.executable, "-B", "-c", code, "run", str(self.manifest),
-                        "--out", str(self.trace)], cwd=ROOT, capture_output=True,text=True,timeout=20)
+                        "--out", str(self.trace)], check=False, cwd=ROOT, capture_output=True,text=True,timeout=20)
         self.assertEqual(proc.returncode, 1, proc.stderr)
         rows=json.loads(self.trace.read_text())["slots"]
         self.assertEqual([r["status"] for r in rows], ["functional_ok","mismatch"])
@@ -219,13 +219,13 @@ int main(int argc,char** argv) {
                 "name":"external","version":"4","version_args":["--version-json"]}})
             lock=cli("inspect",d/"draft.json")
             (d/"third.py").write_text(SUITE)
-            dump(d/"suite.json",dict(id="third",protocol=1,capabilities=["answer"],entry="third.py"))
-            dump(d/"adapter.json",dict(id="native",protocol=1,capabilities=["answer"],
-                                      argv=["{runtime}"],interface="native-executable"))
+            dump(d/"suite.json",{"id": "third","protocol": 1,"capabilities": ["answer"],"entry": "third.py"})
+            dump(d/"adapter.json",{"id": "native","protocol": 1,"capabilities": ["answer"],
+                                      "argv": ["{runtime}"],"interface": "native-executable"})
             dump(d/"oracle.json",{"value":42})
             dump(d/"plan.json",{"schema":1,"profile":{"id":"answer","params":{},"suite":"suite.json",
                 "oracle":"oracle.json"},"controls":{"mode":"functional"},
-                "arms":[{"id":"n","adapter":"adapter.json","identity":lock}]})
+                "arms":[{"id":"n","adapter":"adapter.json","cohort":"snmp-cli","identity":lock}]})
             out=cli("run",d/"plan.json","--out",d/"evidence.json")
             self.assertEqual(out["status"],[["n","functional_ok"]])
 

@@ -1,19 +1,21 @@
 """Unit tests for native SMI runner crate, adapter descriptors, and CLI wrapper."""
 import json
-from pathlib import Path
 import sys
 import tomllib
 import unittest
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SMI_ADAPTER_DIR = ROOT / "adapters" / "smi"
 CARGO_TOML = ROOT / "runners" / "smi-native" / "Cargo.toml"
 
 DESCRIPTORS = [
-    ("trishul_smi_rust_py.json", "python-smi", "python-native-binding"),
-    ("trishul_smi_rust_cli.json", "native-smi-cli", "native-executable"),
-    ("mib_rs.json", "rust-smi-lib", "native-executable"),
-    ("smidump.json", "native-smi-cli", "native-executable"),
+    ("trishul_smi_rust_py.json", "smi-python", "python-native-binding"),
+    ("tsmi_py_cli.json", "smi-cli", "native-executable"),
+    ("tsmi_rust_cli.json", "smi-cli", "native-executable"),
+    ("pysmi_cli.json", "smi-cli", "native-executable"),
+    ("mib_rs.json", "smi-rust", "native-executable"),
+    ("smidump.json", "smi-cli", "native-executable"),
 ]
 
 
@@ -44,7 +46,7 @@ class SmiNativeAdapterTests(unittest.TestCase):
                 self.assertEqual(obj["interface"], expected_iface)
                 self.assertTrue(obj["capabilities"])
                 cohorts.add(obj["cohort"])
-        self.assertEqual(cohorts, {"python-smi", "rust-smi-lib", "native-smi-cli"})
+        self.assertEqual(cohorts, {"smi-python", "smi-rust", "smi-cli"})
 
     def test_native_smi_cli_isolation_stage_and_unavailable(self):
         sys.path.insert(0, str(SMI_ADAPTER_DIR))

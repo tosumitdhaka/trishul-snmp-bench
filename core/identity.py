@@ -1,7 +1,8 @@
 """Material locks and an independent check in the selected interpreter."""
+import re
 from copy import deepcopy
 from pathlib import Path
-import re
+
 from .common import LIMIT, digest, filehash, need, protocol, run_process
 
 HERE = Path(__file__).resolve().parent

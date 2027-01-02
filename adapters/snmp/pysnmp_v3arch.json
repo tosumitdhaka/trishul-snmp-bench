@@ -2,13 +2,24 @@
   "id": "pysnmp-v3arch",
   "protocol": 1,
   "interface": "python-api",
-  "cohort": "python-snmp-v3arch",
-  "argv": ["{runtime}", "-I", "-B", "python_clients.py", "pysnmp_v3arch"],
+  "cohort": "snmp-python",
+  "runtime": "pure-python",
+  "value_contract": "typed",
+  "argv": [
+    "{runtime}",
+    "-I",
+    "-B",
+    "python_clients.py",
+    "pysnmp_v3arch"
+  ],
   "capabilities": [
+    "snmp.v1.get.integer",
     "snmp.v2c.get.integer",
     "snmp.v2c.get.mixed",
+    "snmp.v2c.get.mixed-typed",
+    "snmp.v2c.get.mixed-values",
     "snmp.v2c.get.batch20",
     "snmp.v2c.get.concurrent32",
-    "snmp.v1.get.integer"
+    "snmp.v3.usm.get"
   ]
 }

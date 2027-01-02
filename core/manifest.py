@@ -1,5 +1,6 @@
 """Resolve explicit trusted descriptors only; no auto-discovery or network."""
 from pathlib import Path
+
 from .cohort import infer_cohort, validate_cohort
 from .common import filehash, need, read
 from .controls import policy_mode
@@ -13,7 +14,7 @@ def strings(items):
 def descriptor(path, suite):
     data = read(path)
     fields = ["id", "protocol", "capabilities"] + (["entry"] if suite else ["argv", "interface"])
-    optional = ["files"] if suite else ["files", "cohort"]
+    optional = ["files"] if suite else ["files", "cohort", "value_contract", "runtime"]
     keys(data, fields, optional)
     need(type(data["protocol"]) is int and data["protocol"] == 1, "unknown descriptor protocol")
     caps = data["capabilities"]
@@ -21,6 +22,10 @@ def descriptor(path, suite):
          "invalid descriptor/capability declaration")
     if "cohort" in data:
         validate_cohort(data["cohort"])
+    if "value_contract" in data:
+        need(data["value_contract"] in ("typed", "values"), "invalid value_contract")
+    if "runtime" in data:
+        need(data["runtime"] in ("pure-python", "pyo3", "rust-native", "cli"), "invalid runtime")
     files = data.get("files", [])
     need(strings(files), "invalid files list")
     if suite:

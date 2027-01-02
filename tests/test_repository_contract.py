@@ -15,7 +15,7 @@ IGNORED_DIRECTORIES = {
     "generated", "artifacts", "outputs", "results",
 }
 LICENSE_DIRECTORIES = {"license", "licenses", "licence", "licences"}
-NOTICE_FILENAME = re.compile(r"^(?:licen[cs]es?|copying|notices?)(?:$|[._-])", re.I)
+NOTICE_FILENAME = re.compile(r"^(?:licen[cs]es?|copying|notices?)(?:$|[._-])", re.IGNORECASE)
 MIT_MARKERS = (
     "permission is hereby granted, free of charge",
     "copies or substantial portions of the software",
@@ -38,7 +38,7 @@ class RepositoryContractTests(unittest.TestCase):
 
     def test_readme_documents_development_checks_and_license(self):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        self.assertIn("python -B -m unittest discover -s tests -v", readme)
+        self.assertIn("python3 -B -m unittest discover -s tests -v", readme)
         self.assertIn("(LICENSE)", readme)
 
     def test_mit_license_retains_attribution_and_one_grant(self):
@@ -49,13 +49,14 @@ class RepositoryContractTests(unittest.TestCase):
         self.assertIn('THE SOFTWARE IS PROVIDED "AS IS"', license_text)
 
     def test_no_duplicate_mit_grant_in_project_notices(self):
+        allowed_third_party = {Path("LICENSES/trishul-snmp-MIT.txt")}
         repeated = []
         for directory, subdirs, filenames in os.walk(ROOT, followlinks=False):
             subdirs[:] = [d for d in subdirs if d.casefold() not in IGNORED_DIRECTORIES]
             for filename in filenames:
                 path = Path(directory) / filename
                 relative = path.relative_to(ROOT)
-                if relative == Path("LICENSE") or path.is_symlink():
+                if relative == Path("LICENSE") or relative in allowed_third_party or path.is_symlink():
                     continue
                 if not NOTICE_FILENAME.match(filename) and not any(
                     part.casefold() in LICENSE_DIRECTORIES for part in relative.parts[:-1]

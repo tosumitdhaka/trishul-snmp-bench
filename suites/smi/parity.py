@@ -140,11 +140,11 @@ def _has_nonempty_diagnostic(diags: list) -> bool:
 def check_strict_permissive_parity(strict_obs: dict, permissive_obs: dict) -> dict:
     """Verify strict mode rejects malformed input while permissive records diagnostics honestly."""
     if not isinstance(strict_obs, dict) or not isinstance(permissive_obs, dict):
-        raise ValueError("observations must be dicts")
+        raise ValueError("observations must be dicts")  # noqa: TRY004
 
     strict_diags = strict_obs.get("diagnostics", [])
     if not isinstance(strict_diags, list):
-        raise ValueError("strict diagnostics must be a list")
+        raise ValueError("strict diagnostics must be a list")  # noqa: TRY004
     if strict_obs.get("status") != "error":
         raise ValueError("strict mode failed to reject malformed construct")
 
@@ -184,16 +184,16 @@ def validate_sarif_diagnostics(sarif_doc: dict) -> dict:
     result_count = 0
     for idx, run in enumerate(runs):
         if not isinstance(run, dict):
-            raise ValueError(f"SARIF run[{idx}] must be a dict")
+            raise ValueError(f"SARIF run[{idx}] must be a dict")  # noqa: TRY004
         driver = run.get("tool", {}).get("driver", {}) if isinstance(run.get("tool"), dict) else {}
         if not isinstance(driver, dict) or not isinstance(driver.get("name"), str) or not driver["name"].strip():
             raise ValueError(f"SARIF run[{idx}] missing tool.driver.name")
         results = run.get("results")
         if not isinstance(results, list):
-            raise ValueError(f"SARIF run[{idx}] results must be a list")
+            raise ValueError(f"SARIF run[{idx}] results must be a list")  # noqa: TRY004
         for ridx, result in enumerate(results):
             if not isinstance(result, dict):
-                raise ValueError(f"SARIF run[{idx}].results[{ridx}] must be a dict")
+                raise ValueError(f"SARIF run[{idx}].results[{ridx}] must be a dict")  # noqa: TRY004
             rule_id = result.get("ruleId")
             level = result.get("level")
             msg = result.get("message")
@@ -215,7 +215,7 @@ def verify_cold_determinism(run_outputs: list[bytes]) -> dict:
     digests = []
     for idx, payload in enumerate(run_outputs):
         if not isinstance(payload, (bytes, bytearray)):
-            raise ValueError(f"run_outputs[{idx}] must be bytes")
+            raise ValueError(f"run_outputs[{idx}] must be bytes")  # noqa: TRY004
         digests.append(sha256(payload).hexdigest())
 
     baseline = digests[0]

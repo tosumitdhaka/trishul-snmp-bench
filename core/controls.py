@@ -1,10 +1,10 @@
 """Per-process controls. No cgroup, percentile, or core-exclusivity attestation."""
-from contextlib import contextmanager
 import json
 import os
-from pathlib import Path
 import sys
 import time
+from contextlib import contextmanager
+from pathlib import Path
 
 try:
     import resource
@@ -17,7 +17,15 @@ class ControlError(ValueError):
 
 GIB = 1 << 30
 TIMING_SCOPES = ("startup-inclusive", "steady-state")
-_CONTROLLED_OPTIONAL_KEYS = frozenset({"memory_limit_bytes", "cpu_set", "timing_scope"})
+DEFAULT_WARMUP_OPS = 10
+DEFAULT_MEASURE_OPS = 100
+_CONTROLLED_OPTIONAL_KEYS = frozenset({
+    "memory_limit_bytes",
+    "cpu_set",
+    "timing_scope",
+    "warmup_ops",
+    "measure_ops",
+})
 
 
 def _nonnegative(value):
@@ -59,6 +67,38 @@ def _timing_scope(policy):
     return scope
 
 
+def validate_steady_state_timing(timing: object, measure_ops: int) -> dict:
+    """Validate Protocol-1 steady-state timing payload per v0.2.0 §6.3 invariants."""
+    if not _positive(measure_ops):
+        raise ControlError("measure_ops must be a positive int")
+    if not isinstance(timing, dict):
+        raise ControlError("steady-state timing must be an object")
+    if timing.get("scope") != "steady-state":
+        raise ControlError("timing.scope must be 'steady-state'")
+    ops = timing.get("ops")
+    if not _positive(ops) or ops != measure_ops:
+        raise ControlError("timing.ops must equal measure_ops")
+    elapsed_ns = timing.get("elapsed_ns")
+    if not _positive(elapsed_ns):
+        raise ControlError("timing.elapsed_ns must be a positive int")
+    if "per_op_ns" in timing:
+        per_op = timing["per_op_ns"]
+        if not isinstance(per_op, list) or len(per_op) != ops:
+            raise ControlError("timing.per_op_ns must be a list of length timing.ops")
+        if any(not _positive(v) for v in per_op):
+            raise ControlError("timing.per_op_ns entries must be positive ints")
+        if elapsed_ns < sum(per_op):
+            raise ControlError("timing.elapsed_ns must be >= sum(timing.per_op_ns)")
+    return timing
+
+
+def _steady_state_ops(policy):
+    if "warmup_ops" in policy and not _nonnegative(policy["warmup_ops"]):
+        raise ControlError("warmup_ops must be a nonnegative int")
+    if "measure_ops" in policy and not _positive(policy["measure_ops"]):
+        raise ControlError("measure_ops must be a positive int")
+
+
 def policy_mode(policy):
     if not isinstance(policy, dict):
         raise ControlError("control policy must be an object")
@@ -73,6 +113,7 @@ def policy_mode(policy):
             _normalize_cpu_set(policy)
             _memory_limit(policy)
             _timing_scope(policy)
+            _steady_state_ops(policy)
             return mode
     raise ControlError("expected functional or controlled with one nonnegative CPU id")
 

@@ -2,10 +2,10 @@
 import errno
 import hashlib
 import os
-from pathlib import Path
 import re
 import stat
 import tempfile
+from pathlib import Path
 
 from .common import need
 

@@ -1,7 +1,7 @@
 import importlib.util
 import json
-from pathlib import Path
 import unittest
+from pathlib import Path
 
 from suites.smi.accounting import (
     compute_bootstrap_accounting,

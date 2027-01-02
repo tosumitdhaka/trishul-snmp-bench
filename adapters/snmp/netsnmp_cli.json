@@ -2,14 +2,23 @@
   "id": "netsnmp-cli",
   "protocol": 1,
   "interface": "native-executable",
-  "cohort": "cli-snmp",
-  "argv": ["{runtime}", "-I", "-B", "netsnmp_cli.py"],
+  "cohort": "snmp-cli",
+  "runtime": "cli",
+  "argv": [
+    "{runtime}",
+    "-I",
+    "-B",
+    "netsnmp_cli.py"
+  ],
   "capabilities": [
+    "snmp.v1.get.integer",
     "snmp.v2c.get.integer",
     "snmp.v2c.get.mixed",
+    "snmp.v2c.get.mixed-typed",
     "snmp.v2c.get.batch20",
+    "snmp.v2c.walk.getnext",
     "snmp.v2c.walk.bulk200",
-    "snmp.v1.get.integer",
-    "snmp.v2c.set.readback"
+    "snmp.v2c.set.readback",
+    "snmp.v3.usm.get"
   ]
 }

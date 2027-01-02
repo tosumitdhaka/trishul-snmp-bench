@@ -1,12 +1,18 @@
 """Strict record replay against a separately supplied local plan and trusted suite."""
 import hashlib
 import json
-from .controls import policy_mode, validate_controls
+
+from .controls import (
+    DEFAULT_MEASURE_OPS,
+    policy_mode,
+    validate_controls,
+    validate_steady_state_timing,
+)
 
 OK = {"functional_ok", "controlled_ok"}
 EXCLUDED = {"unsupported", "unavailable", "blocked", "mismatch", "error"}
 SLOT = {"id", "arm", "identity", "status", "reason", "raw", "fixture", "proof", "metrics", "controls"}
-SLOT_V2_OPTIONAL = {"timing_distribution", "aux_proofs", "samples_ns"}
+SLOT_V2_OPTIONAL = {"timing_distribution", "aux_proofs", "samples_ns", "timing"}
 SCOPE = "fixture-setup+participant-process+fixture-teardown"
 TIMES = {"wall_ns", "controller_cpu_ns", "waited_children_cpu_ns",
          "controller_lifetime_peak_rss_bytes", "waited_child_lifetime_max_peak_rss_bytes"}
@@ -19,7 +25,7 @@ def digest(data):
         if type(value) is dict:
             for k, v in value.items():
                 if not isinstance(k, str):
-                    raise ValueError("non-string JSON key")
+                    raise ValueError("non-string JSON key")  # noqa: TRY004
                 check(v)
         elif type(value) is list:
             for v in value:
@@ -75,7 +81,7 @@ def _metrics(row, mode):
         raise ValueError("invalid phase times")
 
 
-def _validate_timing_distribution(dist, wall_ns=None, expected_count=None):
+def _validate_timing_distribution(dist, anchor_ns=None, expected_count=None):
     if type(dist) is not dict:
         raise ValueError("timing_distribution must be an object")
     count = dist.get("count")
@@ -91,7 +97,7 @@ def _validate_timing_distribution(dist, wall_ns=None, expected_count=None):
         vals.append(v)
     if vals != sorted(vals):
         raise ValueError("timing_distribution quantiles are not monotonic")
-    if wall_ns is not None and not (dist["min_ns"] <= wall_ns <= dist["max_ns"]):
+    if anchor_ns is not None and not (dist["min_ns"] <= anchor_ns <= dist["max_ns"]):
         raise ValueError("metrics.wall_ns outside timing_distribution range")
     if "median_ops_per_sec" in dist and dist["median_ops_per_sec"] is not None:
         ops = dist["median_ops_per_sec"]
@@ -99,7 +105,7 @@ def _validate_timing_distribution(dist, wall_ns=None, expected_count=None):
             raise ValueError("invalid timing_distribution median_ops_per_sec")
 
 
-def _validate_samples_ns(samples, wall_ns, expected_count=None, dist=None):
+def _validate_samples_ns(samples, anchor_ns, expected_count=None, dist=None):
     from .schedule import summarize_ns
     if not isinstance(samples, list) or not samples:
         raise ValueError("samples_ns must be a non-empty list")
@@ -107,7 +113,7 @@ def _validate_samples_ns(samples, wall_ns, expected_count=None, dist=None):
         raise ValueError("invalid samples_ns entry")
     if expected_count is not None and len(samples) != expected_count:
         raise ValueError("samples_ns count does not match schedule")
-    if wall_ns not in samples:
+    if anchor_ns not in samples:
         raise ValueError("metrics.wall_ns not present in samples_ns")
     recomputed = summarize_ns(samples)
     if dist is not None and dist != recomputed:
@@ -117,7 +123,7 @@ def _validate_samples_ns(samples, wall_ns, expected_count=None, dist=None):
 
 def _validate_aux_proofs(aux_proofs, artifact_dir=None):
     if not isinstance(aux_proofs, list):
-        raise ValueError("aux_proofs must be a list")
+        raise ValueError("aux_proofs must be a list")  # noqa: TRY004
     if aux_proofs and artifact_dir is None:
         raise ValueError("aux_proofs requires artifact_dir for verification")
     verify_artifact = None
@@ -137,9 +143,7 @@ def _validate_aux_proofs(aux_proofs, artifact_dir=None):
             raise ValueError("aux_proofs artifact verification failed")
 
 
-def replay(record, plan_sha256, expected, verify, policy, artifact_dir=None):
-    """Recompute each successful projection. Never import or run code from a receipt."""
-    mode = policy_mode(policy)
+def _validate_record_header(record, plan_sha256):
     if type(record) is not dict or type(record.get("schema")) is not int or record["schema"] not in (1, 2):
         raise ValueError("unexpected record schema")
     schema = record["schema"]
@@ -160,6 +164,59 @@ def replay(record, plan_sha256, expected, verify, policy, artifact_dir=None):
         raise ValueError("record does not match current plan")
     if digest({k: v for k, v in record.items() if k != "record_sha256"}) != record["record_sha256"]:
         raise ValueError("record checksum mismatch")
+    return schema, measured_counts
+
+
+def _validate_slot_identity(target, row, schema, seen_ids):
+    if not isinstance(target, dict) or type(target.get("eligible")) is not bool:
+        raise ValueError("missing declared capability eligibility in plan")
+    if type(row) is not dict:
+        raise ValueError("invalid slot fields")
+    if schema == 1:
+        if set(row) != SLOT:
+            raise ValueError("invalid slot fields")
+    elif not (SLOT <= set(row) <= SLOT | SLOT_V2_OPTIONAL):
+        raise ValueError("invalid slot fields")
+    if (not isinstance(row["id"], str) or not row["id"] or row["id"] in seen_ids
+            or not isinstance(row["arm"], str) or not row["arm"] or not isinstance(row["identity"], dict)
+            or {k: row[k] for k in ("id", "arm")} != {k: target[k] for k in ("id", "arm")}
+            or digest(row["identity"]) != digest(target["identity"])):
+        raise ValueError("unexpected slot order, membership or identity lock")
+    seen_ids.add(row["id"])
+
+
+def _validate_v2_slot_extras(row, policy, measured_counts, artifact_dir):
+    expected_count = measured_counts.get(row["id"]) if measured_counts is not None else None
+    timing_scope = policy.get("timing_scope", "startup-inclusive")
+    anchor_ns = row["metrics"]["wall_ns"]
+    if timing_scope == "steady-state":
+        if "timing" not in row:
+            raise ValueError("steady-state success slot missing required timing")
+        validate_steady_state_timing(row["timing"], policy.get("measure_ops", DEFAULT_MEASURE_OPS))
+        anchor_ns = row["timing"]["elapsed_ns"]
+    elif "timing" in row:
+        validate_steady_state_timing(row["timing"], row["timing"].get("ops", 0))
+    if "timing_distribution" in row:
+        _validate_timing_distribution(
+            row["timing_distribution"],
+            anchor_ns=anchor_ns,
+            expected_count=expected_count,
+        )
+    if "samples_ns" in row:
+        _validate_samples_ns(
+            row["samples_ns"],
+            anchor_ns=anchor_ns,
+            expected_count=expected_count,
+            dist=row.get("timing_distribution"),
+        )
+    if "aux_proofs" in row:
+        _validate_aux_proofs(row["aux_proofs"], artifact_dir=artifact_dir)
+
+
+def replay(record, plan_sha256, expected, verify, policy, artifact_dir=None):
+    """Recompute each successful projection. Never import or run code from a receipt."""
+    mode = policy_mode(policy)
+    schema, measured_counts = _validate_record_header(record, plan_sha256)
     rows = record["slots"]
     if (type(rows) is not list or not rows or len(rows) != len(expected)
             or not isinstance(expected, (tuple, list))):
@@ -167,34 +224,19 @@ def replay(record, plan_sha256, expected, verify, policy, artifact_dir=None):
     seen_ids = set()
     good = 0
     for target, row in zip(expected, rows):
-        if not isinstance(target, dict) or type(target.get("eligible")) is not bool:
-            raise ValueError("missing declared capability eligibility in plan")
-        if type(row) is not dict:
-            raise ValueError("invalid slot fields")
-        if schema == 1:
-            if set(row) != SLOT:
-                raise ValueError("invalid slot fields")
-        else:
-            if not (SLOT <= set(row) <= SLOT | SLOT_V2_OPTIONAL):
-                raise ValueError("invalid slot fields")
-        if (not isinstance(row["id"], str) or not row["id"] or row["id"] in seen_ids
-                or not isinstance(row["arm"], str) or not row["arm"] or not isinstance(row["identity"], dict)
-                or {k: row[k] for k in ("id", "arm")} != {k: target[k] for k in ("id", "arm")}
-                or digest(row["identity"]) != digest(target["identity"])):
-            raise ValueError("unexpected slot order, membership or identity lock")
-        seen_ids.add(row["id"])
+        _validate_slot_identity(target, row, schema, seen_ids)
         datafields = ("raw", "fixture", "proof", "metrics", "controls")
         if any(type(row[k]) is not dict for k in datafields) or not isinstance(row["reason"], str):
             raise ValueError("invalid slot evidence")
         status = row["status"]
         if not isinstance(status, str):
-            raise ValueError("invalid status")
+            raise ValueError("invalid status")  # noqa: TRY004
         if not target["eligible"] and status != "unsupported":
             raise ValueError("profile absent from locked adapter descriptor")
         if status in EXCLUDED:
             if not row["reason"].strip() or any(row[k] for k in datafields):
                 raise ValueError("exclusion must explain absence, not carry passing evidence")
-            if schema == 2 and (row.get("timing_distribution") or row.get("aux_proofs") or row.get("samples_ns")):
+            if schema == 2 and any(row.get(k) for k in SLOT_V2_OPTIONAL):
                 raise ValueError("exclusion must not carry passing distribution or proofs")
             continue
         if status not in OK or status != mode + "_ok" or row["reason"]:
@@ -203,24 +245,10 @@ def replay(record, plan_sha256, expected, verify, policy, artifact_dir=None):
             raise ValueError("missing normalized work proof")
         validate_controls(row["controls"], policy)
         _metrics(row["metrics"], mode)
+        if schema == 1 and policy.get("timing_scope") == "steady-state":
+            raise ValueError("steady-state policy requires schema 2 receipt")
         if schema == 2:
-            expected_count = measured_counts.get(row["id"]) if measured_counts is not None else None
-            wall_ns = row["metrics"]["wall_ns"]
-            if "timing_distribution" in row:
-                _validate_timing_distribution(
-                    row["timing_distribution"],
-                    wall_ns=wall_ns,
-                    expected_count=expected_count,
-                )
-            if "samples_ns" in row:
-                _validate_samples_ns(
-                    row["samples_ns"],
-                    wall_ns=wall_ns,
-                    expected_count=expected_count,
-                    dist=row.get("timing_distribution"),
-                )
-            if "aux_proofs" in row:
-                _validate_aux_proofs(row["aux_proofs"], artifact_dir=artifact_dir)
+            _validate_v2_slot_extras(row, policy, measured_counts, artifact_dir)
         if digest(verify(row)) != digest(row["proof"]):
             raise ValueError("independent suite projection differs from recorded proof")
         good += 1

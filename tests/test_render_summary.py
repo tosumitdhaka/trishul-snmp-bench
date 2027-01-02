@@ -1,10 +1,10 @@
 import io
 import json
-from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import unittest
+from pathlib import Path
 from unittest import mock
 
 from core.schedule import compare_by_cohort
@@ -19,7 +19,7 @@ class RenderSummaryTests(unittest.TestCase):
         cohorts = compare_by_cohort([
             {
                 "arm_id": "trishul-0.2.4",
-                "cohort": "python-snmp-typed",
+                "cohort": "snmp-python-typed",
                 "timing_scope": "startup-inclusive",
                 "median_ns": 1_000_000,
                 "p95_ns": 1_200_000,
@@ -28,7 +28,7 @@ class RenderSummaryTests(unittest.TestCase):
             },
             {
                 "arm_id": "pysnmp-7.1",
-                "cohort": "python-snmp-typed",
+                "cohort": "snmp-python-typed",
                 "timing_scope": "startup-inclusive",
                 "median_ns": 2_500_000,
                 "p95_ns": 3_000_000,
@@ -37,7 +37,7 @@ class RenderSummaryTests(unittest.TestCase):
             },
             {
                 "arm_id": "puresnmp-2.0",
-                "cohort": "python-snmp-values",
+                "cohort": "snmp-python-values",
                 "timing_scope": "startup-inclusive",
                 "median_ns": 1_500_000,
                 "p95_ns": 1_800_000,
@@ -51,7 +51,7 @@ class RenderSummaryTests(unittest.TestCase):
             "excluded": [
                 {
                     "arm_id": "netsnmp-cli",
-                    "cohort": "cli-snmp",
+                    "cohort": "snmp-cli",
                     "status": "unavailable",
                     "reason": "snmpget not found",
                 }
@@ -62,8 +62,8 @@ class RenderSummaryTests(unittest.TestCase):
         md = render_summary.render_markdown(self._sample_payload())
         self.assertIn("## Trishul Benchmark Cohort Summary", md)
         self.assertIn("> **Warning:** Non-strict benchmark scope detected (timing_scope=startup-inclusive)", md)
-        self.assertIn("### python-snmp-typed (startup-inclusive)", md)
-        self.assertIn("### python-snmp-values (startup-inclusive)", md)
+        self.assertIn("### snmp-python-typed (startup-inclusive)", md)
+        self.assertIn("### snmp-python-values (startup-inclusive)", md)
         self.assertEqual(
             md.count("| Rank | Arm | n | Median (ms) | p95 (ms) | p99 (ms) | Min–Max (ms) | Ops/s | Relative |"),
             2,
@@ -229,7 +229,7 @@ class RenderSummaryTests(unittest.TestCase):
              mock.patch("sys.stderr", stderr):
             code = render_summary.main(["-"])
         self.assertEqual(code, 0)
-        self.assertIn("### python-snmp-typed (startup-inclusive)", stdout.getvalue())
+        self.assertIn("### snmp-python-typed (startup-inclusive)", stdout.getvalue())
 
 
 if __name__ == "__main__":

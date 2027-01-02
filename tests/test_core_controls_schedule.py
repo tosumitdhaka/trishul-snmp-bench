@@ -1,11 +1,11 @@
 import copy
 import json
 import os
-from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 from core import controls, schedule
@@ -82,10 +82,10 @@ class ControlsParameterizedTests(unittest.TestCase):
             patch.object(os, "sched_setaffinity", side_effect=fake_setaffinity),
             patch.object(controls.resource, "getrlimit", return_value=original_limits),
             patch.object(controls.resource, "setrlimit", side_effect=fake_setrlimit),
+            self.assertRaisesRegex(OSError, "simulated setrlimit restore failure"),
+            controls.slot(policy),
         ):
-            with self.assertRaisesRegex(OSError, "simulated setrlimit restore failure"):
-                with controls.slot(policy):
-                    pass
+            pass
 
         self.assertEqual(restored_affinities[0], (0, {0}))
         self.assertEqual(restored_affinities[-1], (0, original_cpus))
@@ -143,8 +143,8 @@ class ControlsParameterizedTests(unittest.TestCase):
                 sys.executable,
                 "-I",
                 "-c",
-                "import resource,os,json; print(json.dumps([list(os.sched_getaffinity(0)),"
-                "list(resource.getrlimit(resource.RLIMIT_AS)),os.getpid()]))",
+                ("import resource,os,json; print(json.dumps([list(os.sched_getaffinity(0)),"
+                "list(resource.getrlimit(resource.RLIMIT_AS)),os.getpid()]))"),
             ]
             out = subprocess.check_output(controls.wrap(cmd, policy, path), timeout=10)
             seen = sample.observations([path])
@@ -369,7 +369,7 @@ class TestCriticHardening(unittest.TestCase):
     def test_compare_by_cohort_forwards_and_validates_count_min_max(self):
         base = {
             "arm_id": "a1",
-            "cohort": "python-snmp-typed",
+            "cohort": "snmp-python-typed",
             "timing_scope": "startup-inclusive",
             "count": 5,
             "min_ns": 90,
@@ -380,7 +380,7 @@ class TestCriticHardening(unittest.TestCase):
             "median_ops_per_sec": 10_000_000.0,
         }
         report = schedule.compare_by_cohort([base])
-        arm = report["python-snmp-typed::startup-inclusive"]["arms"][0]
+        arm = report["snmp-python-typed::startup-inclusive"]["arms"][0]
         self.assertEqual(arm["count"], 5)
         self.assertEqual(arm["min_ns"], 90)
         self.assertEqual(arm["max_ns"], 160)

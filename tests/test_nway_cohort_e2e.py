@@ -2,11 +2,11 @@
 import copy
 import json
 import os
-from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import unittest
+from pathlib import Path
 
 from core import cohort, manifest
 
@@ -51,7 +51,7 @@ def _dump(path: Path, obj: dict) -> None:
 def _cli(*argv, code=0) -> dict:
     env = dict(os.environ)
     env["PYTHONPATH"] = str(REPO)
-    res = subprocess.run([*CLI, *map(str, argv)], capture_output=True, text=True,
+    res = subprocess.run([*CLI, *map(str, argv)], check=False, capture_output=True, text=True,
                          timeout=35, env=env)
     if res.returncode != code:
         raise AssertionError((res.returncode, res.stdout, res.stderr))
@@ -103,9 +103,9 @@ class NWayCohortE2ETests(unittest.TestCase):
                 "controls": {"mode": "functional"},
                 "arms": [
                     {"id": "arm-a", "adapter": "bridge.json", "identity": identities[0],
-                     "cohort": cohort.PYTHON_SNMP_TYPED},
+                     "cohort": cohort.SNMP_PYTHON_TYPED},
                     {"id": "arm-b", "adapter": "bridge.json", "identity": identities[1],
-                     "cohort": cohort.PYTHON_SNMP_TYPED},
+                     "cohort": cohort.SNMP_PYTHON_TYPED},
                 ],
             }
             manifest_a = d / "manifest_a.json"
@@ -127,7 +127,7 @@ class NWayCohortE2ETests(unittest.TestCase):
             plan_b = copy.deepcopy(plan_a)
             plan_b["arms"] = [
                 {"id": "arm-c", "adapter": "bridge.json", "identity": identities[2],
-                 "cohort": cohort.PYTHON_SNMP_VALUES},
+                 "cohort": cohort.SNMP_PYTHON_VALUES},
             ]
             manifest_b = d / "manifest_b.json"
             receipt_b = d / "receipt_b.json"
@@ -136,8 +136,8 @@ class NWayCohortE2ETests(unittest.TestCase):
 
             cmp = _cli("compare", manifest_a, receipt_a, "--pair", manifest_b, receipt_b)
             self.assertTrue(cmp["valid"])
-            typed_key = f"{cohort.PYTHON_SNMP_TYPED}::startup-inclusive"
-            values_key = f"{cohort.PYTHON_SNMP_VALUES}::startup-inclusive"
+            typed_key = f"{cohort.SNMP_PYTHON_TYPED}::startup-inclusive"
+            values_key = f"{cohort.SNMP_PYTHON_VALUES}::startup-inclusive"
             self.assertEqual(set(cmp["cohorts"]), {typed_key, values_key})
             self.assertEqual(len(cmp["cohorts"][typed_key]["arms"]), 2)
             self.assertEqual(len(cmp["cohorts"][values_key]["arms"]), 1)

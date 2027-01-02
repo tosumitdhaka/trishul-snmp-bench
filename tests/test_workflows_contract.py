@@ -1,6 +1,6 @@
-from pathlib import Path
 import re
 import unittest
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 WORKFLOWS = ROOT / ".github" / "workflows"
@@ -37,6 +37,10 @@ class WorkflowContractTests(unittest.TestCase):
         self.assertIn("tomllib", text)
         self.assertIn("dependencies", text)
         self.assertIn("core.cohort", text)
+        self.assertIn("SNMP_PYTHON_TYPED", text)
+        self.assertIn("SNMP_CLI", text)
+        self.assertNotIn("PYTHON_SNMP_TYPED", text)
+        self.assertNotIn("CLI_SNMP", text)
         self.assertIn("core.schedule", text)
         self.assertIn("compare_by_cohort", text)
 
@@ -68,6 +72,8 @@ class WorkflowContractTests(unittest.TestCase):
         self.assertIn("cli-tools-check:", text)
         self.assertIn("runners/snmp-native/Cargo.toml", text)
         self.assertIn("runners/smi-native/Cargo.toml", text)
+        self.assertIn("--all-targets", text)
+        self.assertIn("snmp-peer", text)
         self.assertIn("snmpget", text)
         self.assertIn("smidump", text)
 
