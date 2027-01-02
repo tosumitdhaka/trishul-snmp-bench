@@ -1,7 +1,7 @@
 """The lean suite must not require archival files for these checks."""
-from pathlib import Path
 import re
 import unittest
+from pathlib import Path
 
 from tools.audit_disposition import DEFAULT, DIGEST, SIZES, decisions
 
@@ -10,8 +10,8 @@ ROOT = Path(__file__).resolve().parents[1]
 
 class DocsEvidence(unittest.TestCase):
     def test_crosswalk_partition_and_negative(self):
-        rows = [dict(id=f"{lane}-{n:03d}", lane=lane, participant="role", feature="contract",
-                     status="unknown") for lane, count in SIZES.items() for n in range(1, count + 1)]
+        rows = [{"id": f"{lane}-{n:03d}", "lane": lane, "participant": "role", "feature": "contract",
+                 "status": "unknown"} for lane, count in SIZES.items() for n in range(1, count + 1)]
         audited = decisions(rows)
         self.assertEqual(len(audited), 1293)
         self.assertEqual(audited[-1]["decision"], "unverified")
