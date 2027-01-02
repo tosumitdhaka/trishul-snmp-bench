@@ -169,12 +169,21 @@ def compare(pairs, artifact_dir=None):
     baseline_key = None
     for manifest_path, receipt_path in pairs:
         data, _base, profile, d, policy, _arms = load(manifest_path)
-        pair_key = (d["id"], profile["id"], data["oracle_sha256"], policy["mode"])
+        pair_key = (
+            d["id"],
+            profile["id"],
+            data["oracle_sha256"],
+            policy["mode"],
+            digest(profile.get("params", {})),
+            digest(data.get("inputs", [])),
+            policy.get("cpu"),
+            policy.get("measure_ops") if policy.get("timing_scope") == "steady-state" else None,
+        )
         if baseline_key is None:
             baseline_key = pair_key
         else:
             need(pair_key == baseline_key,
-                 "cannot compare pairs with mismatched suite, profile, oracle_sha256, or controls mode")
+                 "cannot compare pairs with mismatched suite, profile, params, inputs, oracle_sha256, or controls")
         plan_hash = digest(data)
         suite = suite_module(d)
         _, proof = hooks()
@@ -187,7 +196,14 @@ def compare(pairs, artifact_dir=None):
         for row in rec["slots"]:
             cohort = slot_meta[row["id"]]["cohort"]
             if row["status"] in proof.OK:
-                dist = row.get("timing_distribution") or summarize_ns([row["metrics"]["wall_ns"]])
+                if row.get("timing_distribution"):
+                    dist = row["timing_distribution"]
+                elif timing_scope == "steady-state":
+                    need("timing" in row and "elapsed_ns" in row["timing"],
+                         "steady-state compare slot missing required timing.elapsed_ns")
+                    dist = summarize_ns([row["timing"]["elapsed_ns"]])
+                else:
+                    dist = summarize_ns([row["metrics"]["wall_ns"]])
                 entries.append({
                     "arm_id": row["id"],
                     "cohort": cohort,
@@ -235,8 +251,13 @@ def dispatch(args):
     if repeats == 1 and warmup == 0 and drift_control is None:
         slots = [execute(a, adapter, ident, base, suite, profile, policy, controls)
                  for a, adapter, ident in arms]
-        result = (proof.receipt(plan_hash, slots) if proof else
-                  {"schema": "functional-preview", "plan_sha256": plan_hash, "slots": slots})
+        if proof:
+            if policy.get("timing_scope") == "steady-state" or any("timing" in r for r in slots):
+                result = proof.receipt_v2(plan_hash, slots)
+            else:
+                result = proof.receipt(plan_hash, slots)
+        else:
+            result = {"schema": "functional-preview", "plan_sha256": plan_hash, "slots": slots}
     else:
         need(proof, "scheduled repeats require evidence module")
         from .schedule import build_schedule, summarize_ns

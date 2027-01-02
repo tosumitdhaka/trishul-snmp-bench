@@ -133,20 +133,55 @@ class SnmpV3UsmTests(unittest.TestCase):
             self.assertEqual(bad_rep["pdu_tag"], ber.PDU_REPORT)
             self.assertEqual(bad_rep["varbinds"][0][0], "1.3.6.1.6.3.15.1.1.5.0")
 
-    def test_suite_verify_v3_requires_wire_exchanges(self):
+    def test_suite_verify_v3_enforces_wire_packets_and_hmac(self):
+        oracle = str(Path(__file__).resolve().parents[1] / "suites" / "snmp" / "oracle.json")
         profile = {
             "id": "snmp.v3.usm.get",
-            "oracle": str(Path(__file__).resolve().parents[1] / "suites" / "snmp" / "oracle.json"),
+            "oracle": oracle,
             "params": {"count": 1, "security_level": "authNoPriv", "auth_protocol": "sha256"},
         }
+        # Reject empty wire or forged hex
         with self.assertRaises(ValueError):
             suite.verify(profile, {"exchanges": [], "errors": []}, {"replies": [[["1.3.6.1.2.1.1.7.0", "INTEGER", 72]]]})
+        with self.assertRaises(ValueError):
+            suite.verify(profile, {"exchanges": [[50000, "deadbeef", "cafebabe"]], "errors": []}, {"replies": [[["1.3.6.1.2.1.1.7.0", "INTEGER", 72]]]})
+        # Reject invalid v3 params
+        for bad_params in (
+            {"security_level": "authPriv"},
+            {"auth_protocol": "md5"},
+            {"security_level": "noAuthNoPriv", "auth_protocol": "sha256"},
+            {"engine_id": "not-hex"},
+        ):
+            with self.assertRaises(ValueError):
+                suite.oracle({"id": "snmp.v3.usm.get", "oracle": oracle, "params": bad_params})
+
+        # Valid encoded authNoPriv SHA-256 packets pass
+        eid = bytes.fromhex("80001f888000000000000001")
+        kul = ber.usm_localize_key("benchauthpass123", eid, "sha256")
+        req_pkt = ber.encode_v3_message(
+            msg_id=1, msg_flags=0x05, engine_id=eid, engine_boots=1, engine_time=10,
+            username="benchuser", pdu_tag=ber.PDU_GET, req_id=1, err_or_non_rep=0, err_idx_or_max_rep=0,
+            varbinds=[("1.3.6.1.2.1.1.7.0", (ber.TAG_NULL, None))], auth_protocol="sha256", kul=kul,
+        )
+        resp_pkt = ber.encode_v3_message(
+            msg_id=1, msg_flags=0x01, engine_id=eid, engine_boots=1, engine_time=10,
+            username="benchuser", pdu_tag=ber.PDU_RESPONSE, req_id=1, err_or_non_rep=0, err_idx_or_max_rep=0,
+            varbinds=[("1.3.6.1.2.1.1.7.0", (ber.TAG_INTEGER, 72))], auth_protocol="sha256", kul=kul,
+        )
         proof = suite.verify(
             profile,
-            {"exchanges": [[50000, "00", "00"], [50000, "00", "00"]], "errors": []},
+            {"exchanges": [[50000, req_pkt.hex(), resp_pkt.hex()]], "errors": []},
             {"replies": [[["1.3.6.1.2.1.1.7.0", "python-int", 72]]]},
         )
-        self.assertEqual(proof["requests"], 2)
+        self.assertEqual(proof["requests"], 1)
+        # Tampered HMAC must fail verify()
+        bad_resp = resp_pkt[:-1] + bytes([resp_pkt[-1] ^ 0xFF])
+        with self.assertRaises(ValueError):
+            suite.verify(
+                profile,
+                {"exchanges": [[50000, req_pkt.hex(), bad_resp.hex()]], "errors": []},
+                {"replies": [[["1.3.6.1.2.1.1.7.0", "INTEGER", 72]]]},
+            )
 
     def test_cli_v3_argv_builders(self):
         ctx = {

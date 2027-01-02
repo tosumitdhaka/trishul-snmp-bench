@@ -78,7 +78,10 @@ def parse_output(text: str) -> list[list]:
 
 
 def _base_flags(version: str, context: dict) -> list[str]:
-    timeout = str(context.get("timeout", 1))
+    raw_timeout = context.get("timeout", 1)
+    if isinstance(raw_timeout, bool) or not isinstance(raw_timeout, (int, float)) or raw_timeout <= 0:
+        raise ValueError(f"invalid timeout: {raw_timeout!r}")
+    timeout = str(raw_timeout)
     if version == "3":
         sec_level = _guard_arg(context.get("security_level", "authNoPriv"), "security_level")
         username = _guard_arg(context["username"], "username")
@@ -94,7 +97,7 @@ def _base_flags(version: str, context: dict) -> list[str]:
     return [
         f"-v{version}",
         "-c",
-        str(context["community"]),
+        _guard_arg(context["community"], "community"),
         "-m",
         "",
         "-On",

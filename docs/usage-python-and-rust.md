@@ -13,7 +13,7 @@ This guide covers configuring, locking, running, replaying, and comparing Python
 - **Python runtime isolation**: Python adapters launch with `-I` (isolated mode) and `-B` (no bytecode) against the arm's locked virtualenv interpreter (`{runtime}`).
 - **Strict verification & replay**: Every run writes a receipt containing locked binary/package hashes, adapter file hashes, expected-answer (`oracle`) hashes, and verified observations. `bench.py replay` (with optional `--artifact-dir DIR` for `aux_proofs`) re-checks the receipt offline without re-running participants.
 
-### Symmetric 4-Class Cohorts (`core/cohort.py`)
+### Symmetric 3-Class Cohorts (`core/cohort.py`)
 
 Both SNMP and SMI use the same **3 use-case classes** registered in `core/cohort.py:PRIMARY_COHORTS` (`*-python`, `*-rust`, `*-cli`), plus 2 optional sub-branch cohorts (`snmp-python-typed` and `snmp-python-values`) under `snmp-python`. `infer_cohort()` raises `ValueError` instead of guessing on unknown combinations, and `require_single_cohort()` rejects cross-cohort rankings:
 

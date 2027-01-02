@@ -45,7 +45,8 @@ class SnmpNativeAdaptersTests(unittest.TestCase):
         self.assertEqual(rust["argv"], ["{runtime}"])
         for cap in (
             "snmp.v2c.get.integer",
-            "snmp.v2c.get.mixed",
+            "snmp.v2c.get.mixed-typed",
+            "snmp.v2c.get.mixed-values",
             "snmp.v2c.get.batch20",
             "snmp.v2c.walk.bulk200",
             "snmp.v2c.get.concurrent32",

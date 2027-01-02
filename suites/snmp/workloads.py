@@ -117,6 +117,7 @@ class LocalSnmpResponder:
         v3_users: dict[str, dict] | None = None,
     ):
         self.store = dict(store)
+        self._sorted_cache: tuple[list[str], list[tuple[int, ...]]] | None = None
         self.transport, family, bind_host, sock_type = _resolve_transport(transport, ipv6)
         self.ipv6 = self.transport == "udp6"
         self.max_response_bytes = max_response_bytes
@@ -179,8 +180,14 @@ class LocalSnmpResponder:
     def __exit__(self, *_exc):
         self.stop()
 
+    def _sorted_oids_and_keys(self) -> tuple[list[str], list[tuple[int, ...]]]:
+        if self._sorted_cache is None:
+            ordered = sorted(self.store.keys(), key=oid_key)
+            self._sorted_cache = (ordered, [oid_key(o) for o in ordered])
+        return self._sorted_cache
+
     def _sorted_oids(self) -> list[str]:
-        return sorted(self.store.keys(), key=oid_key)
+        return self._sorted_oids_and_keys()[0]
 
     def _v3_engine_time(self) -> int:
         return max(1, int(time.monotonic() - self._start_monotonic) + 10)
@@ -297,8 +304,7 @@ class LocalSnmpResponder:
                     else:
                         out_vbs.append((oid, (ber.TAG_NO_SUCH_OBJECT, None)))
             elif pdu == ber.PDU_GETNEXT:
-                ordered = self._sorted_oids()
-                ordered_keys = [oid_key(o) for o in ordered]
+                ordered, ordered_keys = self._sorted_oids_and_keys()
                 for oid, _ in vbs:
                     k = oid_key(oid)
                     nxt = next((o for o, ok in zip(ordered, ordered_keys) if ok > k), None)
@@ -308,8 +314,7 @@ class LocalSnmpResponder:
             elif pdu == ber.PDU_GETBULK:
                 non_rep = min(len(vbs), max(0, msg["err_or_non_rep"]))
                 max_rep = max(0, msg["err_idx_or_max_rep"])
-                ordered = self._sorted_oids()
-                ordered_keys = [oid_key(o) for o in ordered]
+                ordered, ordered_keys = self._sorted_oids_and_keys()
                 for oid, _ in vbs[:non_rep]:
                     k = oid_key(oid)
                     nxt = next((o for o, ok in zip(ordered, ordered_keys) if ok > k), None)
@@ -338,6 +343,7 @@ class LocalSnmpResponder:
                 for oid, val in vbs:
                     self.store[oid] = val
                     out_vbs.append((oid, val))
+                self._sorted_cache = None
             else:
                 raise ValueError(f"unsupported SNMPv3 PDU: {pdu:#x}")
 
@@ -394,8 +400,7 @@ class LocalSnmpResponder:
                     else:
                         out_vbs.append((oid, (ber.TAG_NO_SUCH_OBJECT, None)))
             elif pdu == ber.PDU_GETNEXT:
-                ordered = self._sorted_oids()
-                ordered_keys = [oid_key(o) for o in ordered]
+                ordered, ordered_keys = self._sorted_oids_and_keys()
                 for idx, (oid, _) in enumerate(vbs, start=1):
                     k = oid_key(oid)
                     nxt = next((o for o, ok in zip(ordered, ordered_keys) if ok > k), None)
@@ -412,6 +417,7 @@ class LocalSnmpResponder:
                 for oid, val in vbs:
                     self.store[oid] = val
                     out_vbs.append((oid, val))
+                self._sorted_cache = None
             elif pdu == ber.PDU_GETBULK:
                 if version == 0:
                     err_status = 5  # genErr: GETBULK invalid in SNMPv1
@@ -420,8 +426,7 @@ class LocalSnmpResponder:
                 else:
                     non_rep = min(len(vbs), max(0, msg["err_or_non_rep"]))
                     max_rep = max(0, msg["err_idx_or_max_rep"])
-                    ordered = self._sorted_oids()
-                    ordered_keys = [oid_key(o) for o in ordered]
+                    ordered, ordered_keys = self._sorted_oids_and_keys()
                     # Non-repeaters: single GETNEXT each.
                     for oid, _ in vbs[:non_rep]:
                         k = oid_key(oid)

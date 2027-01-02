@@ -154,6 +154,35 @@ def _validate_params(profile: dict) -> dict:
         raise ValueError("warmup_ops must be a non-negative integer")
     if "measure_ops" in params and (type(params["measure_ops"]) is not int or params["measure_ops"] < 1):
         raise ValueError("measure_ops must be a positive integer")
+    if "security_level" in params and params["security_level"] not in {"noAuthNoPriv", "authNoPriv"}:
+        raise ValueError(f"unsupported security_level: {params['security_level']!r}")
+    if "auth_protocol" in params and (
+        not isinstance(params["auth_protocol"], str)
+        or params["auth_protocol"].lower() not in {"none", "sha1", "sha256"}
+    ):
+        raise ValueError(f"unsupported auth_protocol: {params['auth_protocol']!r}")
+    sec_level = params.get("security_level")
+    auth_proto = params.get("auth_protocol")
+    if sec_level == "noAuthNoPriv" and auth_proto is not None and auth_proto.lower() != "none":
+        raise ValueError("noAuthNoPriv requires auth_protocol='none'")
+    if sec_level == "authNoPriv" and auth_proto is not None and auth_proto.lower() == "none":
+        raise ValueError("authNoPriv requires auth_protocol in {'sha1', 'sha256'}")
+    if "username" in params and (not isinstance(params["username"], str) or (sec_level == "authNoPriv" and not params["username"])):
+        raise ValueError("invalid SNMPv3 username")
+    if "auth_password" in params and (not isinstance(params["auth_password"], str) or (sec_level == "authNoPriv" and not params["auth_password"])):
+        raise ValueError("invalid SNMPv3 auth_password")
+    if "engine_id" in params:
+        eid = params["engine_id"]
+        if not isinstance(eid, str) or not eid:
+            raise ValueError("invalid SNMPv3 engine_id")
+        try:
+            bytes.fromhex(eid)
+        except ValueError as exc:
+            raise ValueError("invalid SNMPv3 engine_id hex") from exc
+        try:
+            bytes.fromhex(params["engine_id"])
+        except ValueError as exc:
+            raise ValueError(f"invalid SNMPv3 engine_id hex: {params['engine_id']!r}") from exc
     return params
 
 
@@ -472,12 +501,44 @@ def verify(profile: dict, context_evidence: dict, adapter_observed: dict) -> dic
 
     if pid == "snmp.v3.usm.get":
         expected_calls = params.get("measure_ops", count) if params.get("timing_scope") == "steady-state" else count
-        if len(wire) < expected_calls:
-            raise ValueError(f"missing SNMPv3 wire exchanges: {len(wire)} < {expected_calls}")
-        for port, _req, _resp in wire:
+        sec_level = params.get("security_level", "authNoPriv")
+        auth_proto = "none" if sec_level == "noAuthNoPriv" else params.get("auth_protocol", "sha256").lower()
+        exp_user = params.get("username", "benchuser")
+        exp_pw = "" if auth_proto == "none" else params.get("auth_password", "benchauthpass123")
+        exp_eid = bytes.fromhex(params.get("engine_id", "80001f888000000000000001"))
+        exp_auth = sec_level == "authNoPriv"
+        kul = ber.usm_localize_key(exp_pw, exp_eid, auth_proto) if exp_auth else None
+        exp_oids = [r[0] for r in rows]
+
+        valid_gets = 0
+        for port, req_hex, resp_hex in wire:
             if type(port) is not int or not 0 < port < 65536:
                 raise ValueError("invalid observed source")
             ports.add(port)
+            req_b, resp_b = bytes.fromhex(req_hex), bytes.fromhex(resp_hex)
+            req_m = ber.decode_v3_message(req_b)
+            resp_m = ber.decode_v3_message(resp_b)
+            if resp_m["pdu_tag"] == ber.PDU_REPORT:
+                continue
+            if req_m["pdu_tag"] != ber.PDU_GET or resp_m["pdu_tag"] != ber.PDU_RESPONSE:
+                raise ValueError("unexpected SNMPv3 PDU pair in v3.usm.get")
+            if req_m["engine_id"] != exp_eid or resp_m["engine_id"] != exp_eid:
+                raise ValueError("SNMPv3 engineID mismatch")
+            if req_m["username"] != exp_user or resp_m["username"] != exp_user:
+                raise ValueError("SNMPv3 username mismatch")
+            if req_m["auth_flag"] != exp_auth or resp_m["auth_flag"] != exp_auth:
+                raise ValueError("SNMPv3 security level mismatch")
+            if exp_auth:
+                if not ber.verify_v3_auth(req_b, req_m, kul, auth_proto):
+                    raise ValueError("SNMPv3 request HMAC verification failed")
+                if not ber.verify_v3_auth(resp_b, resp_m, kul, auth_proto):
+                    raise ValueError("SNMPv3 response HMAC verification failed")
+            if resp_m["err_or_non_rep"] != 0 or [vb[0] for vb in resp_m["varbinds"]] != exp_oids:
+                raise ValueError("SNMPv3 wire response differs from locked contract")
+            valid_gets += 1
+
+        if valid_gets < expected_wire:
+            raise ValueError(f"missing verified SNMPv3 GET exchanges: {valid_gets} < {expected_wire}")
         replies = adapter_observed.get("replies")
         if type(replies) is not list or len(replies) != expected_calls:
             raise ValueError(f"wrong SNMPv3 call count: {len(replies) if isinstance(replies, list) else type(replies)} != {expected_calls}")
@@ -487,8 +548,8 @@ def verify(profile: dict, context_evidence: dict, adapter_observed: dict) -> dic
             for (oid, tag, value), expected in zip(call, rows):
                 _check_binding(oid, tag, value, expected, allow_python_primitives=True)
         return {
-            "requests": len(wire),
-            "responses": len(wire),
+            "requests": valid_gets,
+            "responses": valid_gets,
             "source_count": len(ports),
             "bindings_per_pdu": len(rows),
             "replies": [rows] * expected_calls,

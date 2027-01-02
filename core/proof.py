@@ -245,6 +245,8 @@ def replay(record, plan_sha256, expected, verify, policy, artifact_dir=None):
             raise ValueError("missing normalized work proof")
         validate_controls(row["controls"], policy)
         _metrics(row["metrics"], mode)
+        if schema == 1 and policy.get("timing_scope") == "steady-state":
+            raise ValueError("steady-state policy requires schema 2 receipt")
         if schema == 2:
             _validate_v2_slot_extras(row, policy, measured_counts, artifact_dir)
         if digest(verify(row)) != digest(row["proof"]):

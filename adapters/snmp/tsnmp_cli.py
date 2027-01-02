@@ -145,7 +145,9 @@ def _build_argv(binary: str, profile: str, ctx: dict) -> list[str]:
     port = str(int(ctx["port"]))
     if profile == V3_USM_GET:
         username = _guard_arg(ctx["username"], "username")
-        auth_proto = ctx.get("auth_protocol", "none").lower()
+        auth_proto = str(ctx.get("auth_protocol", "none")).lower()
+        if auth_proto not in {"none", "sha1", "sha256"}:
+            raise ValueError(f"unsupported SNMPv3 auth_protocol: {auth_proto!r}")
         common_flags = [
             "--host", host,
             "--port", port,
@@ -220,7 +222,11 @@ def serve(tool: str, req: dict, which=shutil.which, runner=common.run_process) -
         return reply("ok")
 
     ctx = req.get("context", {})
+    if ctx.get("host") != "127.0.0.1" or type(ctx.get("port")) is not int or not 1 <= ctx["port"] <= 65535:
+        return reply("error", "expected numeric IPv4 loopback context")
     timing_scope = ctx.get("timing_scope", "startup-inclusive")
+    if timing_scope not in {"startup-inclusive", "steady-state"}:
+        return reply("error", f"unsupported timing_scope: {timing_scope!r}")
     try:
         argv = _build_argv(binary, profile, ctx)
         if timing_scope == "steady-state":

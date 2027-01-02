@@ -13,6 +13,8 @@ Independent, zero-dependency, replay-verifiable benchmark harness for **SNMP** a
 
 Measured on Linux x86_64 (`cpu=0`, `RLIMIT_AS=1 GiB`, `steady-state`, `balanced-serial`); every receipt verified offline via `bench.py replay` (`PASS`).
 
+> **Disclosure & Reading Notes:** `trishul-snmp-bench` is maintained by the Trishul author; every measurement below is reproducible offline via `bench.py replay`. Ratios are computed from raw `elapsed_ns` against the fastest arm in each cohort (`pyo3` for `*-python`). Against a pure-Python `1.00x` baseline, `trishul-snmp 0.7.4` is `1.00x` (`v2c`: `pysnmp` v1arch `3.29x`, v3arch `4.62x`, `puresnmp` `4.99x`; `v3`: `pysnmp` v3arch `6.20x`), and `trishul-smi 0.6.3` is `1.00x` (`pysmi` `84.55x`). `profiles/snmp/arms.json` is an example pin template whose versions can be updated for your local wheelhouse; native `snmp-rust` / `smi-rust` tables will be added once live `runners/*-native` receipts are published.
+
 ### SNMP — `snmp-python` & `snmp-cli`
 
 #### Single-OID GET (`snmp.v2c.get.integer`) & SNMPv3 USM (`snmp.v3.usm.get`, `authNoPriv` HMAC-SHA-256)
@@ -74,14 +76,14 @@ Both SNMP and SMI use the same **3 use-case classes** in [`core/cohort.py`](core
 
 ### SNMP Adapters (`adapters/snmp/`)
 
-| Adapter | Cohort | Runtime / Contract | v1 GET | v2c GET / Batch20 / Conc32 | Walk (Next / Bulk200) | SET | Traps / Informs | v3 USM GET |
+| Adapter | Cohort | Runtime / Contract | v1 GET | v2c GET / Batch20 / Conc32 | Walk (Next / Bulk200) | SET | Traps / Informs (Send) | v3 USM GET |
 |---|---|---|:---:|:---:|:---:|:---:|:---:|:---:|
 | `trishul-snmp` (`trishul_snmp.json`) | `snmp-python` | `pure-python` / `typed` | ✓ | ✓ / ✓ / ✓ | ✓ / ✓ | ✓ | ✓ / ✓ | ✓ |
 | `trishul-snmp-rust` (`trishul_snmp_rust_py.json`) | `snmp-python` | `pyo3` / `values` | — | ✓ / ✓ / ✓ | ✓ / ✓ | — | — | ✓ |
 | `pysnmp-v1arch` (`pysnmp_v1arch.json`) | `snmp-python` | `pure-python` / `typed` | ✓ | ✓ / ✓ / ✓ | — | — | — | — |
 | `pysnmp-v3arch` (`pysnmp_v3arch.json`) | `snmp-python` | `pure-python` / `typed` | ✓ | ✓ / ✓ / ✓ | — | — | — | ✓ |
 | `puresnmp` (`puresnmp.json`) | `snmp-python` | `pure-python` / `values` | — | ✓ / ✓ / ✓ | — | — | — | — |
-| `rust-native` (`rust_native.json`, `runners/snmp-native`) | `snmp-rust` | `rust-native` | — | ✓ / — / — | — / ✓ | — | — | ✓ |
+| `rust-native` (`rust_native.json`, `runners/snmp-native`) | `snmp-rust` | `rust-native` | — | ✓ / ✓ / ✓ | — / ✓ | — | — | ✓ |
 | `netsnmp-cli` (`netsnmp_cli.json`) | `snmp-cli` | `cli` | ✓ | ✓ / ✓ / — | ✓ / ✓ | ✓ | — | ✓ |
 | `tsnmp-py-cli` (`tsnmp_py_cli.json`) | `snmp-cli` | `cli` | ✓ | ✓ / ✓ / — | ✓ / ✓ | — | — | ✓ |
 | `tsnmp-rust-cli` (`tsnmp_rust_cli.json`) | `snmp-cli` | `cli` | ✓ | ✓ / ✓ / — | ✓ / ✓ | — | — | ✓ |
@@ -96,7 +98,7 @@ Both SNMP and SMI use the same **3 use-case classes** in [`core/cohort.py`](core
 | `mib-rs` (`mib_rs.json`, `runners/smi-native`) | `smi-rust` | `rust-native` | ✓ | — | — | — | — | ✓ |
 | `tsmi-py-cli` (`tsmi_py_cli.json`) | `smi-cli` | `cli` | ✓ | ✓ | ✓ | ✓ | ✓ | — |
 | `tsmi-rust-cli` (`tsmi_rust_cli.json`) | `smi-cli` | `cli` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `pysmi-cli` (`pysmi_cli.json`) | `smi-cli` | `cli` | ✓ | ✓ | — | ✓ | — | — |
+| `pysmi-cli` (`pysmi_cli.json`) | `smi-cli` | `cli` | ✓ | ✓ | — | — | — | — |
 | `smidump` (`smidump.json`) | `smi-cli` | `cli` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 
 ---
@@ -126,7 +128,6 @@ python3 -B bench.py compare manifest.json receipt.json
 - [`docs/usage-python-and-rust.md`](docs/usage-python-and-rust.md) — End-to-end guide for Python, Rust, and CLI cohorts, feature-gated Cargo builds, and `bench.py` commands.
 - [`docs/coverage.md`](docs/coverage.md) — Full capability matrix and workload coverage tracker.
 - [`docs/evidence.md`](docs/evidence.md) — Receipt schema, replay verification rules, and `steady-state` timing contract.
-- [`docs/architecture.md`](docs/architecture.md) — Isolation boundaries, protocol-1 adapter ABI, and cryptographic locking.
 - [`profiles/snmp/README.md`](profiles/snmp/README.md) & [`profiles/smi/README.md`](profiles/smi/README.md) — Profile parameters, fixtures, and arm specifications.
 - [`AGENTS.md`](AGENTS.md) — Repository rules and verification gates for AI coding agents and contributors.
 - [`CHANGELOG.md`](CHANGELOG.md) — Release history.

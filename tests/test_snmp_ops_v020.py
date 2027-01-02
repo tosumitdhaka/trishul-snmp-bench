@@ -193,11 +193,23 @@ class SnmpOpsV020Tests(unittest.TestCase):
             3,
         )
 
-        # 3. SNMPv3 USM GET verify branch
+        # 3. SNMPv3 USM GET verify branch (real encoded authNoPriv SHA-256 packets)
         prof_v3 = {"id": "snmp.v3.usm.get", "params": {"count": 1}, "oracle": str(ROOT / "suites/snmp/oracle.json")}
         rows = suite.oracle(prof_v3)
-        res_v3 = suite.verify(prof_v3, {"exchanges": [[50000, "00", "00"], [50000, "00", "00"]], "errors": []}, {"replies": [rows]})
-        self.assertEqual(res_v3["requests"], 2)
+        eid = bytes.fromhex("80001f888000000000000001")
+        kul = ber.usm_localize_key("benchauthpass123", eid, "sha256")
+        req_pkt = ber.encode_v3_message(
+            msg_id=1, msg_flags=0x05, engine_id=eid, engine_boots=1, engine_time=10,
+            username="benchuser", pdu_tag=ber.PDU_GET, req_id=1, err_or_non_rep=0, err_idx_or_max_rep=0,
+            varbinds=[(rows[0][0], (ber.TAG_NULL, None))], auth_protocol="sha256", kul=kul,
+        )
+        resp_pkt = ber.encode_v3_message(
+            msg_id=1, msg_flags=0x01, engine_id=eid, engine_boots=1, engine_time=10,
+            username="benchuser", pdu_tag=ber.PDU_RESPONSE, req_id=1, err_or_non_rep=0, err_idx_or_max_rep=0,
+            varbinds=[(rows[0][0], (ber.TAG_INTEGER, rows[0][2]))], auth_protocol="sha256", kul=kul,
+        )
+        res_v3 = suite.verify(prof_v3, {"exchanges": [[50000, req_pkt.hex(), resp_pkt.hex()]], "errors": []}, {"replies": [rows]})
+        self.assertEqual(res_v3["requests"], 1)
 
 
 if __name__ == "__main__":

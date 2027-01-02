@@ -5,7 +5,7 @@ Versions identify the **benchmark harness**, not any participant library or CLI.
 
 ## [0.2.0] - 2027-01-02
 
-Major harness consolidation standardizing a symmetric 4-class cohort taxonomy, adding Python & Rust CLI adapters, expanding Trishul operational benchmarks, adding true `steady-state` timing and PR #1 rigor ports, redesigning `README.md`, adding `AGENTS.md`, and restoring upstream attribution notices.
+Major harness consolidation standardizing a symmetric 3-class cohort taxonomy, adding Python & Rust CLI adapters, expanding Trishul operational benchmarks, adding true `steady-state` timing and PR #1 rigor ports, redesigning `README.md`, adding `AGENTS.md`, and restoring upstream attribution notices.
 
 ### Breaking Changes
 - **Symmetric 3-class cohort taxonomy (`core/cohort.py`):** Standardized both SNMP and SMI to 3 primary use-case classes (`snmp-python`, `snmp-rust`, `snmp-cli`, `smi-python`, `smi-rust`, `smi-cli`) registered in `PRIMARY_COHORTS` (6 total), plus `COHORT_BRANCHES` mapping the optional `snmp-python-typed` and `snmp-python-values` sub-branches under `snmp-python` (`KNOWN_COHORTS` = 8). PyO3 bindings (`trishul-snmp-rust`, `trishul-smi-rust`) compete side-by-side with pure-Python libraries (`trishul-snmp`, `pysnmp`, `puresnmp`; `trishul-smi`, `pysmi`) inside `snmp-python` / `smi-python`, with `runtime: "pure-python" | "pyo3" | "rust-native" | "cli"` and `value_contract: "typed" | "values"` validated by `core/manifest.py` and unsupported features shown as `—` in unified matrices. `infer_cohort()` fails closed on unknown combinations.
@@ -16,15 +16,15 @@ Major harness consolidation standardizing a symmetric 4-class cohort taxonomy, a
 
 ### Added
 - **Distinct Python & Rust CLI adapters:** Added `adapters/snmp/tsnmp_cli.py` + `tsnmp_py_cli.json` (`tsnmp-py-cli`) and `tsnmp_rust_cli.json` (`tsnmp-rust-cli`) in `snmp-cli`, and expanded `adapters/smi/native_smi_cli.py` with `tsmi_py_cli.json` (`tsmi-py-cli`), `tsmi_rust_cli.json` (`tsmi-rust-cli`), and `pysmi_cli.json` (`pysmi-cli` / `mibdump`) in `smi-cli`, with `--version-json`, `steady-state` timing, and disk artifact evidence.
-- **Expanded Trishul capability benchmarks (`adapters/snmp/python_clients.py`):** Wired `trishul-snmp` across 13 SNMP capabilities (`v1.get.integer`, `v2c.get.*`, `walk.getnext`, `walk.bulk200`, `set.readback`, `v1.trap.send`, `v2c.trap.send`, `v2c.inform.send`) and `trishul-snmp-rust` across 6 capabilities (`v2c.get.*`, `walk.getnext`, `walk.bulk200`, `concurrent32`).
+- **Expanded Trishul capability benchmarks (`adapters/snmp/python_clients.py`):** Wired `trishul-snmp` across 14 SNMP capabilities (`v1.get.integer`, `v2c.get.*`, `walk.getnext`, `walk.bulk200`, `set.readback`, `v1.trap.send`, `v2c.trap.send`, `v2c.inform.send`) and `trishul-snmp-rust` across 6 capabilities (`v2c.get.*`, `walk.getnext`, `walk.bulk200`, `concurrent32`).
 - **Steady-state timing & PR #1 rigor (`core/`):** Participant-reported post-warmup hot-loop timing protocol (`controls.timing_scope = "steady-state"`) with fail-closed `elapsed_ns`/`ops`/`per_op_ns` verification, standalone helper modules `core/quiet.py` (CPU-steal and load-window checks) and `core/memory_floor.py` (post-exec `VmHWM` peak RSS tracking), `bench.py lock` alias for `inspect`, and `--drift-control` schedule support.
 - **Shared core helpers (`core/common.py`):** Exported `parse_strict_json()` (rejecting duplicate keys and nonfinite JSON constants) and `detect_cli_version()` (requiring exit code `0` and scanning combined `stdout + "\n" + stderr`).
 - **Expanded SNMP & SMI suites:** Wired `ber.py` and `workloads.py` (with `GETNEXT`, SNMPv1 `noSuchName`, row-major `GETBULK`, traps, informs, agent capacity, SNMPv3 USM, and opt-in `udp6`/`tcp`), ported `suites/snmp/wire_vectors.py` and the `snmp-peer` target (`runners/snmp-native/src/peer.rs`), and wired SMI `accounting.py`, `corpus.py`, `ir_validation.py`, and `parity.py` with `compile_error!` guards in `runners/{snmp,smi}-native`.
-- **Agent & contributor guide (`AGENTS.md`):** Added repository rules, 4-class cohort taxonomy, Protocol-1/`steady-state` contract, and verification commands.
+- **Agent & contributor guide (`AGENTS.md`):** Added repository rules, 3-class cohort taxonomy, Protocol-1/`steady-state` contract, and verification commands.
 - **Attribution notices:** Restored `NOTICE.md` and `LICENSES/trishul-snmp-MIT.txt` from `origin/review/shared-benchmark-foundation`.
 
 ### Changed
-- **Redesigned `README.md` & synced docs:** Rebuilt `README.md` for immediate scanability (Hero → Live Replay-Verified Results → 4-Class Cohort Architecture → ✓/— Capability Matrices → 3-Step Quickstart → Docs & License) and synced `docs/usage-python-and-rust.md`, `docs/evidence.md`, `docs/coverage.md`, `profiles/snmp/README.md`, and `profiles/smi/README.md` for `v0.2.0`.
+- **Redesigned `README.md` & synced docs:** Rebuilt `README.md` for immediate scanability (Hero → Live Replay-Verified Results → 3-Class Cohort Architecture → ✓/— Capability Matrices → 3-Step Quickstart → Docs & License) and synced `docs/usage-python-and-rust.md`, `docs/evidence.md`, `docs/coverage.md`, `profiles/snmp/README.md`, and `profiles/smi/README.md` for `v0.2.0`.
 - **Contract & adapter tests:** Added `tests/test_cli_adapters_v020.py`, updated `tests/test_core_native_cohort.py`, `tests/test_smi_native_adapters.py`, `tests/test_snmp_python_adapters.py`, `tests/test_repository_contract.py`, and `tests/test_nway_cohort_e2e.py`.
 
 ## [0.1.5] - 2027-01-02

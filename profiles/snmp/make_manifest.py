@@ -21,6 +21,8 @@ PROFILE_ALIASES = {
     "walk.bulk200": "snmp.v2c.walk.bulk200",
     "set.readback": "snmp.v2c.set.readback",
     "v1.get.integer": "snmp.v1.get.integer",
+    "v3.usm.get": "snmp.v3.usm.get",
+    "usm": "snmp.v3.usm.get",
 }
 
 
@@ -44,6 +46,7 @@ def main():
     p.add_argument("--timing-scope", choices=["startup-inclusive", "steady-state"], default=None)
     p.add_argument("--warmup-ops", type=int, default=None)
     p.add_argument("--measure-ops", type=int, default=None)
+    p.add_argument("--cpu", type=int, default=0)
     args = p.parse_args()
 
     profile_id = _resolve_profile_id(args.profile)
@@ -86,7 +89,8 @@ def main():
     controls: dict = {"mode": "functional"}
     if args.timing_scope == "steady-state":
         controls = {
-            "mode": "timing",
+            "mode": "controlled",
+            "cpu": args.cpu,
             "timing_scope": "steady-state",
             "warmup_ops": args.warmup_ops or 0,
             "measure_ops": args.measure_ops or 1,
