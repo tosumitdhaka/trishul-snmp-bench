@@ -3,7 +3,7 @@
     {
       "id": "trishul-snmp-0.7.2",
       "runtime": "trishul_snmp-0.7.2/bin/python",
-      "adapter": "manager",
+      "adapter": "trishul_snmp",
       "packages": [
         {
           "distribution": "trishul-snmp",
@@ -19,7 +19,7 @@
     {
       "id": "trishul-snmp-0.7.3",
       "runtime": "trishul_snmp-0.7.3/bin/python",
-      "adapter": "manager",
+      "adapter": "trishul_snmp",
       "packages": [
         {
           "distribution": "trishul-snmp",
@@ -35,7 +35,7 @@
     {
       "id": "pysnmp-7.1.37",
       "runtime": "pysnmp-7.1.37/bin/python",
-      "adapter": "dispatcher",
+      "adapter": "pysnmp_v3arch",
       "packages": [
         {
           "distribution": "pysnmp",
@@ -60,7 +60,7 @@
     {
       "id": "pysnmp-7.1.38",
       "runtime": "pysnmp-7.1.38/bin/python",
-      "adapter": "dispatcher",
+      "adapter": "pysnmp_v3arch",
       "packages": [
         {
           "distribution": "pysnmp",
@@ -85,7 +85,7 @@
     {
       "id": "trishul-snmp-rust-0.2.4",
       "runtime": "trishul_snmp_rust-0.2.4/bin/python",
-      "adapter": "binding",
+      "adapter": "trishul_snmp_rust_py",
       "packages": [
         {
           "distribution": "trishul-snmp-rust",

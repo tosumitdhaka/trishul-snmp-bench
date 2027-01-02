@@ -2,7 +2,7 @@
   "id": "puresnmp",
   "protocol": 1,
   "interface": "python-api",
-  "cohort": "python-snmp-values",
+  "cohort": "snmp-python-values",
   "argv": ["{runtime}", "-I", "-B", "python_clients.py", "puresnmp"],
   "capabilities": [
     "snmp.v2c.get.integer",

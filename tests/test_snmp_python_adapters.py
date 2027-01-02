@@ -1,19 +1,20 @@
 """Unit tests for modular Python SNMP adapter descriptors and runner."""
+import asyncio
 import json
-from pathlib import Path
 import sys
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 ADAPTER_DIR = ROOT / "adapters" / "snmp"
 
 EXPECTED_DESCRIPTORS = [
-    ("trishul_snmp.json", "trishul-snmp", "python-api", "python-snmp-typed"),
-    ("trishul_snmp_rust_py.json", "trishul-snmp-rust-py", "python-native-binding", "python-snmp-values"),
-    ("pysnmp_v3arch.json", "pysnmp-v3arch", "python-api", "python-snmp-v3arch"),
-    ("pysnmp_v1arch.json", "pysnmp-v1arch", "python-api", "python-snmp-v1arch"),
-    ("puresnmp.json", "puresnmp", "python-api", "python-snmp-values"),
+    ("trishul_snmp.json", "trishul-snmp", "python-api", "snmp-python-typed"),
+    ("trishul_snmp_rust_py.json", "trishul-snmp-rust-py", "python-native-binding", "snmp-python-pyo3"),
+    ("pysnmp_v3arch.json", "pysnmp-v3arch", "python-api", "snmp-python-v3arch"),
+    ("pysnmp_v1arch.json", "pysnmp-v1arch", "python-api", "snmp-python-v1arch"),
+    ("puresnmp.json", "puresnmp", "python-api", "snmp-python-values"),
 ]
 
 
@@ -34,7 +35,13 @@ class SnmpPythonAdapterTests(unittest.TestCase):
 
         self.assertEqual(
             cohorts,
-            {"python-snmp-typed", "python-snmp-values", "python-snmp-v3arch", "python-snmp-v1arch"},
+            {
+                "snmp-python-typed",
+                "snmp-python-pyo3",
+                "snmp-python-values",
+                "snmp-python-v3arch",
+                "snmp-python-v1arch",
+            },
         )
         rust_desc = json.loads((ADAPTER_DIR / "trishul_snmp_rust_py.json").read_text(encoding="utf-8"))
         self.assertIn("snmp.v2c.get.mixed-values", rust_desc["capabilities"])
@@ -74,7 +81,10 @@ class SnmpPythonAdapterTests(unittest.TestCase):
         class FakeMod:
             __file__ = "/fake/mod.py"
 
-        with patch.object(python_clients.importlib.metadata, "version", return_value="9.9.9"), patch.object(python_clients.importlib, "import_module", return_value=FakeMod()):
+        with (
+            patch.object(python_clients.importlib.metadata, "version", return_value="9.9.9"),
+            patch.object(python_clients.importlib, "import_module", return_value=FakeMod()),
+        ):
             res = python_clients.serve(
                 "trishul_snmp_rust_py",
                 {"protocol": 1, "op": "probe", "profile": {"id": "snmp.v2c.get.mixed"}, "context": {}},
@@ -88,10 +98,9 @@ class SnmpPythonAdapterTests(unittest.TestCase):
             )
             self.assertEqual(ok["status"], "ok")
 
-    def test_trishul_rust_client_without_close(self):
+    def test_trishul_rust_client_without_close_and_steady_state(self):
         sys.path.insert(0, str(ADAPTER_DIR))
         try:
-            import client
             import python_clients
         finally:
             sys.path.remove(str(ADAPTER_DIR))
@@ -113,18 +122,22 @@ class SnmpPythonAdapterTests(unittest.TestCase):
             "community": "bench",
             "oids": ["1.3.6.1.2.1.1.7.0", "1.3.6.1.2.1.1.5.0"],
             "count": 2,
+            "timing_scope": "steady-state",
+            "warmup_ops": 1,
+            "measure_ops": 2,
         }
         with patch.dict(sys.modules, {"trishul_snmp_rust": fake_pkg}):
-            r1 = client.binding(ctx)
-            r2 = python_clients._run_trishul_rust_py("snmp.v2c.get.mixed-values", ctx)
+            replies, timing = python_clients._run_trishul_rust_py("snmp.v2c.get.mixed-values", ctx)
         expected = [
             [["1.3.6.1.2.1.1.7.0", "python-int", 72], ["1.3.6.1.2.1.1.5.0", "python-bytes", b"ok".hex()]]
         ] * 2
-        self.assertEqual(r1, expected)
-        self.assertEqual(r2, expected)
+        self.assertEqual(replies, expected)
+        self.assertEqual(timing["scope"], "steady-state")
+        self.assertEqual(timing["ops"], 2)
+        self.assertEqual(len(timing["per_op_ns"]), 2)
+        self.assertGreaterEqual(timing["elapsed_ns"], sum(timing["per_op_ns"]))
 
     def test_puresnmp_uses_pywrapper(self):
-        import asyncio
         sys.path.insert(0, str(ADAPTER_DIR))
         try:
             import python_clients
@@ -158,9 +171,10 @@ class SnmpPythonAdapterTests(unittest.TestCase):
             "count": 2,
         }
         with patch.dict(sys.modules, {"puresnmp": fake_puresnmp}):
-            replies = asyncio.run(python_clients._run_puresnmp("snmp.v2c.get.mixed-values", ctx))
+            replies, timing = asyncio.run(python_clients._run_puresnmp("snmp.v2c.get.mixed-values", ctx))
         self.assertEqual(len(wrapped), 1)
         self.assertIsInstance(wrapped[0], FakeClient)
+        self.assertIsNone(timing)
         self.assertEqual(
             replies,
             [[["1.3.6.1.2.1.1.7.0", "python-int", 72], ["1.3.6.1.2.1.1.5.0", "python-bytes", b"ok".hex()]]] * 2,

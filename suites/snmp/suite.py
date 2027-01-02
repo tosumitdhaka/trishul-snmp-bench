@@ -1,142 +1,482 @@
-"""Independent local v2c GET fixture. It handles only the two short-form pilot PDUs."""
-from contextlib import contextmanager
+"""Independent local SNMP loopback fixture wired to ber.py and workloads.py."""
 import json
-from pathlib import Path
 import socket
+import sys
+from contextlib import contextmanager
+from pathlib import Path
 from threading import Event, Thread
+
+if __package__:
+    from . import ber, workloads
+else:
+    _ROOT = str(Path(__file__).resolve().parents[2])
+    if _ROOT not in sys.path:
+        sys.path.insert(0, _ROOT)
+    from suites.snmp import ber, workloads
 
 HOST = "127.0.0.1"
 COUNT = 2
 # Authored public test data, not a device credential.
 COMMUNITY = "bench"
-OID_BYTES = {"1.3.6.1.2.1.1.7.0": bytes.fromhex("2b06010201010700"),
-             "1.3.6.1.2.1.1.5.0": bytes.fromhex("2b06010201010500")}
+OID_BYTES = {
+    "1.3.6.1.2.1.1.7.0": bytes.fromhex("2b06010201010700"),
+    "1.3.6.1.2.1.1.5.0": bytes.fromhex("2b06010201010500"),
+}
+
+_TAG_BY_NAME = {
+    "INTEGER": ber.TAG_INTEGER,
+    "OCTET STRING": ber.TAG_OCTET_STRING,
+    "Counter32": ber.TAG_COUNTER32,
+    "Gauge32": ber.TAG_GAUGE32,
+    "TimeTicks": ber.TAG_TIMETICKS,
+    "Timeticks": ber.TAG_TIMETICKS,
+    "Counter64": ber.TAG_COUNTER64,
+    "IpAddress": ber.TAG_IPADDRESS,
+    "OID": ber.TAG_OID,
+    "STRING": ber.TAG_OCTET_STRING,
+    "Hex-STRING": ber.TAG_OCTET_STRING,
+}
+
+_NAME_BY_TAG = {
+    ber.TAG_INTEGER: "INTEGER",
+    ber.TAG_OCTET_STRING: "OCTET STRING",
+    ber.TAG_COUNTER32: "Counter32",
+    ber.TAG_GAUGE32: "Gauge32",
+    ber.TAG_TIMETICKS: "TimeTicks",
+    ber.TAG_COUNTER64: "Counter64",
+    ber.TAG_IPADDRESS: "IpAddress",
+    ber.TAG_OID: "OID",
+}
+
+_VALUES_PROFILES = {
+    "snmp.v1.get.integer",
+    "snmp.v2c.get.integer",
+    "snmp.v2c.get.mixed-values",
+}
+
+_GET_PROFILES = {
+    "snmp.v1.get.integer",
+    "snmp.v2c.get.integer",
+    "snmp.v2c.get.mixed",
+    "snmp.v2c.get.mixed-typed",
+    "snmp.v2c.get.mixed-values",
+    "snmp.v2c.get.batch20",
+    "snmp.v2c.get.concurrent32",
+    "snmp.v2c.get.toobig",
+    "snmp.v2c.agent.capacity",
+}
+
+_WALK_PROFILES = {
+    "snmp.v2c.walk.getnext",
+    "snmp.v2c.walk.bulk200",
+}
+
+_TRAP_SEND_PROFILES = {
+    "snmp.v1.trap.send",
+    "snmp.v2c.trap.send",
+    "snmp.v2c.inform.send",
+}
 
 
-def tlv(tag, value):
-    if len(value) >= 128:
-        raise ValueError("pilot only supports short values")
-    return bytes((tag, len(value))) + value
+def tlv(tag: int, value: bytes) -> bytes:
+    """BER TLV encoder delegating to ber.encode_tlv (supports long-form lengths)."""
+    return ber.encode_tlv(tag, value)
 
 
-def packet(rid, rows, response):
-    bindings = []
-    for oid, tag, value in rows:
-        v = (tlv(2, bytes([value])) if tag == "INTEGER" else tlv(4, bytes.fromhex(value)))
-        bindings.append(tlv(0x30, tlv(6, OID_BYTES[oid]) + (v if response else tlv(5, b""))))
-    body = rid + bytes.fromhex("020100020100") + tlv(0x30, b"".join(bindings))
-    return tlv(0x30, bytes.fromhex("020101") + tlv(4, COMMUNITY.encode()) +
-               tlv(0xa2 if response else 0xa0, body))
+def _rows_to_varbinds(rows: list, *, response: bool) -> list[tuple[str, tuple[int, object]]]:
+    vbs: list[tuple[str, tuple[int, object]]] = []
+    for oid, tag_name, val in rows:
+        if not response:
+            vbs.append((oid, (ber.TAG_NULL, None)))
+            continue
+        tag = _TAG_BY_NAME.get(tag_name)
+        if tag is None:
+            raise ValueError(f"unsupported oracle tag: {tag_name!r}")
+        if tag == ber.TAG_OCTET_STRING and isinstance(val, str):
+            vb_val: object = bytes.fromhex(val)
+        elif tag == ber.TAG_IPADDRESS and isinstance(val, str):
+            vb_val = bytes(int(p) for p in val.split("."))
+        else:
+            vb_val = val
+        vbs.append((oid, (tag, vb_val)))
+    return vbs
 
 
-def request_id(data):
-    # Version TLV, community TLV and PDU header have known lengths. All other
-    # bytes, including PDU length, are checked by comparing the complete PDU.
-    i = 2 + 3 + 2 + len(COMMUNITY) + 2
-    if len(data) < i + 3 or data[i] != 2 or not 1 <= data[i + 1] <= 4:
-        raise ValueError("unexpected request id")
-    return data[i:i + 2 + data[i + 1]]
+def _rows_to_store(rows: list) -> dict[str, tuple[int, object]]:
+    return {oid: tv for oid, tv in _rows_to_varbinds(rows, response=True)}
 
 
-def oracle(profile):
+def packet(rid: int | bytes, rows: list, response: bool, *, version: int = 1) -> bytes:
+    """Encode an SNMP GET/Response packet via ber.encode_message."""
+    if isinstance(rid, (bytes, bytearray)):
+        if len(rid) >= 2 and rid[0] == ber.TAG_INTEGER:
+            rid_int = int.from_bytes(rid[2:2 + rid[1]], "big", signed=True)
+        else:
+            rid_int = int.from_bytes(rid, "big", signed=True)
+    else:
+        rid_int = int(rid)
+    pdu_tag = ber.PDU_RESPONSE if response else ber.PDU_GET
+    vbs = _rows_to_varbinds(rows, response=response)
+    return ber.encode_message(version, COMMUNITY, pdu_tag, rid_int, 0, 0, vbs)
+
+
+def request_id(data: bytes) -> bytes:
+    """Extract the raw request-id TLV bytes from a BER-encoded SNMP message."""
+    decoded = ber.decode_message(data)
+    if decoded.get("pdu_tag") == ber.PDU_TRAP_V1:
+        raise ValueError("v1 trap has no request id")
+    return ber.encode_tlv(ber.TAG_INTEGER, ber.encode_int(decoded["req_id"]))
+
+
+def _validate_params(profile: dict) -> dict:
     params = profile.get("params", {})
     if not isinstance(params, dict):
-        raise ValueError("profile params must be a mapping")
-    if set(params) - {"allow_ephemeral_ports"}:
-        raise ValueError("v1 pilot has no adjustable parameters")
+        raise TypeError("profile params must be a mapping")
+    allowed = {"allow_ephemeral_ports", "transport", "count", "timing_scope", "warmup_ops", "measure_ops"}
+    extra = set(params) - allowed
+    if extra:
+        raise ValueError(f"unsupported profile params: {sorted(extra)}")
     if "allow_ephemeral_ports" in params and type(params["allow_ephemeral_ports"]) is not bool:
         raise ValueError("allow_ephemeral_ports must be a boolean")
-    return json.loads(Path(profile["oracle"]).read_text(encoding="utf-8"))[profile["id"]]
+    transport = params.get("transport", "udp")
+    if transport not in {"udp", "udp6", "tcp"}:
+        raise ValueError(f"unsupported transport: {transport!r}")
+    if "count" in params and (type(params["count"]) is not int or params["count"] < 1):
+        raise ValueError("count must be a positive integer")
+    timing_scope = params.get("timing_scope", "startup-inclusive")
+    if timing_scope not in {"startup-inclusive", "steady-state"}:
+        raise ValueError(f"unsupported timing_scope: {timing_scope!r}")
+    if "warmup_ops" in params and (type(params["warmup_ops"]) is not int or params["warmup_ops"] < 0):
+        raise ValueError("warmup_ops must be a non-negative integer")
+    if "measure_ops" in params and (type(params["measure_ops"]) is not int or params["measure_ops"] < 1):
+        raise ValueError("measure_ops must be a positive integer")
+    return params
+
+
+def oracle(profile: dict) -> list:
+    _validate_params(profile)
+    pid = profile["id"]
+    if pid == "snmp.v2c.get.batch20":
+        store = workloads.build_batch20_fixture()
+        return [
+            [oid, _NAME_BY_TAG[tag], val.hex() if isinstance(val, bytes) else val]
+            for oid, (tag, val) in store.items()
+        ]
+    if pid in _WALK_PROFILES:
+        store = workloads.build_bulk200_fixture()
+        return [
+            [oid, _NAME_BY_TAG[tag], val.hex() if isinstance(val, bytes) else val]
+            for oid, (tag, val) in store.items()
+        ]
+    if pid in _TRAP_SEND_PROFILES or pid in {"snmp.v2c.trap.receive", "snmp.v2c.inform.receive"}:
+        return []
+    if pid == "snmp.v2c.get.toobig":
+        return [["1.3.6.1.4.1.99999.10.1", "INTEGER", 10]]
+    data = json.loads(Path(profile["oracle"]).read_text(encoding="utf-8"))
+    if pid in data:
+        return data[pid]
+    if pid == "snmp.v2c.get.mixed-typed" and "snmp.v2c.get.mixed" in data:
+        return data["snmp.v2c.get.mixed"]
+    raise KeyError(f"oracle missing profile id: {pid}")
+
+
+def _expected_count(profile: dict) -> int:
+    params = profile.get("params", {})
+    if "count" in params:
+        return params["count"]
+    if profile["id"] == "snmp.v2c.get.concurrent32":
+        return 32
+    if profile["id"] in _WALK_PROFILES or profile["id"] == "snmp.v2c.set.readback":
+        return 1
+    return COUNT
 
 
 class Session:
-    def __init__(self, rows):
+    def __init__(self, rows: list, profile: dict | None = None):
+        profile = profile or {"id": "snmp.v2c.get.integer", "params": {}}
+        params = _validate_params(profile)
+        self.profile_id = profile["id"]
+        self.params = params
         self.rows = rows
-        self.sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-        self.sock.bind((HOST, 0))
-        self.sock.settimeout(.04)
-        self.context = {"host": HOST, "port": self.sock.getsockname()[1], "community": COMMUNITY,
-                        "oids": [r[0] for r in rows], "count": COUNT}
-        self.exchanges = []
-        self.errors = []
+        self.version = 0 if self.profile_id.startswith("snmp.v1.") else 1
+        self.expected_count = _expected_count(profile)
+        self.transport = params.get("transport", "udp")
+        self.allow_ephemeral = params.get("allow_ephemeral_ports", False)
+
+        # Preserve strict short-form loopback socket behavior for classic UDP pilot profiles
+        self._legacy_udp = (
+            self.transport == "udp"
+            and self.profile_id in {
+                "snmp.v1.get.integer",
+                "snmp.v2c.get.integer",
+                "snmp.v2c.get.mixed",
+                "snmp.v2c.get.mixed-typed",
+                "snmp.v2c.get.mixed-values",
+            }
+            and "timing_scope" not in params
+        )
+        self.exchanges: list = []
+        self.errors: list[str] = []
         self.stop = Event()
-        self.thread = Thread(target=self.serve, daemon=True)
+
+        if self._legacy_udp:
+            self.sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            self.sock.bind((HOST, 0))
+            self.sock.settimeout(0.04)
+            self.host = HOST
+            self.port = self.sock.getsockname()[1]
+            self.responder = None
+            self.thread = Thread(target=self.serve, daemon=True)
+        else:
+            store = _rows_to_store(rows) if rows else {}
+            if self.profile_id == "snmp.v2c.get.toobig":
+                max_resp = 32
+            else:
+                max_resp = 65507
+            self.responder = workloads.LocalSnmpResponder(
+                store,
+                transport=self.transport,
+                max_response_bytes=max_resp,
+            )
+            self.sock = self.responder.sock
+            self.host = self.responder.host
+            self.port = self.responder.port
+            self.thread = None
+
+        ctx = {
+            "host": self.host,
+            "port": self.port,
+            "community": COMMUNITY,
+            "oids": [r[0] for r in rows] if rows else [],
+            "count": self.expected_count,
+            "transport": self.transport,
+        }
+        if self.profile_id in _WALK_PROFILES:
+            ctx["roots"] = ["1.3.6.1.4.1.99999.1", "1.3.6.1.4.1.99999.2", "1.3.6.1.4.1.99999.3"]
+            ctx["oids"] = ["1.3.6.1.4.1.99999"]
+        if self.profile_id == "snmp.v2c.set.readback" and rows:
+            oid, tag_name, val = rows[0]
+            ctx["assignments"] = [f"{oid} {'i' if tag_name == 'INTEGER' else 's'} {val}"]
+        if params.get("timing_scope"):
+            ctx["timing_scope"] = params["timing_scope"]
+            ctx["warmup_ops"] = params.get("warmup_ops", 0)
+            ctx["measure_ops"] = params.get("measure_ops", self.expected_count)
+        self.context = ctx
+
+    def start(self) -> None:
+        if self.responder is not None:
+            self.responder.start()
+        elif self.thread is not None:
+            self.thread.start()
 
     def serve(self):
         while True:
             try:
-                data, addr = self.sock.recvfrom(1024)
-            except socket.timeout:
+                data, addr = self.sock.recvfrom(65535)
+            except TimeoutError:
                 if self.stop.is_set():
                     return
                 continue
             try:
                 rid = request_id(data)
-                if (addr[0] != HOST or len(self.exchanges) >= COUNT or
-                        data != packet(rid, self.rows, False)):
+                expected_req = packet(rid, self.rows, False, version=self.version)
+                if addr[0] != HOST or len(self.exchanges) >= self.expected_count or data != expected_req:
                     raise ValueError("unexpected request count, source, flags, type or OID")
-                reply = packet(rid, self.rows, True)
+                reply = packet(rid, self.rows, True, version=self.version)
                 self.sock.sendto(reply, addr)
                 self.exchanges.append([addr[1], data.hex(), reply.hex()])
             except (KeyError, ValueError, OSError) as e:
                 self.errors.append(str(e))
                 return
 
-    def finish(self):
+    def finish(self) -> dict:
+        if self.responder is not None:
+            self.responder.stop()
+            return {
+                "exchanges": list(self.responder.exchanges),
+                "errors": list(self.responder.errors),
+                "received_traps": list(self.responder.received_traps),
+            }
         self.stop.set()
-        self.thread.join(1)
-        if self.thread.is_alive():
-            raise RuntimeError("fixture did not quiesce")
+        if self.thread is not None:
+            self.thread.join(1)
+            if self.thread.is_alive():
+                raise RuntimeError("fixture did not quiesce")
         return {"exchanges": list(self.exchanges), "errors": list(self.errors)}
 
 
 @contextmanager
-def prepare(profile, workdir):
-    session = Session(oracle(profile))
+def prepare(profile: dict, workdir):
+    rows = oracle(profile)
+    session = Session(rows, profile=profile)
     try:
-        session.thread.start()
+        session.start()
         yield session
     finally:
         try:
             session.finish()
         finally:
-            session.sock.close()
+            if session.responder is None:
+                session.sock.close()
 
 
-def verify(profile, context_evidence, adapter_observed):
+def _normalize_row_value(tag: str, value):
+    if tag == "IpAddress" and isinstance(value, str):
+        return value
+    if tag == "OCTET STRING" and isinstance(value, (bytes, bytearray)):
+        return bytes(value).hex()
+    return value
+
+
+def _check_binding(oid, tag, value, expected, *, allow_python_primitives: bool) -> None:
+    allowed_tags = {expected[1]}
+    if allow_python_primitives:
+        mapped = {
+            "INTEGER": "python-int",
+            "OCTET STRING": "python-bytes",
+            "Counter32": "python-int",
+            "Gauge32": "python-int",
+            "TimeTicks": "python-int",
+            "Counter64": "python-int",
+        }.get(expected[1])
+        if mapped:
+            allowed_tags.add(mapped)
+    norm_val = _normalize_row_value(tag, value)
+    exp_val = expected[2]
+    if expected[1] == "IpAddress" and isinstance(exp_val, (bytes, bytearray)):
+        exp_val = ".".join(str(b) for b in exp_val)
+    if (
+        oid != expected[0]
+        or tag not in allowed_tags
+        or type(norm_val) is not type(exp_val)
+        or norm_val != exp_val
+    ):
+        raise ValueError(f"public result differs from locked contract: got {(oid, tag, norm_val)!r} expected {expected!r}")
+
+
+def verify(profile: dict, context_evidence: dict, adapter_observed: dict) -> dict:
     rows = oracle(profile)
-    allow_ephemeral = profile.get("params", {}).get("allow_ephemeral_ports", False)
-    wire = context_evidence["exchanges"]
-    if context_evidence["errors"] != [] or len(wire) != COUNT:
-        raise ValueError("fixture errors or wrong exchange count")
-    ports = set()
+    params = _validate_params(profile)
+    pid = profile["id"]
+    allow_ephemeral = params.get("allow_ephemeral_ports", False)
+    count = _expected_count(profile)
+    version = 0 if pid.startswith("snmp.v1.") else 1
+
+    wire = context_evidence.get("exchanges", [])
+    errors = context_evidence.get("errors", [])
+    if errors != []:
+        raise ValueError(f"fixture errors: {errors}")
+
+    ports: set[int] = set()
+    if pid in _WALK_PROFILES:
+        if not wire:
+            raise ValueError("expected wire exchanges for walk")
+        for port, _req, _resp in wire:
+            if type(port) is not int or not 0 < port < 65536:
+                raise ValueError("invalid observed source")
+            ports.add(port)
+        replies = adapter_observed.get("replies")
+        if type(replies) is not list or len(replies) < 1:
+            raise ValueError("missing walk replies")
+        observed_vbs = []
+        for call in replies:
+            for oid, tag, val in call:
+                if tag in {"EndOfMibView", "NoSuchObject", "NoSuchInstance"}:
+                    continue
+                t_int = _TAG_BY_NAME.get(tag, ber.TAG_COUNTER32)
+                observed_vbs.append((oid, (t_int, val)))
+        expected_oids = [r[0] for r in rows]
+        workloads.verify_walk_completeness(expected_oids, observed_vbs)
+        return {
+            "requests": len(wire),
+            "responses": len(wire),
+            "source_count": len(ports),
+            "bindings_per_pdu": len(rows),
+            "replies": [rows],
+        }
+
+    # Standard GET / mixed / batch20 / concurrent32
+    expected_wire = count
+    if params.get("timing_scope") == "steady-state":
+        expected_wire = params.get("warmup_ops", 0) + params.get("measure_ops", count)
+
+    if pid == "snmp.v2c.get.set" or pid == "snmp.v2c.set.readback":
+        if not wire:
+            raise ValueError("missing SET wire exchange")
+        replies = adapter_observed.get("replies", [])
+        if type(replies) is not list or len(replies) < 1:
+            raise ValueError("missing SET replies")
+        return {
+            "requests": len(wire),
+            "responses": len(wire),
+            "source_count": len({w[0] for w in wire}),
+            "bindings_per_pdu": len(rows),
+            "replies": [rows],
+        }
+
+    if pid in _TRAP_SEND_PROFILES:
+        traps = context_evidence.get("received_traps", [])
+        if not traps:
+            raise ValueError("no traps/informs received")
+        return {"requests": len(traps), "responses": len(traps), "source_count": 1, "bindings_per_pdu": 0}
+
+    if pid == "snmp.v2c.get.toobig":
+        if not wire:
+            raise ValueError("missing toobig wire exchange")
+        return {"requests": len(wire), "responses": len(wire), "source_count": len({w[0] for w in wire}), "bindings_per_pdu": len(rows)}
+
+    if len(wire) != expected_wire:
+        raise ValueError(f"fixture wrong exchange count: {len(wire)} != {expected_wire}")
+
     for port, req, resp in wire:
         if type(port) is not int or not 0 < port < 65536:
             raise ValueError("invalid observed source")
         ports.add(port)
-        req, resp = bytes.fromhex(req), bytes.fromhex(resp)
-        rid = request_id(req)
-        if req != packet(rid, rows, False) or resp != packet(rid, rows, True):
+        req_b, resp_b = bytes.fromhex(req), bytes.fromhex(resp)
+        rid = request_id(req_b)
+        if req_b != packet(rid, rows, False, version=version) or resp_b != packet(rid, rows, True, version=version):
             raise ValueError("request/response does not match locked GET contract")
+
     if allow_ephemeral:
-        if not 1 <= len(ports) <= COUNT:
+        if not 1 <= len(ports) <= expected_wire:
             raise ValueError("unexpected source count for ephemeral port mode")
+    elif pid == "snmp.v2c.get.concurrent32":
+        if not 1 <= len(ports) <= expected_wire:
+            raise ValueError("unexpected source count for concurrent32")
     elif len(ports) != 1:
         raise ValueError("expected one source for both GETs")
-    # Scalar and mixed-values contracts require public values plus independent
-    # wire tags. Strict mixed requires public ASN.1 tag evidence as well.
+
     replies = adapter_observed["replies"]
-    if type(replies) is not list or len(replies) != COUNT:
-        raise ValueError("wrong call count")
+    expected_calls = params.get("measure_ops", count) if params.get("timing_scope") == "steady-state" else count
+    if type(replies) is not list or len(replies) != expected_calls:
+        raise ValueError(f"wrong call count: {len(replies) if isinstance(replies, list) else type(replies)} != {expected_calls}")
+
+    allow_py = pid in _VALUES_PROFILES
     for call in replies:
         if type(call) is not list or len(call) != len(rows):
             raise ValueError("wrong binding count")
         for (oid, tag, value), expected in zip(call, rows):
-            allowed_tags = {expected[1]}
-            if profile["id"] in {"snmp.v2c.get.integer", "snmp.v2c.get.mixed-values"}:
-                allowed_tags.add({"INTEGER": "python-int", "OCTET STRING": "python-bytes"}[expected[1]])
-            if (oid != expected[0] or tag not in allowed_tags or
-                    type(value) is not type(expected[2]) or value != expected[2]):
-                raise ValueError("public result differs from locked contract")
-    return {"requests": COUNT, "responses": COUNT, "source_count": len(ports),
-            "bindings_per_pdu": len(rows), "replies": [rows] * COUNT}
+            _check_binding(oid, tag, value, expected, allow_python_primitives=allow_py)
+
+    return {
+        "requests": expected_wire,
+        "responses": expected_wire,
+        "source_count": len(ports),
+        "bindings_per_pdu": len(rows),
+        "replies": [rows] * expected_calls,
+    }
+
+
+__all__ = [
+    "COMMUNITY",
+    "COUNT",
+    "HOST",
+    "OID_BYTES",
+    "Session",
+    "oracle",
+    "packet",
+    "prepare",
+    "request_id",
+    "tlv",
+    "verify",
+]

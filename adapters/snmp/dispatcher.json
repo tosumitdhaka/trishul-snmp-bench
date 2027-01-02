@@ -1,1 +1,0 @@
-{"id":"dispatcher","protocol":1,"interface":"python-api","cohort":"python-snmp-v1arch","argv":["{runtime}","-I","-B","client.py","dispatcher"],"capabilities":["snmp.v2c.get.integer","snmp.v2c.get.mixed","snmp.v2c.get.mixed-values"]}

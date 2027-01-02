@@ -1,9 +1,9 @@
 """No optional participant package needed for fixture and replay-negative checks."""
 import copy
 import importlib.util
-from pathlib import Path
 import socket
 import unittest
+from pathlib import Path
 
 BASE = Path(__file__).resolve().parents[1] / "suites" / "snmp"
 SPEC = importlib.util.spec_from_file_location("snmp_pilot", BASE / "suite.py")
