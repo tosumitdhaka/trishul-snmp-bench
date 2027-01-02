@@ -17,6 +17,8 @@ from pathlib import Path
 from core.artifacts import put_artifact, verify_artifact
 from core.common import digest, parse_strict_json
 from suites.smi.coverage import _absolute_oid, _safe_component, _safe_path, _sha
+from suites.smi.ordered_structure import VERSION as STRUCTURAL_VERSION
+from suites.smi.ordered_structure import project_structural, replay_structural
 
 PROFILE = "smi.compile.ordered-batch.v1"
 CACHE_MODE = "ordered-warm-batches"
@@ -111,9 +113,13 @@ def bind_librenms(root, archive_sha256):
     return manifest
 
 
-def make_plan(manifest, mode, identity, *, synthetic_batch_size=None, known_anchors=None, grammar_lock=None):
+def make_plan(manifest, mode, identity, *, synthetic_batch_size=None, known_anchors=None, grammar_lock=None,
+              proof_schema=3):
     """Freeze source, target order, arm build and mode; synthetic is a separate cohort."""
     need(mode in {"strict", "permissive"}, "invalid mode")
+    need(type(proof_schema) is int and proof_schema in (2, 3), "invalid proof schema")
+    if proof_schema == 3:
+        validate_anchors(known_anchors or {})
     need(isinstance(identity, dict) and set(identity) == {
         "producer", "version", "source_commit", "artifact_sha256", "runtime_lock_sha256"},
         "missing exact arm identity")
@@ -140,6 +146,8 @@ def make_plan(manifest, mode, identity, *, synthetic_batch_size=None, known_anch
             "cache_mode": CACHE_MODE, "manifest_sha256": mh, "identity": dict(identity),
             "batches": batches, "schedule_sha256": commit("ordered_targets", batches),
             "anchor_lock_sha256": anchor_hash(known_anchors or {})}
+    if proof_schema == 3:
+        plan.update(version=2, proof_schema=3)
     if identity["producer"] == "python":
         validate_grammar_lock(grammar_lock)
         plan["grammar_lock"] = grammar_lock
@@ -150,7 +158,7 @@ def make_plan(manifest, mode, identity, *, synthetic_batch_size=None, known_anch
 
 def validate_plan(plan, manifest, anchors):
     """Re-derive the entire trusted plan; a self-consistent digest is not authority."""
-    need(isinstance(plan, dict) and type(plan.get("version")) is int and plan["version"] == 1
+    need(isinstance(plan, dict) and type(plan.get("version")) is int and plan["version"] in (1, 2)
          and plan.get("profile") == PROFILE and plan.get("cache_mode") == CACHE_MODE
          and plan.get("cohort") in {"synthetic-ordered", "librenms-4820"}, "invalid ordered plan")
     batches = plan.get("batches")
@@ -158,9 +166,26 @@ def validate_plan(plan, manifest, anchors):
          "invalid batch schedule")
     size = len(batches[0]) if plan["cohort"] == "synthetic-ordered" else None
     expected = make_plan(manifest, plan.get("mode"), plan.get("identity"), synthetic_batch_size=size,
-                         known_anchors=anchors, grammar_lock=plan.get("grammar_lock"))
+                         known_anchors=anchors, grammar_lock=plan.get("grammar_lock"),
+                         proof_schema=3 if plan["version"] == 2 else 2)
     need(canonical(plan) == canonical(expected), "noncanonical ordered plan")
     return expected
+
+
+def validate_anchors(anchors):
+    """Schema 3 anchors are locked source/OID pairs; plain strings are legacy hints only."""
+    need(isinstance(anchors, dict), "invalid independent anchor oracle")
+    for key, value in anchors.items():
+        need(isinstance(key, tuple) and len(key) == 3 and key[1] in ("objects", "notifications")
+             and _safe_component(key[0]) and _safe_component(key[2]), "invalid independent anchor identity")
+        need(_absolute_oid(value) if isinstance(value, str) else
+             isinstance(value, dict) and set(value) == {"oid", "source_sha256"}
+             and _absolute_oid(value["oid"]) and _sha(value["source_sha256"]),
+             "invalid independent anchor source/OID")
+
+
+def proof_schema(plan):
+    return 3 if plan["version"] == 2 else 2
 
 
 def validate_grammar_lock(lock):
@@ -232,7 +257,7 @@ def safe_id(value):
     return value if _safe_component(value) else {"opaque_sha256": commit("identifier", value)}
 
 
-def artifact_witness(output, expected_version, producer, known_anchors, mode):
+def artifact_witness(output, expected_version, producer, known_anchors, mode, *, structural=False):
     """Independent native sidecar reconstruction, preserving all owner occurrences."""
     expected_producer_version = expected_version if producer == "python" else "trishul-smi/" + expected_version
     rawhash, modules, owners, fields, refs = {}, {}, [], [], []
@@ -363,7 +388,7 @@ def artifact_witness(output, expected_version, producer, known_anchors, mode):
     else:
         need(not rawhash, "sidecar without modules")
     owners.sort(key=canonical)
-    return {"mode": mode, "manifest_sidecars": {"oid_index": "oid_index.json"} if modules else {},
+    out = {"mode": mode, "manifest_sidecars": {"oid_index": "oid_index.json"} if modules else {},
             "module_mode_rows": [[n, v.get("compile_mode"), len(v.get("warnings", [])),
                                   len(v.get("warnings", [])) if mode == "permissive" else None]
                                  for n, v in sorted(modules.items())],
@@ -374,6 +399,40 @@ def artifact_witness(output, expected_version, producer, known_anchors, mode):
             "reference_commitments": sorted(refs, key=canonical), "necessary_screens": screens,
             "singleton_index_sha256": commit("emitted_singleton_index", singleton),
             "unique_keys": len(singleton), "ambiguous_keys": len(grouped)-len(singleton)}
+    if structural:
+        out["structural_projection"] = project_structural(modules)
+    return out
+
+
+def structural_screens(artifacts, rows, providers, anchors, *, replay=False):
+    # Exact closed rows: do not let optional historical projections shrink
+    # the required schema-3 typed commitments. Legacy annotations remain
+    # distinguishable from authoritative source-bound anchor counts.
+    owners = artifacts["owners"]
+    refs = artifacts["reference_commitments"]
+    modules = artifacts["modules"]
+    need(isinstance(owners, list) and all(isinstance(row, list) and len(row) == 7
+         and _sha(row[4]) and row[5] in ("verified", "unknown", "unresolved")
+         and _sha(row[6]) for row in owners)
+         and isinstance(refs, list) and all(isinstance(row, list) and len(row) == 5
+             and row[3] in ("index", "augments", "members", "enterprise")
+             and _sha(row[4]) for row in refs)
+         and isinstance(modules, list) and all(isinstance(row, list) and len(row) == 3
+             and type(row[2]) is int and row[2] >= 0 for row in modules),
+         "incomplete structural witness rows")
+    need(isinstance(artifacts.get("structural_projection"), dict)
+         and isinstance(artifacts.get("necessary_screens"), dict)
+         and (not replay or isinstance(artifacts.get("structural_screens"), dict)),
+         "missing structural proof")
+    for module, section, symbol, oid, _, anchor, _ in owners:
+        expected = ("verified" if _absolute_oid(oid) and isinstance(symbol, str)
+                    and anchors.get((module, section, symbol)) == oid
+                    else "unknown" if _absolute_oid(oid) else "unresolved")
+        need(anchor == expected, "legacy anchor annotation drift")
+    return replay_structural(artifacts["structural_projection"], rows, providers, anchors,
+                             expected_modules=modules, expected_owners=owners,
+                             expected_refs=refs, expected_legacy_screens=artifacts["necessary_screens"],
+                             expected_screens=artifacts["structural_screens"] if replay else None)
 
 
 def canonical_providers(manifest):
@@ -482,7 +541,7 @@ def summarize(payload):
             closure_flag |= flagged(screens[name])
             todo.extend(p for p in imports.get(name, []) if isinstance(p, str))
         closure_partial += closure_flag
-    return {"requested": len(rows),
+    totals = {"requested": len(rows),
             "raw_compile": sum(r["status"] in SUCCESS for r in rows),
             "exact_compile": sum(r["exact_compile"] for r in rows),
             "identity_hold": sum(r["identity"] != "verified" for r in rows),
@@ -500,6 +559,21 @@ def summarize(payload):
             "unresolved_nodes": sum(r[5] == "unresolved" for r in own),
             "unknown_anchor_nodes": sum(r[5] == "unknown" for r in own),
             "ambiguous_keys": payload["artifacts"]["ambiguous_keys"]}
+    if payload["schema"] == 3:
+        structural = payload["artifacts"]["structural_screens"]
+        counts = Counter()
+        for screen in structural["modules"].values():
+            counts.update(screen["counts"])
+        totals.update(legacy_anchored_nodes=totals["anchored_nodes"],
+                      anchored_nodes=counts["verified_anchor_nodes"],
+                      unknown_anchor_nodes=counts["unknown_anchor_nodes"],
+                      structural_screen_flagged_modules=len(structural["flagged_modules"]),
+                      structural_closure_screen_flagged_modules=len(structural["closure_flagged_modules"]),
+                      structural_exact_compile_screen_flagged=sum(
+                          row["exact_compile"] and row["declared"] in structural["flagged_modules"] for row in rows),
+                      structural_exact_compile_closure_screen_flagged=sum(
+                          row["exact_compile"] and row["declared"] in structural["closure_flagged_modules"] for row in rows))
+    return totals
 
 
 def grammar_inventory(home, sources, grammar_lock):
@@ -597,6 +671,35 @@ def bind_parsed_cache_witnesses(parsed, result_rows, cache, root, files, provide
             alias_keys[key] = (declared, source["text_sha256"])
         new_sources[declared].add((source["relative_path"], source["text_sha256"]))
     return new_sources, alias_keys
+
+
+def check_cache_rows(cache, producer, mode):
+    """Replay the actual native namespace/schema/path inventory before trusting lineage."""
+    need(isinstance(cache, list) and len(cache) <= MAX_FILES, "invalid cache row inventory")
+    if producer == "rust-pyo3":
+        need(not cache, "unsupported binding cache rows")
+        return
+    ns, schema = ("compiled-python", 4) if producer == "python" else ("compiled", 2)
+    fields = {"relative_path", "sha256", "bytes", "declared_module", "source_fingerprint", "schema", "mode"}
+    if producer == "rust-native":
+        fields.add("include_texts")
+    paths, total = [], 0
+    for row in cache:
+        need(isinstance(row, dict) and set(row) == fields, "invalid cache row shape")
+        rel, fp = row["relative_path"], row["source_fingerprint"]
+        filename = rel.split("/")[-1] if isinstance(rel, str) else None
+        need(_safe_component(filename) and filename.endswith(".json") and rel == f"{ns}/{filename}"
+             and _safe_component(row["declared_module"]) and _sha(row["sha256"])
+             and type(row["bytes"]) is int and 0 < row["bytes"] <= MAX_FILE
+             and type(row["schema"]) is int and row["schema"] == schema and row["mode"] == mode,
+             "invalid cache namespace/schema/path")
+        suffix = ":permissive" if producer == "python" and mode == "permissive" else ""
+        need(isinstance(fp, str) and fp.endswith(suffix) and _sha(fp.removesuffix(suffix))
+             and (producer == "python" or row["include_texts"] is True
+                  and Path(filename).stem == row["declared_module"]), "invalid cache fingerprint/producer")
+        total += row["bytes"]
+        paths.append(rel)
+    need(total <= MAX_TOTAL and paths == sorted(set(paths)), "duplicate/unsorted/oversized cache rows")
 
 
 def validate_cache_witnesses(cache, producer, mode, witnesses, alias_keys):
@@ -718,8 +821,10 @@ class OrderedSession:
         need(batch.get("cache_before_sha256") == digest(self.previous), "reported cache predecessor drift")
         rows, targets, outputs = result_witnesses(batch, self.root, self.files, ctx["targets"])
         verify_provider_choices(rows, self.providers)
+        schema = proof_schema(self.plan)
         artifacts = artifact_witness(out, self.plan["identity"]["version"],
-                                     self.plan["identity"]["producer"], self.anchors, self.plan["mode"])
+                                     self.plan["identity"]["producer"], self.anchors, self.plan["mode"],
+                                     structural=schema == 3)
         actual = dict(artifacts["files"])
         need({r["relative_path"]: r["sha256"] for r in batch["artifacts"]} == actual
              and len(batch["artifacts"]) == len(actual)
@@ -751,8 +856,12 @@ class OrderedSession:
             need(batch.get("grammar_before_sha256") == digest(self.previous_grammar)
                  and batch.get("grammar") == grammar, "native grammar receipt mismatch")
             need(not (cache or parsed) or bool(grammar), "missing Python parser grammar evidence")
+        if schema == 3:
+            check_cache_rows(cache, producer, mode)
         validate_cache_witnesses(cache, producer, mode, witnesses, alias_keys)
-        payload = {"schema": 2, "plan_sha256": commit("plan", self.plan), "batch": ctx["batch"],
+        if schema == 3:
+            artifacts["structural_screens"] = structural_screens(artifacts, rows, self.providers, self.anchors)
+        payload = {"schema": schema, "plan_sha256": commit("plan", self.plan), "batch": ctx["batch"],
                    "targets": targets, "results": rows, "artifacts": artifacts,
                    "cache_before_sha256": digest(self.previous), "cache": cache,
                    "parsed_cache_witnesses": parsed, "grammar": grammar,
@@ -872,6 +981,22 @@ class OrderedSession:
              and sum(r["bytes"] for r in receipts) <= MAX_PACKED
              and [r["batch"] for r in receipts] == list(range(len(receipts)))
              and all(verify_artifact(self.evidence, r) for r in receipts), "checkpoint artifact/order mismatch")
+        if proof_schema(plan) == 3:
+            # Historical structural-v1 chunks cannot be mixed into a new v2
+            # session. Verify sealed actual bytes before any next native call.
+            for rec in receipts:
+                packet = read_regular(self.evidence/rec["name"], MAX_PACKED)
+                need(len(packet) == rec["bytes"] and sha256(packet).hexdigest() == rec["sha256"],
+                     "checkpoint chunk changed")
+                payload = unpack(packet)
+                need(isinstance(payload, dict) and type(payload.get("schema")) is int and payload["schema"] == 3
+                     and payload.get("plan_sha256") == state["plan_sha256"]
+                     and type(payload.get("batch")) is int and payload["batch"] == rec["batch"]
+                     and isinstance(payload.get("artifacts"), dict), "checkpoint structural protocol provenance")
+                for key in ("structural_projection", "structural_screens"):
+                    item = payload["artifacts"].get(key)
+                    need(isinstance(item, dict) and type(item.get("version")) is int
+                         and item["version"] == STRUCTURAL_VERSION, "checkpoint structural protocol mismatch")
         self.receipts = receipts
         self.previous, self.previous_grammar = state["previous"], state["previous_grammar"]
         if receipts:
@@ -889,6 +1014,8 @@ class OrderedSession:
                 self.witnesses[declared].add((rel, text_hash))
         self.alias_keys = {k: tuple(v) for k, v in state["alias_keys"]}
         need(len(self.alias_keys) == len(state["alias_keys"]), "repeated checkpoint alias")
+        if proof_schema(plan) == 3:
+            check_cache_rows(self.previous, plan["identity"]["producer"], plan["mode"])
         validate_cache_witnesses(self.previous, plan["identity"]["producer"], plan["mode"],
                                  self.witnesses, self.alias_keys)
         if self.home is not None:
@@ -932,7 +1059,7 @@ def receipt_summary(plan, records):
     totals = dict(totals)
     totals["raw_status_counts"] = dict(sorted(by_status.items()))
     complete = len(records) == len(plan["batches"])
-    return {"schema": 2, "comparison": "coverage-only", "plan_sha256": commit("plan", plan),
+    return {"schema": proof_schema(plan), "comparison": "coverage-only", "plan_sha256": commit("plan", plan),
             "cohort": plan["cohort"], "mode": plan["mode"], "audited_batches": len(records),
             "status": "COLLECTED_PENDING_REVIEW" if complete and not (totals.get("identity_hold")
                       or totals.get("truncated_diagnostic_rows"))
@@ -982,7 +1109,9 @@ def replay(plan, receipt, artifact_dir, manifest, source_root, anchors=None):
         packet = read_regular(Path(artifact_dir)/rec["name"], MAX_PACKED)
         need(sha256(packet).hexdigest() == rec["sha256"] and len(packet) == rec["bytes"], "chunk changed")
         payload = unpack(packet)
-        need(payload["schema"] == 2 and payload["plan_sha256"] == commit("plan", plan)
+        schema = proof_schema(plan)
+        need(type(payload["schema"]) is int and payload["schema"] == schema
+             and payload["plan_sha256"] == commit("plan", plan)
              and payload["batch"] == batch and payload["cache_before_sha256"] == digest(previous)
              and payload["grammar_before_sha256"] == digest(previous_grammar)
              and payload["no_timing"] is True, "chunk provenance/lineage mismatch")
@@ -1008,6 +1137,8 @@ def replay(plan, receipt, artifact_dir, manifest, source_root, anchors=None):
         need(bind_targets(payload["results"], batch_targets) == payload["targets"],
              "replay target ledger mismatch")
         producer = plan["identity"]["producer"]
+        if schema == 3:
+            check_cache_rows(payload["cache"], producer, plan["mode"])
         if producer == "python":
             parsed_sources, parsed_aliases = bind_parsed_cache_witnesses(
                 payload["parsed_cache_witnesses"], payload["results"], payload["cache"],
@@ -1038,6 +1169,8 @@ def replay(plan, receipt, artifact_dir, manifest, source_root, anchors=None):
                  and (module_mode == "permissive" and type(manifest_count) is int and manifest_count == warning_count
                       if plan["mode"] == "permissive" else module_mode is None and manifest_count is None),
                  "replay mode/warning inventory mismatch")
+        if schema == 3:
+            structural_screens(art, payload["results"], providers, anchors, replay=True)
         groups = defaultdict(list)
         for n, sec, symbol, oid, _, anchor, entry_hash in payload["artifacts"]["owners"]:
             need(_sha(entry_hash), "missing typed index commitment")
@@ -1069,7 +1202,7 @@ def compare_collected(left, right, manifest, source_root, anchors=None):
     """
     lp, lr, ld = left
     rp, rr, rd = right
-    need(all(lp[k] == rp[k] for k in ("manifest_sha256", "mode", "cohort",
+    need(proof_schema(lp) == proof_schema(rp) and all(lp[k] == rp[k] for k in ("manifest_sha256", "mode", "cohort",
                                       "batches", "schedule_sha256", "anchor_lock_sha256")),
          "incomparable ordered corpus plans")
     replay(lp, lr, ld, manifest, source_root, anchors)

@@ -109,9 +109,19 @@ with bounded sanitized artifacts (not the generic receipt pipe), independent
 security/provenance review and actual released consumer checks including
 module-qualified/numeric lookup, typed metadata, ambiguity and lazy loads.
 Historical consumer test inputs are not re-labelled as new producer outputs.
-Provider/reference screen annotations are collector-derived and reference/type
-fields committed by hash; the pilot does not independently reconstruct all
-source-aware reference/type semantics from public receipts.
+New plans use version 2 with receipt and chunk schema 3. After raw
+source/artifact/cache observation, schema 3 stores a closed, bounded typed
+structural projection and independently recomputes provider, reference, type,
+OID, ambiguity and dependency-artifact closure screens during public replay.
+It checks the historical owner/ref/necessary-screen commitments as well as
+the exact new screens and cache row namespace/schema/path uniqueness.
+Only an explicit source-bound anchor (OID and independently locked source
+SHA-256) counts in schema 3 `anchored_nodes`; old string hints remain
+historical `legacy_anchored_nodes`. Old version-1/schema-2 plans remain
+readable with their original meanings (explicit `proof_schema=2`).
+A typed projection reproduces necessary screens, not hidden raw fields,
+ASN.1 semantic conformance or downstream consumer behavior. It is still
+`COLLECTED_PENDING_REVIEW`, never a semantic/performance qualification.
 Only after those gates should the fixed 4,820-target jobs run. Run distinct
 modes on independent standard free Linux GitHub-hosted VMs; never shard
 through the middle of a cache lineage. The current release benchmark remains

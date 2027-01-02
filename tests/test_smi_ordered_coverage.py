@@ -50,7 +50,7 @@ class OrderedCoverageTests(unittest.TestCase):
         self.anchors = {("A-MIB", "objects", "x"): "1.3.6.1",
                         ("B-MIB", "objects", "x"): "1.3.6.2"}
         self.plan = oc.make_plan(self.manifest, "strict", native_identity(),
-                                 synthetic_batch_size=1, known_anchors=self.anchors)
+                                 synthetic_batch_size=1, known_anchors=self.anchors, proof_schema=2)
         self.session = oc.OrderedSession(self.plan,self.manifest,self.source,self.cache,
                                          self.evidence,self.anchors)
 
@@ -109,6 +109,74 @@ class OrderedCoverageTests(unittest.TestCase):
         self.assertFalse(r["semantic_qualified"])
         self.assertEqual(self.replay(r),r)
         self.assertLess(len(oc.canonical(r)), 2 << 20)
+
+    def _structural_session(self, anchors):
+        self.anchors = anchors
+        self.plan = oc.make_plan(self.manifest, "strict", native_identity(),
+                                 synthetic_batch_size=1, known_anchors=anchors)
+        self.session = oc.OrderedSession(self.plan,self.manifest,self.source,self.cache,self.evidence,anchors)
+
+    def test_schema3_source_bound_anchor_and_legacy_hint(self):
+        source_sha = self.manifest["targets"][0]["sha256"]
+        self._structural_session({("A-MIB","objects","x"):{"oid":"1.3.6.1","source_sha256":source_sha},
+                                  ("B-MIB","objects","x"):"1.3.6.2"})
+        self.session.finish(self.fake_batch(0,oid="1.3.6.1"))
+        self.session.finish(self.fake_batch(1,oid="1.3.6.2"))
+        r = self.session.receipt()
+        self.assertEqual((self.plan["version"],self.plan["proof_schema"],r["schema"]),(2,3,3))
+        self.assertEqual(r["totals"]["anchored_nodes"],1)
+        self.assertEqual(r["totals"]["legacy_anchored_nodes"],1)
+        self.assertEqual(r["totals"]["unknown_anchor_nodes"],1)
+        self.assertEqual(self.replay(r),r)
+        self.assertFalse(r["semantic_qualified"])
+
+    def test_schema3_anchor_source_mismatch_is_not_verified(self):
+        self._structural_session({("A-MIB","objects","x"):{"oid":"1.3.6.1","source_sha256":"f"*64}})
+        self.session.finish(self.fake_batch(0,oid="1.3.6.1"))
+        r = self.session.receipt()
+        self.assertEqual(r["totals"]["anchored_nodes"],0)
+        self.assertEqual(r["totals"]["unknown_anchor_nodes"],1)
+        self.assertEqual(self.replay(r),r)
+
+    def test_schema3_rehashed_false_metrics_missing_proof_and_cache_rows_hold(self):
+        self._structural_session(self.anchors)
+        self.session.finish(self.fake_batch(0))
+        original = self.session.receipt()
+        path = self.evidence/original["chunks"][0]["name"]
+        packet = path.read_bytes()
+        payload = oc.unpack(packet)
+        self.assertEqual(self.replay(original),original)
+        for label, mutate, error in (
+            ("screen",lambda p:p["artifacts"]["structural_screens"]["modules"]["A-MIB"]["counts"].update(
+                missing_reference_witnesses=999),"structural screen replay drift"),
+            ("missing",lambda p:p["artifacts"].update(structural_screens=None),"missing structural proof"),
+            ("legacy",lambda p:p["artifacts"].update(necessary_screens=None),"missing structural proof"),
+            ("owner",lambda p:p["artifacts"]["owners"].__setitem__(0,p["artifacts"]["owners"][0][:4]),
+                "incomplete structural witness"),
+            ("cache_schema",lambda p:p["cache"][0].update(schema=True),"cache namespace/schema/path"),
+            ("cache_path",lambda p:p["cache"][0].update(relative_path="other/A-MIB.json"),"cache namespace/schema/path"),
+            ("cache_dupe",lambda p:p["cache"].append(copy.deepcopy(p["cache"][0])),"duplicate/unsorted"),
+        ):
+            with self.subTest(label=label):
+                altered=copy.deepcopy(payload)
+                mutate(altered)
+                raw=gzip.compress(oc.canonical(altered),compresslevel=6,mtime=0)
+                rec=copy.deepcopy(original["chunks"][0])
+                rec.update(sha256=sha256(raw).hexdigest(),bytes=len(raw),cache_after_sha256=digest(altered["cache"]))
+                # Even rehashing the entire packet/compact receipt and summary
+                # cannot make an inconsistent projection a trusted observation.
+                try:
+                    rec["summary"]=oc.summarize(altered)
+                except (IndexError, KeyError, TypeError):
+                    # Missing shape can't produce a legal summary, but still
+                    # cannot escape the independent replay guard.
+                    pass
+                path.write_bytes(raw)
+                forged=oc.receipt_summary(self.plan,[rec])
+                with self.assertRaisesRegex(ValueError,error):
+                    self.replay(forged)
+                path.write_bytes(packet)
+        self.assertEqual(self.replay(original),original)
 
     def test_partial_missing_provider_and_unanchored_oid(self):
         self.session.finish(self.fake_batch(0, missing_dep=True, oid="1.3"))
@@ -380,6 +448,43 @@ class OrderedCoverageTests(unittest.TestCase):
         p.write_bytes(p.read_bytes()+b"tampered")
         with self.assertRaisesRegex(ValueError,"artifact/order"):
             self._restore(audit)
+
+    def test_schema3_checkpoint_rejects_old_structural_projection_before_resume(self):
+        self._structural_session(self.anchors)
+        audit=self.root/"audit"
+        audit.mkdir(mode=0o700)
+        self.session.finish(self.fake_batch(0))
+        self.session.save_checkpoint(audit)
+        # Current structural protocol is resumable from a valid checkpoint.
+        self.session=self._restore(audit)
+        receipt=self.session.receipt()
+        rec=receipt["chunks"][0]
+        path=self.evidence/rec["name"]
+        original=path.read_bytes()
+        payload=oc.unpack(original)
+        self.assertEqual(payload["artifacts"]["structural_projection"]["version"],2)
+        # Rehash a purported old projection and private checkpoint coherently.
+        # A version mismatch must be rejected BEFORE another batch can begin.
+        for key, version in (("structural_projection",1),("structural_screens",1),
+                             ("structural_projection",True)):
+            with self.subTest(key=key,version=version):
+                changed=copy.deepcopy(payload)
+                changed["artifacts"][key]["version"]=version
+                packet=gzip.compress(oc.canonical(changed),compresslevel=6,mtime=0)
+                path.write_bytes(packet)
+                self.session.receipts[0]=dict(rec,bytes=len(packet),sha256=sha256(packet).hexdigest())
+                self.session.save_checkpoint(audit)
+                with self.assertRaisesRegex(ValueError,"checkpoint structural protocol"):
+                    self._restore(audit)
+        path.write_bytes(original)
+        self.session.receipts[0]=rec
+        self.session.save_checkpoint(audit)
+        self.session=self._restore(audit)
+        self.assertEqual(self.session.receipt(),receipt)
+        second=self.fake_batch(1,checkpoint_before=audit)
+        self.session=self._restore(audit)
+        self.session.finish(second)
+        self.assertEqual(self.replay(self.session.receipt())["totals"]["exact_compile"],2)
 
     def test_checkpoint_active_output_inode_replacement_fail(self):
         audit=self.root/"audit"
