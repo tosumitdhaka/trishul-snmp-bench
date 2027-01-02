@@ -76,8 +76,9 @@ class CliAdaptersV020Tests(unittest.TestCase):
         self.assertIn("--mib-dir", argv_py)
         self.assertIn("--output-dir", argv_py)
 
-        argv_rust = native_smi_cli._cli_args("tsmi-rust", "/bin/tsmi-rust", "emit", ctx)
-        self.assertEqual(argv_rust[:2], ["/bin/tsmi-rust", "emit"])
+        argv_rust = native_smi_cli._cli_args("tsmi-rust", "/bin/tsmi", "emit", ctx)
+        self.assertEqual(argv_rust[:4], ["/bin/tsmi", "compile", "--cache-dir", ""])
+        self.assertIn("--jobs", argv_rust)
 
         argv_pysmi = native_smi_cli._cli_args("pysmi-cli", "/bin/mibdump", "emit", ctx)
         self.assertIn("--destination-format=json", argv_pysmi)

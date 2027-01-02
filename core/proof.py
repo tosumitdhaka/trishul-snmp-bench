@@ -50,8 +50,8 @@ def receipt(plan_sha256, slots):
     return {**record, "record_sha256": digest(record)}
 
 
-def receipt_v2(plan_sha256, slots, schedule=None):
-    """Create a schema-2 receipt with optional schedule and per-slot distributions/aux proofs."""
+def receipt_v2(plan_sha256, slots, schedule=None, *, drift_control=None, host_telemetry=None):
+    """Create a schema-2 receipt with optional schedule, drift control, and host telemetry."""
     if not _sha(plan_sha256) or not isinstance(slots, list) or not slots:
         raise ValueError("invalid plan digest or empty receipt")
     record = {"schema": 2, "plan_sha256": plan_sha256, "slots": slots}
@@ -59,6 +59,14 @@ def receipt_v2(plan_sha256, slots, schedule=None):
         if not isinstance(schedule, list) or not all(isinstance(s, dict) for s in schedule):
             raise ValueError("invalid schedule")
         record["schedule"] = schedule
+    if drift_control is not None:
+        if not isinstance(drift_control, dict):
+            raise ValueError("invalid drift_control")
+        record["drift_control"] = drift_control
+    if host_telemetry is not None:
+        if not isinstance(host_telemetry, dict):
+            raise ValueError("invalid host_telemetry")
+        record["host_telemetry"] = host_telemetry
     return {**record, "record_sha256": digest(record)}
 
 
@@ -115,7 +123,8 @@ def _validate_samples_ns(samples, anchor_ns, expected_count=None, dist=None):
         raise ValueError("samples_ns count does not match schedule")
     if anchor_ns not in samples:
         raise ValueError("metrics.wall_ns not present in samples_ns")
-    recomputed = summarize_ns(samples)
+    ops_per_sample = dist.get("ops_per_sample", 1) if isinstance(dist, dict) else 1
+    recomputed = summarize_ns(samples, ops_per_sample=ops_per_sample)
     if dist is not None and dist != recomputed:
         raise ValueError("timing_distribution does not match samples_ns")
     return recomputed
@@ -148,7 +157,7 @@ def _validate_record_header(record, plan_sha256):
         raise ValueError("unexpected record schema")
     schema = record["schema"]
     base_keys = {"schema", "slots", "plan_sha256", "record_sha256"}
-    allowed_keys = base_keys | ({"schedule"} if schema == 2 else set())
+    allowed_keys = base_keys | ({"schedule", "drift_control", "host_telemetry"} if schema == 2 else set())
     if not (base_keys <= set(record) <= allowed_keys):
         raise ValueError("unexpected record schema")
     measured_counts = None

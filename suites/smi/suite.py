@@ -22,22 +22,34 @@ def _load_sibling(name: str):
 
 
 try:
-    from .accounting import compute_bootstrap_accounting, compute_oid_completeness
-    from .corpus import CORPUS_PROFILES, evaluate_corpus_result, hash_corpus_dir
+    from .accounting import (
+        SIDECAR_FILENAMES,
+        compute_bootstrap_accounting,
+        compute_oid_completeness,
+    )
+    from .corpus import (
+        CORPUS_PROFILES,
+        evaluate_corpus_coverage,
+        evaluate_corpus_result,
+        hash_corpus_dir,
+    )
     from .ir_validation import diff_ir_trees, validate_ir_document
     from .parity import (
         PARITY_FIXTURES,
         check_strict_permissive_parity,
         validate_sarif_diagnostics,
         verify_cold_determinism,
+        verify_downstream_bundle_interop,
         verify_downstream_oid_lookup,
     )
 except ImportError:
     _accounting = _load_sibling("accounting")
+    SIDECAR_FILENAMES = _accounting.SIDECAR_FILENAMES
     compute_bootstrap_accounting = _accounting.compute_bootstrap_accounting
     compute_oid_completeness = _accounting.compute_oid_completeness
     _corpus = _load_sibling("corpus")
     CORPUS_PROFILES = _corpus.CORPUS_PROFILES
+    evaluate_corpus_coverage = _corpus.evaluate_corpus_coverage
     evaluate_corpus_result = _corpus.evaluate_corpus_result
     hash_corpus_dir = _corpus.hash_corpus_dir
     _ir = _load_sibling("ir_validation")
@@ -48,10 +60,13 @@ except ImportError:
     check_strict_permissive_parity = _parity.check_strict_permissive_parity
     validate_sarif_diagnostics = _parity.validate_sarif_diagnostics
     verify_cold_determinism = _parity.verify_cold_determinism
+    verify_downstream_bundle_interop = _parity.verify_downstream_bundle_interop
     verify_downstream_oid_lookup = _parity.verify_downstream_oid_lookup
 
 LOCAL_DEP_PROFILE = "smi.v2.compile.local-dependency"
 CORPUS_PROFILE = "smi.v2.compile.corpus"
+COVERAGE_PROFILE = "smi.v2.coverage.corpus"
+INTEROP_PROFILE = "smi.v2.interop.bundle"
 PARITY_PROFILE = "smi.v2.parity.strict-permissive"
 DETERMINISM_PROFILE = "smi.v2.determinism.cold"
 IR_VALIDATE_PROFILE = "smi.v2.ir.validate"
@@ -59,6 +74,8 @@ IR_VALIDATE_PROFILE = "smi.v2.ir.validate"
 ALL_PROFILES = (
     LOCAL_DEP_PROFILE,
     CORPUS_PROFILE,
+    COVERAGE_PROFILE,
+    INTEROP_PROFILE,
     PARITY_PROFILE,
     DETERMINISM_PROFILE,
     IR_VALIDATE_PROFILE,
@@ -156,12 +173,17 @@ class _Session:
 
     def finish(self):
         outputs = {}
+        sidecars = {}
         projected = {}
         for p in sorted(self._out.iterdir(), key=lambda x: x.name):
             if not p.is_file() or p.is_symlink():
                 continue
             raw = p.read_bytes()
-            outputs[p.name] = sha256(raw).hexdigest()
+            h = sha256(raw).hexdigest()
+            if p.name in SIDECAR_FILENAMES:
+                sidecars[p.name] = h
+                continue
+            outputs[p.name] = h
             if (
                 self._profile_id == LOCAL_DEP_PROFILE
                 and p.suffix == ".json"
@@ -172,7 +194,10 @@ class _Session:
         result = {
             "sources": {p.name: digest(p) for p in self._root.iterdir() if p.is_file()},
             "outputs": outputs,
+            "output_dir": str(self._out),
         }
+        if sidecars:
+            result["sidecars"] = sidecars
         if self._profile_id == LOCAL_DEP_PROFILE:
             result["projected_modules"] = projected
         return result
@@ -187,6 +212,16 @@ def prepare(profile, workdir):
     root.mkdir()
     out = Path(workdir) / "mib-output"
     out.mkdir()
+
+    mode = params.get("mode", "strict")
+    cache_mode = params.get("cache_mode", "cold")
+    require(mode in {"strict", "permissive"}, f"invalid SMI mode: {mode!r}")
+    require(cache_mode in {"cold", "warm", "offline"}, f"invalid SMI cache_mode: {cache_mode!r}")
+    no_texts = bool(params.get("no_texts", False))
+    cache_dir = None
+    if cache_mode in {"warm", "offline"}:
+        cache_dir = str(Path(workdir) / "smi-cache")
+        Path(cache_dir).mkdir(exist_ok=True)
 
     if profile_id == LOCAL_DEP_PROFILE:
         oracle_dir = Path(profile["oracle"]).parent
@@ -203,11 +238,15 @@ def prepare(profile, workdir):
             "output": str(out),
             "target": lock["target"],
             "subjects": subjects,
+            "mode": mode,
+            "cache_mode": cache_mode,
+            "cache_dir": cache_dir,
+            "no_texts": no_texts,
         }
         yield _Session(context, root, out, lock, subjects, profile_id)
         return
 
-    if profile_id == CORPUS_PROFILE:
+    if profile_id in {CORPUS_PROFILE, COVERAGE_PROFILE}:
         corpus_profile = params.get("corpus_profile", "rfc-core")
         require(corpus_profile in CORPUS_PROFILES, f"unknown corpus profile: {corpus_profile!r}")
         corpus_dir = Path(params["corpus_dir"])
@@ -221,6 +260,25 @@ def prepare(profile, workdir):
             "output": str(out),
             "corpus_profile": corpus_profile,
             "manifest_sha256": manifest["manifest_sha256"],
+            "mode": mode,
+            "cache_mode": cache_mode,
+            "cache_dir": cache_dir,
+            "no_texts": no_texts,
+        }
+        if "targets" in params:
+            context["targets"] = list(params["targets"])
+        yield _Session(context, root, out, lock, [], profile_id)
+        return
+
+    if profile_id == INTEROP_PROFILE:
+        context = {
+            "source": str(root),
+            "output": str(out),
+            "target": lock.get("target", ""),
+            "mode": mode,
+            "cache_mode": cache_mode,
+            "cache_dir": cache_dir,
+            "no_texts": no_texts,
         }
         yield _Session(context, root, out, lock, [], profile_id)
         return
@@ -236,6 +294,10 @@ def prepare(profile, workdir):
             "output": str(out),
             "fixture": fixture_name,
             "target": fx["module"],
+            "mode": mode,
+            "cache_mode": cache_mode,
+            "cache_dir": cache_dir,
+            "no_texts": no_texts,
         }
         yield _Session(context, root, out, lock, [fx["module"]], profile_id)
         return
@@ -250,6 +312,10 @@ def prepare(profile, workdir):
             "runs": runs,
             "target": lock.get("target", ""),
             "subjects": subjects,
+            "mode": mode,
+            "cache_mode": cache_mode,
+            "cache_dir": cache_dir,
+            "no_texts": no_texts,
         }
         yield _Session(context, root, out, lock, subjects, profile_id)
         return
@@ -259,6 +325,10 @@ def prepare(profile, workdir):
         "source": str(root),
         "output": str(out),
         "target": lock.get("target", ""),
+        "mode": mode,
+        "cache_mode": cache_mode,
+        "cache_dir": cache_dir,
+        "no_texts": no_texts,
     }
     yield _Session(context, root, out, lock, [], profile_id)
 
@@ -337,7 +407,7 @@ def _verify_local_dependency(lock, fixture, observed):
 
 
 def verify(profile, fixture, observed):
-    """Functional verification across all v0.2.0 SMI profiles."""
+    """Functional verification across all SMI profiles (correctness separate from timing)."""
     profile_id = profile["id"]
     lock = config(profile)
     params = profile.get("params", {})
@@ -350,6 +420,36 @@ def verify(profile, fixture, observed):
         report = evaluate_corpus_result(corpus_profile, observed)
         require(report["passed"], f"corpus evaluation failed: {report['issues']}")
         return {"corpus_report": report, "comparison": "functional-only"}
+
+    if profile_id == COVERAGE_PROFILE:
+        expected_targets = observed.get("expected_targets") or params.get("targets")
+        require(isinstance(expected_targets, list) and expected_targets, "expected_targets required")
+        coverage = evaluate_corpus_coverage(
+            expected_targets,
+            observed.get("module_records", {}),
+            excluded_oversized=observed.get("excluded_oversized"),
+            case_collision_holds=observed.get("case_collision_holds"),
+        )
+        if params.get("fail_on_partial", True) and coverage["zero_oid_modules"]:
+            raise ValueError(
+                f"zero-OID partial modules cannot pass coverage gate: {coverage['zero_oid_modules']}"
+            )
+        if coverage["counts"]["identity_unverified"] > 0:
+            raise ValueError("identity-unverified modules present in coverage run")
+        if coverage["semantic_issues"]:
+            raise ValueError(f"semantic completeness issues: {coverage['semantic_issues']}")
+        min_ratio = params.get("min_usable_coverage_ratio")
+        if min_ratio is not None and coverage["usable_coverage_ratio"] < float(min_ratio):
+            raise ValueError(
+                f"usable coverage {coverage['usable_coverage_ratio']} below threshold {min_ratio}"
+            )
+        return {"coverage": coverage, "comparison": "functional-only"}
+
+    if profile_id == INTEROP_PROFILE:
+        bundle_dir = observed.get("bundle_dir") or fixture.get("output_dir")
+        queries = observed.get("expected_queries") or lock.get("expected_queries")
+        report = verify_downstream_bundle_interop(bundle_dir, queries)
+        return {"interop": report, "comparison": "functional-only"}
 
     if profile_id == PARITY_PROFILE:
         parity_report = check_strict_permissive_parity(observed["strict"], observed["permissive"])

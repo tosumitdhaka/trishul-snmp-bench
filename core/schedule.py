@@ -122,7 +122,7 @@ def summarize_ns(samples_ns: list[int], ops_per_sample: int = 1) -> dict:
     if not math.isfinite(median_ops_per_sec):
         raise ValueError("median_ops_per_sec must be finite")
 
-    return {
+    result = {
         "count": len(ordered),
         "min_ns": min_ns,
         "p50_ns": p50_ns,
@@ -131,6 +131,10 @@ def summarize_ns(samples_ns: list[int], ops_per_sample: int = 1) -> dict:
         "max_ns": max_ns,
         "median_ops_per_sec": median_ops_per_sec,
     }
+    if ops_per_sample != 1:
+        result["ops_per_sample"] = ops_per_sample
+        result["median_batches_per_sec"] = round(1_000_000_000 / p50_ns, 6)
+    return result
 
 
 def _validate_cohort_entry(entry: object) -> tuple[tuple[str, str], dict]:
@@ -174,27 +178,102 @@ def _validate_cohort_entry(entry: object) -> tuple[tuple[str, str], dict]:
         if max_ns < p99_ns:
             raise ValueError("p99_ns <= max_ns invariant violated")
         entry_row["max_ns"] = max_ns
+    for extra in ("ops_per_sample", "median_batches_per_sec", "median_varbinds_per_sec",
+                  "peak_rss_bytes", "per_op_ns", "small_sample_tails_suppressed"):
+        if extra in entry and entry[extra] is not None:
+            entry_row[extra] = entry[extra]
     return (cohort, timing_scope), entry_row
 
 
-def _rank_cohort_bucket(cohort: str, timing_scope: str, rows: list[dict]) -> dict:
+def _ranges_overlap(fast_row: dict, other_row: dict) -> bool:
+    if "min_ns" not in fast_row or "max_ns" not in fast_row:
+        return False
+    if "min_ns" not in other_row or "max_ns" not in other_row:
+        return False
+    return fast_row["max_ns"] >= other_row["min_ns"] and other_row["max_ns"] >= fast_row["min_ns"]
+
+
+def _rank_cohort_bucket(
+    cohort: str,
+    timing_scope: str,
+    rows: list[dict],
+    *,
+    mode: str | None = None,
+    enforce_eligibility: bool = False,
+    missing_required: list[str] | None = None,
+) -> dict:
     ordered = sorted(rows, key=lambda r: (r["median_ns"], r["arm_id"]))
     fastest = ordered[0]
     fastest_ns = fastest["median_ns"]
+    missing_req = list(missing_required or [])
+
+    if not enforce_eligibility:
+        ranked = [
+            {**row, "relative_to_fastest": round(row["median_ns"] / fastest_ns, 4)}
+            for row in ordered
+        ]
+        return {
+            "cohort": cohort,
+            "timing_scope": timing_scope,
+            "fastest_arm_id": fastest["arm_id"],
+            "fastest_median_ns": fastest_ns,
+            "ranking_eligible": True,
+            "verdict": "PASS" if len(ordered) >= 2 else "DESCRIPTIVE",
+            "arms": ranked,
+        }
+
+    min_count = min((r.get("count", 1) for r in ordered), default=0)
+    reasons: list[str] = []
+    if missing_req:
+        verdict = "HOLD"
+        ranking_eligible = False
+        reasons.append(f"missing required arms: {missing_req}")
+    elif mode == "functional":
+        verdict = "DESCRIPTIVE"
+        ranking_eligible = False
+        reasons.append("functional mode is not eligible for performance ranking")
+    elif len(ordered) < 2:
+        verdict = "DESCRIPTIVE"
+        ranking_eligible = False
+        reasons.append("single surviving arm cannot be ranked")
+    elif min_count < 2:
+        verdict = "DESCRIPTIVE"
+        ranking_eligible = False
+        reasons.append("single-sample run is descriptive only (requires >= 2 repeats)")
+    else:
+        ranking_eligible = True
+        if all(_ranges_overlap(fastest, other) for other in ordered[1:]):
+            verdict = "INCONCLUSIVE"
+            reasons.append("observed sample ranges overlap across compared arms")
+        else:
+            verdict = "PASS"
+
     ranked = [
-        {**row, "relative_to_fastest": round(row["median_ns"] / fastest_ns, 4)}
+        {
+            **row,
+            "relative_to_fastest": round(row["median_ns"] / fastest_ns, 4) if ranking_eligible else None,
+        }
         for row in ordered
     ]
     return {
         "cohort": cohort,
         "timing_scope": timing_scope,
-        "fastest_arm_id": fastest["arm_id"],
-        "fastest_median_ns": fastest_ns,
+        "fastest_arm_id": fastest["arm_id"] if ranking_eligible else None,
+        "fastest_median_ns": fastest_ns if ranking_eligible else None,
+        "ranking_eligible": ranking_eligible,
+        "verdict": verdict,
+        "verdict_reasons": reasons,
         "arms": ranked,
     }
 
 
-def compare_by_cohort(entries: list[dict]) -> dict[str, dict]:
+def compare_by_cohort(
+    entries: list[dict],
+    *,
+    mode: str | None = None,
+    enforce_eligibility: bool = False,
+    missing_required_by_cohort: dict[str, list[str]] | None = None,
+) -> dict[str, dict]:
     """Group and rank entries strictly within matching (cohort, timing_scope) buckets."""
     if not isinstance(entries, list):
         raise ValueError("entries must be a list")  # noqa: TRY004
@@ -212,7 +291,15 @@ def compare_by_cohort(entries: list[dict]) -> dict[str, dict]:
         seen.add(arm_id)
         grouped.setdefault(key, []).append(entry_row)
 
+    missing_map = missing_required_by_cohort or {}
     return {
-        f"{cohort}::{timing_scope}": _rank_cohort_bucket(cohort, timing_scope, grouped[(cohort, timing_scope)])
+        f"{cohort}::{timing_scope}": _rank_cohort_bucket(
+            cohort,
+            timing_scope,
+            grouped[(cohort, timing_scope)],
+            mode=mode,
+            enforce_eligibility=enforce_eligibility,
+            missing_required=missing_map.get(cohort, []),
+        )
         for cohort, timing_scope in sorted(grouped)
     }

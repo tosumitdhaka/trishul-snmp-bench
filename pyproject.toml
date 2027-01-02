@@ -1,6 +1,6 @@
 [project]
 name = "trishul-snmp-bench"
-version = "0.2.0"
+version = "0.3.0"
 description = "A neutral benchmark harness for SNMP libraries and SMI compilers"
 readme = "README.md"
 requires-python = ">=3.11,<3.16"
