@@ -8,14 +8,14 @@
     "{runtime}",
     "-I",
     "-B",
-    "compiler.py",
-    "binding"
+    "rust_pyo3.py"
   ],
   "capabilities": [
     "smi.v2.compile.local-dependency",
-    "smi.v2.compile.corpus",
-    "smi.v2.parity.strict-permissive",
-    "smi.v2.determinism.cold",
-    "smi.v2.ir.validate"
+    "smi.compile.coverage.v1"
+  ],
+  "files": [
+    "compiler.py",
+    "rust_execution.py"
   ]
 }

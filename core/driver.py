@@ -161,69 +161,135 @@ def execute(a, adapter, ident, base, suite, profile, policy, controls):
                     reason="material, result or fixture verification failed")
 
 
+def _effective_control_policy(policy):
+    """Canonicalize defaults so that equal controls describe equal work."""
+    from .controls import GIB
+    if policy["mode"] != "controlled":
+        return policy
+    return {
+        "mode": "controlled", "cpu": policy["cpu"],
+        "cpu_set": sorted(policy.get("cpu_set", [policy["cpu"]])),
+        "memory_limit_bytes": policy.get("memory_limit_bytes", GIB),
+        "timing_scope": policy.get("timing_scope", "startup-inclusive"),
+        "warmup_ops": policy.get("warmup_ops", DEFAULT_WARMUP_OPS),
+        "measure_ops": policy.get("measure_ops", DEFAULT_MEASURE_OPS),
+    }
+
+
+def _check_untimed_record(suite, profile, policy, record):
+    untimed = profile["id"] in getattr(suite, "UNTIMED_PROFILES", ())
+    if untimed:
+        need(policy["mode"] == "functional" and record.get("schema") == 1,
+             "untimed coverage requires a single functional receipt")
+    return untimed
+
+
 def compare(pairs, artifact_dir=None):
-    """Strictly replay each (manifest, receipt) pair and compare arms strictly within cohort."""
+    """Replay exact locked evidence; unguarded timing is descriptive, never a release pass."""
     need(isinstance(pairs, (list, tuple)) and pairs, "no manifest/receipt pairs provided")
     from .schedule import compare_by_cohort, summarize_ns
-    entries, excluded = [], []
+    entries, excluded, functional, provenance = [], [], [], []
     baseline_key = None
+    seen_arms, group_work, group_runs, hold_groups, functional_groups = set(), {}, {}, set(), set()
+    reasons = []
     for manifest_path, receipt_path in pairs:
         data, _base, profile, d, policy, _arms = load(manifest_path)
+        control_policy = _effective_control_policy(policy)
         pair_key = (
-            d["id"],
-            profile["id"],
-            data["oracle_sha256"],
-            policy["mode"],
-            digest(profile.get("params", {})),
-            digest(data.get("inputs", [])),
-            policy.get("cpu"),
-            policy.get("measure_ops") if policy.get("timing_scope") == "steady-state" else None,
+            d["id"], profile["id"], data["oracle_sha256"],
+            digest(data["suite"]), digest(data["controller"]),
+            digest(profile.get("params", {})), digest(data.get("inputs", [])),
+            digest(control_policy),
         )
         if baseline_key is None:
             baseline_key = pair_key
         else:
             need(pair_key == baseline_key,
-                 "cannot compare pairs with mismatched suite, profile, params, inputs, oracle_sha256, or controls")
+                 "cannot compare pairs with mismatched suite, controller, profile, params, inputs, oracle_sha256, or controls")
         plan_hash = digest(data)
         suite = suite_module(d)
         _, proof = hooks()
         need(proof, "compare requires evidence module")
         rec = read(receipt_path)
+        declared_untimed = _check_untimed_record(suite, profile, policy, rec)
         proof.replay(rec, plan_hash, data["slots"],
                      _make_verifier(profile, suite, policy), policy, artifact_dir=artifact_dir)
         timing_scope = policy.get("timing_scope", "startup-inclusive")
         slot_meta = {s["id"]: s for s in data["slots"]}
+        run_id = rec["record_sha256"]
+        provenance.append({"plan_sha256": plan_hash, "receipt_sha256": run_id,
+                           "schema": rec["schema"], "controls": control_policy,
+                           "rate_basis": "recomputed_from_legacy_samples" if rec["schema"] == 2 else "observed_samples",
+                           "schedule_spec": rec.get("schedule_spec"),
+                           "arms": data["slots"]})
         for row in rec["slots"]:
-            cohort = slot_meta[row["id"]]["cohort"]
-            if row["status"] in proof.OK:
-                if row.get("timing_distribution"):
-                    dist = row["timing_distribution"]
-                elif timing_scope == "steady-state":
-                    need("timing" in row and "elapsed_ns" in row["timing"],
-                         "steady-state compare slot missing required timing.elapsed_ns")
-                    dist = summarize_ns([row["timing"]["elapsed_ns"]])
-                else:
-                    dist = summarize_ns([row["metrics"]["wall_ns"]])
-                entries.append({
-                    "arm_id": row["id"],
-                    "cohort": cohort,
-                    "timing_scope": timing_scope,
-                    "count": dist["count"],
-                    "min_ns": dist["min_ns"],
-                    "median_ns": dist["p50_ns"],
-                    "p95_ns": dist["p95_ns"],
-                    "p99_ns": dist["p99_ns"],
-                    "max_ns": dist["max_ns"],
-                    "median_ops_per_sec": dist["median_ops_per_sec"],
-                })
-            else:
-                excluded.append({
-                    "arm_id": row["id"],
-                    "cohort": cohort,
-                    "status": row["status"],
-                    "reason": row["reason"],
-                })
-    return {"valid": True, "cohorts": compare_by_cohort(entries), "excluded": excluded}
+            meta = slot_meta[row["id"]]
+            cohort = meta["cohort"]
+            key = (cohort, timing_scope)
+            required = meta.get("required", meta["eligible"])
+            need((key, row["id"]) not in seen_arms, "duplicate arm in comparison cohort")
+            seen_arms.add((key, row["id"]))
+            if row["status"] not in proof.OK:
+                excluded.append({"arm_id": row["id"], "cohort": cohort, "required": required,
+                                 "status": row["status"], "reason": row["reason"]})
+                if required:
+                    reasons.append("required_arm_excluded:" + row["id"])
+                    hold_groups.add(key)
+                continue
+            observations = rec.get("observations")
+            rows = [o["slot"] for o in observations if o["step"]["arm_id"] == row["id"]] if observations else [row]
+            if any(r["proof"].get("qualification") == "HOLD" for r in rows):
+                reasons.append("suite_proof_hold:" + row["id"])
+                hold_groups.add(key)
+            functional_only = [declared_untimed or r["proof"].get("comparison") in {"functional-only", "coverage-only"}
+                               for r in rows]
+            if any(functional_only) and not all(functional_only):
+                reasons.append("suite_metric_scope_changed:" + row["id"])
+                hold_groups.add(key)
+            if any(functional_only):
+                functional_groups.add(key)
+                functional.append({"arm_id": row["id"], "cohort": cohort,
+                                   "required": required, "proof": row["proof"]})
+                continue
+            # All raw normalized projections must agree to rank within a cohort.
+            # A suite proof from a different receipt cannot attest same-host work.
+            group_work.setdefault(key, set()).update(digest(r["proof"]) for r in rows)
+            group_runs.setdefault(key, set()).add(run_id)
+            ops = row["timing"]["ops"] if timing_scope == "steady-state" else 1
+            anchor = row["timing"]["elapsed_ns"] if timing_scope == "steady-state" else row["metrics"]["wall_ns"]
+            # Never copy the historic schema-2 mislabeled throughput field.
+            # Recompute using preserved raw batch samples and locked operation count.
+            samples = row.get("samples_ns", [anchor])
+            dist = summarize_ns(samples, ops_per_sample=ops)
+            entries.append({
+                "arm_id": row["id"], "cohort": cohort, "timing_scope": timing_scope,
+                "count": dist["count"], "min_ns": dist["min_ns"], "median_ns": dist["p50_ns"],
+                "p95_ns": dist["p95_ns"], "p99_ns": dist["p99_ns"], "max_ns": dist["max_ns"],
+                "median_ops_per_sec": dist["median_ops_per_sec"], "ops_per_sample": ops,
+                "sample_unit": "operation-batch" if timing_scope == "steady-state" else "process-invocation",
+            })
+    for key, witnesses in group_work.items():
+        if key in functional_groups:
+            reasons.append("mixed_metric_scope:" + key[0])
+            hold_groups.add(key)
+        if len(witnesses) != 1:
+            reasons.append("unequal_work:" + key[0])
+            hold_groups.add(key)
+        if len(group_runs[key]) != 1:
+            reasons.append("unpaired_runs:" + key[0])
+            hold_groups.add(key)
+    if not entries and not functional:
+        reasons.append("no_successful_arms")
+    # Hold groups preserve per-arm summaries but have no relative ranking.
+    grouped = compare_by_cohort([e for e in entries if (e["cohort"], e["timing_scope"]) not in hold_groups])
+    unranked = [e for e in entries if (e["cohort"], e["timing_scope"]) in hold_groups]
+    return {
+        "valid": True, "receipt_valid": True, "qualified": False,
+        "qualification": "HOLD" if reasons else "DESCRIPTIVE",
+        "qualification_reasons": sorted(set(reasons)) if reasons else ["release_host_and_pair_gates_not_attested"],
+        "cohorts": grouped, "unranked": unranked, "excluded": excluded,
+        "functional_results": functional, "provenance": provenance,
+    }
 
 
 def dispatch(args):
@@ -237,7 +303,9 @@ def dispatch(args):
     controls, proof = hooks()
     if args.cmd == "replay":
         need(proof, "strict replay requires evidence module")
-        return proof.replay(read(args.receipt), plan_hash, data["slots"],
+        record = read(args.receipt)
+        _check_untimed_record(suite, profile, policy, record)
+        return proof.replay(record, plan_hash, data["slots"],
                             _make_verifier(profile, suite, policy), policy, artifact_dir=artifact_dir)
     need(not args.out.exists(), "receipt destination already exists")
     warmup = getattr(args, "warmup", 0)
@@ -247,8 +315,12 @@ def dispatch(args):
     need(type(warmup) is int and warmup >= 0, "invalid warmup count")
     need(type(repeats) is int and repeats >= 1, "invalid repeat count")
     need(order in ("balanced-serial", "serial"), "invalid schedule order")
+    if profile["id"] in getattr(suite, "UNTIMED_PROFILES", ()):
+        need(policy["mode"] == "functional" and repeats == 1 and warmup == 0 and drift_control is None,
+             "untimed coverage profiles require one functional observation, with no repeats or drift")
 
-    if repeats == 1 and warmup == 0 and drift_control is None:
+    if (repeats == 1 and warmup == 0 and drift_control is None
+            and policy.get("timing_scope", "startup-inclusive") != "steady-state"):
         slots = [execute(a, adapter, ident, base, suite, profile, policy, controls)
                  for a, adapter, ident in arms]
         if proof:
@@ -260,47 +332,23 @@ def dispatch(args):
             result = {"schema": "functional-preview", "plan_sha256": plan_hash, "slots": slots}
     else:
         need(proof, "scheduled repeats require evidence module")
-        from .schedule import build_schedule, summarize_ns
+        from .schedule import build_schedule
         arm_map = {a["id"]: (a, adapter, ident) for a, adapter, ident in arms}
         arm_ids = [a["id"] for a, _, _ in arms]
-        sched = build_schedule(
-            arm_ids,
-            warmup_runs=warmup,
-            measured_repeats=repeats,
-            order=order,
-            drift_control_id=drift_control,
-        )
-        scope = policy.get("timing_scope", "startup-inclusive")
-        samples = {arm_id: [] for arm_id in arm_ids}
-        latest = {}
-        first_failure = {}
+        spec = {"warmup_runs": warmup, "measured_repeats": repeats, "order": order,
+                "drift_control_id": drift_control}
+        sched = build_schedule(arm_ids, **spec)
+        observations = []
+        observed_size = 0
         for step in sched:
-            arm_id = step["arm_id"]
-            a, adapter, ident = arm_map[arm_id]
+            a, adapter, ident = arm_map[step["arm_id"]]
             row = execute(a, adapter, ident, base, suite, profile, policy, controls)
-            if step.get("phase") != "measured":
-                continue
-            if row["status"].endswith("_ok"):
-                if scope == "steady-state" and "timing" in row:
-                    samples[arm_id].append(row["timing"]["elapsed_ns"])
-                    latest[arm_id] = row
-                elif "wall_ns" in row["metrics"]:
-                    samples[arm_id].append(row["metrics"]["wall_ns"])
-                    latest[arm_id] = row
-                else:
-                    first_failure.setdefault(arm_id, row)
-            else:
-                first_failure.setdefault(arm_id, row)
-        slots = []
-        for arm_id in arm_ids:
-            if arm_id in first_failure:
-                slots.append(first_failure[arm_id])
-            else:
-                row = latest[arm_id]
-                row["samples_ns"] = list(samples[arm_id])
-                row["timing_distribution"] = summarize_ns(samples[arm_id])
-                slots.append(row)
-        result = proof.receipt_v2(plan_hash, slots, schedule=sched)
+            observation = {"step": step, "slot": row}
+            observed_size += len(encode(observation))
+            need(observed_size <= LIMIT, "raw observations exceed supported receipt limit")
+            observations.append(observation)
+        slots = proof.aggregate_observations(observations, arm_ids, policy)
+        result = proof.receipt_v3(plan_hash, slots, sched, spec, observations)
 
     payload = encode(result) + b"\n"
     need(len(payload) <= LIMIT, "receipt exceeds supported replay limit")

@@ -1,0 +1,131 @@
+name: Guarded Python SMI release benchmark
+"on":
+  workflow_call:
+    inputs:
+      candidate:
+        description: Reviewed canonical full SHA or version tag (auto = caller main)
+        type: string
+        default: auto
+      baseline:
+        description: Previous published stable release or explicit canonical tag/SHA
+        type: string
+        default: previous
+      profile:
+        description: smoke (descriptive) or full (fixed 108-triplet protocol)
+        type: string
+        default: smoke
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    name: Opt-in guarded same-VM Python SMI comparison
+    if: github.repository == 'tosumitdhaka/trishul-smi' && github.event.repository.full_name == github.repository && github.event.repository.private == false && github.workflow_ref == 'tosumitdhaka/trishul-smi/.github/workflows/benchmark.yml@refs/heads/main' && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event_name == 'push' || github.event_name == 'schedule')
+    runs-on: ubuntu-24.04
+    timeout-minutes: ${{ inputs.profile == 'full' && 105 || 55 }}
+    concurrency:
+      group: shared-smi-linux-release-benchmark
+      cancel-in-progress: false
+    steps:
+      - name: Require immutable called-workflow context before checkout
+        env:
+          BENCH_CONTROLLER_REPO: ${{ job.workflow_repository }}
+          BENCH_CONTROLLER_SHA: ${{ job.workflow_sha }}
+          BENCH_CONTROLLER_REF: ${{ job.workflow_ref }}
+        run: |
+          set -euo pipefail
+          [[ "$BENCH_CONTROLLER_REPO" == tosumitdhaka/trishul-snmp-bench ]]
+          [[ "$BENCH_CONTROLLER_SHA" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$BENCH_CONTROLLER_REF" == tosumitdhaka/trishul-snmp-bench/.github/workflows/guarded-smi-bench.yml@* ]]
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Checkout the actual called workflow's immutable controller
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: tosumitdhaka/trishul-snmp-bench
+          ref: ${{ job.workflow_sha }}
+          path: .trishul-bench-controller
+          persist-credentials: false
+      - name: Verify checked-out controller before executing its code
+        env:
+          BENCH_CONTROLLER_SHA: ${{ job.workflow_sha }}
+        run: |
+          set -euo pipefail
+          [[ "$(git -C .trishul-bench-controller rev-parse --verify HEAD^{commit})" == "$BENCH_CONTROLLER_SHA" ]]
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12.16'
+      - name: Check caller, controller, event, runner and CPU eligibility
+        id: preflight
+        env:
+          BENCH_RUNNER_ENVIRONMENT: ${{ runner.environment }}
+          BENCH_CONTROLLER_REPO: ${{ job.workflow_repository }}
+          BENCH_CONTROLLER_SHA: ${{ job.workflow_sha }}
+          BENCH_CONTROLLER_REF: ${{ job.workflow_ref }}
+          PROFILE: ${{ inputs.profile }}
+        run: bash .trishul-bench-controller/suites/smi/guarded/run.sh preflight
+      - name: Resolve canonical release metadata (trusted controller only)
+        if: steps.preflight.outputs.cpus != ''
+        env:
+          BENCH_REF_TOKEN: ${{ github.token }}
+          CANDIDATE: ${{ inputs.candidate }}
+          BASELINE: ${{ inputs.baseline }}
+        run: |
+          report="$RUNNER_TEMP/smi-bench-report"
+          if ! python3 -I .trishul-bench-controller/suites/smi/guarded/bench_refs.py --git-dir "$GITHUB_WORKSPACE" --repo "$GITHUB_REPOSITORY" \
+              --default-sha "$GITHUB_SHA" --candidate "$CANDIDATE" --baseline "$BASELINE" --out "$report/refs.json"; then
+            printf '%s\n' '{"stage":"resolve_refs","status":"HOLD","exit_code":3}' > "$report/workflow.json"
+            exit 3
+          fi
+      - name: Require equivalent output and compare on one VM (no metadata credential)
+        if: steps.preflight.outputs.cpus != ''
+        env:
+          BENCH_CPUS: ${{ steps.preflight.outputs.cpus }}
+          BENCH_RUNNER_ENVIRONMENT: ${{ runner.environment }}
+          BENCH_CONTROLLER_REPO: ${{ job.workflow_repository }}
+          BENCH_CONTROLLER_SHA: ${{ job.workflow_sha }}
+          BENCH_CONTROLLER_REF: ${{ job.workflow_ref }}
+          PROFILE: ${{ inputs.profile }}
+        run: bash .trishul-bench-controller/suites/smi/guarded/run.sh compare
+      - name: Record failure before launcher receipt, if the runner can still execute
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          report="$RUNNER_TEMP/smi-bench-report"
+          [[ ! -L $report ]]
+          mkdir -p -m 700 -- "$report"
+          if [[ ! -e "$report/workflow.json" ]]; then
+            (set -o noclobber; printf '%s\n' '{"status":"HOLD","stage":"no_launcher_receipt","exit_code":null}' > "$report/workflow.json")
+            echo "Benchmark HOLD: launcher receipt absent; no clearance." >> "$GITHUB_STEP_SUMMARY"
+            exit 3
+          fi
+      - name: Verify exported numerical evidence and trusted provenance (offline)
+        if: always() && steps.preflight.outputs.cpus != ''
+        env:
+          BENCH_RUNNER_ENVIRONMENT: ${{ runner.environment }}
+          BENCH_CONTROLLER_REPO: ${{ job.workflow_repository }}
+          BENCH_CONTROLLER_SHA: ${{ job.workflow_sha }}
+          BENCH_CONTROLLER_REF: ${{ job.workflow_ref }}
+          PROFILE: ${{ inputs.profile }}
+        run: |
+          set -euo pipefail
+          report="$RUNNER_TEMP/smi-bench-report"
+          if ! python3 -I .trishul-bench-controller/suites/smi/guarded/replay.py "$report" --live --profile "$PROFILE" > "$report/replay.json"; then
+            echo "Benchmark HOLD: trusted provenance or numerical replay did not qualify. See preserved receipts." >> "$GITHUB_STEP_SUMMARY"
+            exit 3
+          fi
+          if [[ -f "$report/summary.json" ]]; then
+            python3 -I .trishul-bench-controller/suites/smi/guarded/render.py "$report/summary.json" >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Preserve evidence even when the comparison is inconclusive
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: shared-smi-benchmark-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/smi-bench-report/
+          if-no-files-found: error
+          retention-days: 30

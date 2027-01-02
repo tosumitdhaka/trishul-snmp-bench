@@ -44,7 +44,10 @@ class SmiNativeAdapterTests(unittest.TestCase):
                 self.assertEqual(obj["protocol"], 1)
                 self.assertEqual(obj["cohort"], expected_cohort)
                 self.assertEqual(obj["interface"], expected_iface)
-                self.assertTrue(obj["capabilities"])
+                if filename in {"pysmi_cli.json", "smidump.json"}:
+                    self.assertEqual(obj["capabilities"], [])
+                else:
+                    self.assertTrue(obj["capabilities"])
                 cohorts.add(obj["cohort"])
         self.assertEqual(cohorts, {"smi-python", "smi-rust", "smi-cli"})
 
@@ -107,7 +110,7 @@ class SmiNativeAdapterTests(unittest.TestCase):
             return 0, b"{}", b""
 
         res = native_smi_cli.serve(
-            "trishul-smi",
+            "tsmi-py",
             {
                 "protocol": 1,
                 "op": "run",
@@ -119,7 +122,7 @@ class SmiNativeAdapterTests(unittest.TestCase):
                     "subjects": ["COUNTER-BASE", "COUNTER-READOUT"],
                 },
             },
-            which=lambda _: "/usr/bin/trishul-smi",
+            which=lambda _: "/usr/bin/tsmi",
             runner=fake_run,
         )
         self.assertEqual(res["status"], "ok")

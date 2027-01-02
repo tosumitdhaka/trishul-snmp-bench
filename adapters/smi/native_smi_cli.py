@@ -1,4 +1,4 @@
-"""Protocol-1 wrapper for SMI CLIs (tsmi-py, tsmi-rust, smidump, pysmi-cli) with SMIPATH isolation."""
+"""Legacy Python/other SMI CLI wrapper; native Rust requires explicit bound wrapper."""
 import json
 import os
 import re
@@ -26,11 +26,12 @@ STAGE_BY_PROFILE = {
 
 BINARIES = {
     "tsmi-py": ("tsmi", "trishul-smi"),
-    "tsmi-rust": ("tsmi-rust", "trishul-smi"),
-    "trishul-smi": ("trishul-smi",),  # backwards-compatible alias
     "smidump": ("smidump",),
     "pysmi-cli": ("mibdump",),
 }
+
+DEPRECATED_NATIVE = {"tsmi-rust", "trishul-smi"}
+NATIVE_HINT = "Native Rust requires an explicitly SHA-bound tsmi with bind_rust_cli.py; ambiguous legacy dispatch disabled"
 
 _VERSION_PATTERN = r"(?P<version>[0-9]+\.[0-9]+(?:\.[0-9A-Za-z._-]+)?)"
 
@@ -114,24 +115,7 @@ def _cli_args(tool: str, binary: str, stage: str, context: dict) -> list[str]:
             args.extend(positionals)
         return args
 
-    # tsmi-rust / trishul-smi native CLI
-    args = [binary, stage]
-    if source:
-        args.extend(["--mib-dir", _guard_arg(source, "source")])
-    if output:
-        args.extend(["--output-dir", _guard_arg(output, "output")])
-    positionals = []
-    if subjects and isinstance(subjects, list):
-        for s in subjects:
-            positionals.append(_guard_arg(s, "subject"))
-    elif target:
-        positionals.append(_guard_arg(target, "target"))
-    elif mib_file:
-        positionals.append(_guard_arg(mib_file, "mib_path"))
-    if positionals:
-        args.append("--")
-        args.extend(positionals)
-    return args
+    raise ValueError(NATIVE_HINT if tool in DEPRECATED_NATIVE else f"unsupported CLI tool: {tool!r}")
 
 
 def _detect_version(binary: str, runner=common.run_process) -> str:
@@ -195,12 +179,21 @@ def serve(
             out["timing"] = timing
         return out
 
+    if tool in DEPRECATED_NATIVE:
+        return reply("unsupported", NATIVE_HINT)
     if tool not in BINARIES:
         return reply("error", f"unknown SMI CLI tool: {tool!r}")
     if not isinstance(req, dict) or type(req.get("protocol")) is not int or req["protocol"] != 1:
         return reply("error", "unsupported protocol or operation")
     if req.get("op") not in {"probe", "run"}:
         return reply("error", "unsupported protocol or operation")
+
+    # PySMI's installed JSON CLI supplies HTTPS borrowers by default even
+    # when --mib-source is explicitly local. Until a no-network, material-
+    # locked CLI contract is independently verified, do not even probe/run
+    # it through this adapter. The verified Python API adapter is separate.
+    if tool == "pysmi-cli":
+        return reply("unsupported", "PySMI CLI offline borrower contract is not qualified")
 
     profile_obj = req.get("profile")
     profile_id = profile_obj.get("id", "") if isinstance(profile_obj, dict) else ""
@@ -297,6 +290,9 @@ def main(argv: list[str] | None = None) -> int:
     args = sys.argv[1:] if argv is None else argv
     tool_arg = args[0] if args else ""
     if "--version-json" in args[1:]:
+        if tool_arg in DEPRECATED_NATIVE:
+            print(json.dumps({"error": NATIVE_HINT}))
+            return 1
         if tool_arg not in BINARIES:
             print(json.dumps({"error": f"unknown SMI CLI tool: {tool_arg!r}"}))
             return 1

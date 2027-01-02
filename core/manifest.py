@@ -83,7 +83,7 @@ def load(source):
     need(isinstance(data["arms"], list) and data["arms"], "no arms")
     slots, arms, ids = [], [], set()
     for a in data["arms"]:
-        keys(a, ["id","adapter","identity"], ["cohort"])
+        keys(a, ["id","adapter","identity"], ["cohort", "required"])
         label = a["id"]
         need(isinstance(label, str) and label and label not in ids, "duplicate/empty arm id")
         ids.add(label)
@@ -98,8 +98,11 @@ def load(source):
         need(("executable" in a["identity"]) == (desc["interface"] == "native-executable"),
              "execution boundary differs from identity lock")
         ident = public(a["identity"], desc["interface"])
+        eligible = profile["id"] in desc["capabilities"]
+        required = a.get("required", eligible)
+        need(type(required) is bool, "required arm flag must be boolean")
         slots.append({"id":label,"arm":label,"identity":ident,"adapter":lock,
-                      "eligible":profile["id"] in desc["capabilities"],"cohort":cohort})
+                      "eligible":eligible,"required":required,"cohort":cohort})
         arms.append((a, desc, ident))
     core = Path(__file__).resolve().parent
     core_files = sorted(p for p in core.glob("*.py") if p.is_file())

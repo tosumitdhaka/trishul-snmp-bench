@@ -89,7 +89,7 @@ class DriverScheduleCompareTests(unittest.TestCase):
         test_core.cli("run", str(manifest), "--out", str(out),
                       "--warmup", "1", "--repeats", "2", "--order", "balanced-serial")
         rec = json.loads(out.read_text(encoding="utf-8"))
-        self.assertEqual(rec["schema"], 2)
+        self.assertEqual(rec["schema"], 3)
         self.assertIn("schedule", rec)
         self.assertEqual(len(rec["slots"]), 3)
         for slot in rec["slots"]:

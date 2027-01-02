@@ -182,6 +182,17 @@ def main():
         timing = None
         if request["op"] == "run":
             ctx = request["context"]
+            if request.get("profile", {}).get("id") == "smi.compile.coverage.v1":
+                if engine not in ("tsmi", "trishul_smi"):
+                    print(json.dumps({"protocol": 1, "identity": identity, "status": "unsupported",
+                                      "observed": {}, "reason": "coverage adapter unavailable"}))
+                    return
+                from adapters.smi.python_native import observe_coverage
+
+                obs = {"coverage": observe_coverage(package, ctx)}
+                print(json.dumps({"protocol": 1, "identity": identity, "status": "ok",
+                                  "observed": obs, "reason": ""}))
+                return
             outcomes, missing, warnings, timing = _run_with_timing(engine, package, ctx)
             root = Path(ctx["output"])
             documents, hashes = {}, {}

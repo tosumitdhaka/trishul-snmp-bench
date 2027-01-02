@@ -62,6 +62,36 @@ def receipt_v2(plan_sha256, slots, schedule=None):
     return {**record, "record_sha256": digest(record)}
 
 
+def receipt_v3(plan_sha256, slots, schedule, schedule_spec, observations):
+    """Commit to every scheduled observation, including non-measured phases."""
+    record = receipt_v2(plan_sha256, slots, schedule)
+    record.pop("record_sha256")
+    record.update(schema=3, schedule_spec=schedule_spec, observations=observations)
+    return {**record, "record_sha256": digest(record)}
+
+
+def aggregate_observations(observations, arm_ids, policy):
+    """Fold all raw phase records; a failed warmup or drift is never dropped."""
+    from .schedule import summarize_ns
+    scope = policy.get("timing_scope", "startup-inclusive")
+    slots = []
+    for arm_id in arm_ids:
+        runs = [o for o in observations if o["step"]["arm_id"] == arm_id]
+        failed = next((o["slot"] for o in runs if o["slot"]["status"] not in OK), None)
+        if failed is not None:
+            slots.append(failed)
+            continue
+        measured = [o["slot"] for o in runs if o["step"]["phase"] == "measured"]
+        if not measured:
+            raise ValueError("missing measured observation")
+        samples = [r["timing"]["elapsed_ns"] if scope == "steady-state" else r["metrics"]["wall_ns"]
+                   for r in measured]
+        ops = policy.get("measure_ops", DEFAULT_MEASURE_OPS) if scope == "steady-state" else 1
+        slots.append({**measured[-1], "samples_ns": samples,
+                      "timing_distribution": summarize_ns(samples, ops_per_sample=ops)})
+    return slots
+
+
 def _metrics(row, mode):
     if type(row) is not dict or set(row) != {"scope", "phase_wall_ns", *TIMES} or row["scope"] != SCOPE:
         raise ValueError("invalid telemetry fields or timing scope")
@@ -144,11 +174,14 @@ def _validate_aux_proofs(aux_proofs, artifact_dir=None):
 
 
 def _validate_record_header(record, plan_sha256):
-    if type(record) is not dict or type(record.get("schema")) is not int or record["schema"] not in (1, 2):
+    if type(record) is not dict or type(record.get("schema")) is not int or record["schema"] not in (1, 2, 3):
         raise ValueError("unexpected record schema")
     schema = record["schema"]
     base_keys = {"schema", "slots", "plan_sha256", "record_sha256"}
     allowed_keys = base_keys | ({"schedule"} if schema == 2 else set())
+    if schema == 3:
+        base_keys = base_keys | {"schedule", "schedule_spec", "observations"}
+        allowed_keys = base_keys
     if not (base_keys <= set(record) <= allowed_keys):
         raise ValueError("unexpected record schema")
     measured_counts = None
@@ -213,11 +246,8 @@ def _validate_v2_slot_extras(row, policy, measured_counts, artifact_dir):
         _validate_aux_proofs(row["aux_proofs"], artifact_dir=artifact_dir)
 
 
-def replay(record, plan_sha256, expected, verify, policy, artifact_dir=None):
-    """Recompute each successful projection. Never import or run code from a receipt."""
+def _replay_slots(rows, expected, verify, policy, schema, measured_counts, artifact_dir):
     mode = policy_mode(policy)
-    schema, measured_counts = _validate_record_header(record, plan_sha256)
-    rows = record["slots"]
     if (type(rows) is not list or not rows or len(rows) != len(expected)
             or not isinstance(expected, (tuple, list))):
         raise ValueError("incomplete or unexpected slot count")
@@ -236,7 +266,7 @@ def replay(record, plan_sha256, expected, verify, policy, artifact_dir=None):
         if status in EXCLUDED:
             if not row["reason"].strip() or any(row[k] for k in datafields):
                 raise ValueError("exclusion must explain absence, not carry passing evidence")
-            if schema == 2 and any(row.get(k) for k in SLOT_V2_OPTIONAL):
+            if schema >= 2 and any(row.get(k) for k in SLOT_V2_OPTIONAL):
                 raise ValueError("exclusion must not carry passing distribution or proofs")
             continue
         if status not in OK or status != mode + "_ok" or row["reason"]:
@@ -247,9 +277,51 @@ def replay(record, plan_sha256, expected, verify, policy, artifact_dir=None):
         _metrics(row["metrics"], mode)
         if schema == 1 and policy.get("timing_scope") == "steady-state":
             raise ValueError("steady-state policy requires schema 2 receipt")
-        if schema == 2:
+        if schema >= 2:
             _validate_v2_slot_extras(row, policy, measured_counts, artifact_dir)
         if digest(verify(row)) != digest(row["proof"]):
             raise ValueError("independent suite projection differs from recorded proof")
         good += 1
     return {"valid": True, "slots": len(rows), "successful": good, "excluded": len(rows) - good}
+
+
+def _verify_schedule_v3(record, expected, verify, policy, artifact_dir):
+    from .schedule import build_schedule
+    arm_ids = [target["id"] for target in expected]
+    spec = record["schedule_spec"]
+    if type(spec) is not dict or set(spec) != {
+        "warmup_runs", "measured_repeats", "order", "drift_control_id",
+    }:
+        raise ValueError("invalid schedule specification")
+    schedule = build_schedule(arm_ids, **spec)
+    if digest(record["schedule"]) != digest(schedule):
+        raise ValueError("record schedule does not match specification")
+    observations = record["observations"]
+    if not isinstance(observations, list) or len(observations) != len(schedule):
+        raise ValueError("missing raw schedule observations")
+    targets = {target["id"]: target for target in expected}
+    for step, observation in zip(schedule, observations):
+        if (type(observation) is not dict or set(observation) != {"step", "slot"}
+                or digest(observation["step"]) != digest(step)):
+            raise ValueError("invalid raw observation order or membership")
+        row = observation["slot"]
+        if not isinstance(row, dict) or "samples_ns" in row or "timing_distribution" in row:
+            raise ValueError("raw observation must not contain aggregates")
+        _replay_slots([row], [targets[step["arm_id"]]], verify, policy, 2, None, artifact_dir)
+    # Exact deterministic recomputation verifies quantiles/rates, all phase failures
+    # and the immutable association between raw rows and aggregate slot identity.
+    slots = aggregate_observations(observations, arm_ids, policy)
+    if digest(slots) != digest(record["slots"]):
+        raise ValueError("aggregate slots differ from replayed observations")
+    good = sum(row["status"] in OK for row in slots)
+    return {"valid": True, "slots": len(slots), "successful": good, "excluded": len(slots) - good}
+
+
+def replay(record, plan_sha256, expected, verify, policy, artifact_dir=None):
+    """Recompute successful projections; replay is evidence integrity, not qualification."""
+    schema, measured_counts = _validate_record_header(record, plan_sha256)
+    if schema == 3:
+        return _verify_schedule_v3(record, expected, verify, policy, artifact_dir)
+    # Schema 1/2 preserve their original metric semantics. In particular, old
+    # schema-2 steady-state distributions used one batch per second as "ops/s".
+    return _replay_slots(record["slots"], expected, verify, policy, schema, measured_counts, artifact_dir)

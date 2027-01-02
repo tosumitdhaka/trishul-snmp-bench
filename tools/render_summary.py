@@ -84,6 +84,12 @@ def _render_cohort_table(bucket_key: str, bucket: object) -> list[str]:
             bucket.get("fastest_median_ns", arms[0].get("median_ns")),
             "fastest_median_ns",
         )
+    if arms and isinstance(arms[0], dict) and arms[0].get("sample_unit"):
+        ops_count = arms[0]["ops_per_sample"]
+        if arms[0]["sample_unit"] == "operation-batch":
+            lines[-2:-2] = [f"_Each sample is a batch of {ops_count} operations. Times are batch latency; Ops/s counts operations._", ""]
+        else:
+            lines[-2:-2] = ["_Each sample is one whole invocation; Ops/s counts invocations, not individual work items._", ""]
     suppressed_tails = False
     for idx, arm in enumerate(arms, start=1):
         if not isinstance(arm, dict):
@@ -143,6 +149,15 @@ def render_markdown(compare_data: dict) -> str:
         raise ValueError("'excluded' must be a list")  # noqa: TRY004
 
     lines = ["## Trishul Benchmark Cohort Summary"]
+    qualification = compare_data.get("qualification")
+    if qualification is not None:
+        if qualification not in {"HOLD", "DESCRIPTIVE", "PASS"}:
+            raise ValueError("unknown comparison qualification")
+        lines.extend(["", f"**Comparison: {qualification}.**"])
+        if qualification != "PASS":
+            lines.append("This receipt is not performance-qualified.")
+        for reason in compare_data.get("qualification_reasons", []):
+            lines.append(f"- {_escape_inline(reason)}")
     warning_reasons = _collect_warnings(compare_data, cohorts)
     if warning_reasons:
         reasons_text = ", ".join(warning_reasons)
@@ -159,6 +174,24 @@ def render_markdown(compare_data: dict) -> str:
 
     if excluded:
         lines.extend(_render_excluded_section(excluded))
+    unranked = compare_data.get("unranked", [])
+    if unranked:
+        lines.extend(["", "### Unranked observations", "",
+                      "| Arm | Cohort | Sample unit | Ops/sample | Median sample (ms) | Rate (/s) |",
+                      "| --- | --- | --- | ---: | ---: | ---: |"])
+        for arm in unranked:
+            med = _format_ms(arm["median_ns"], "median_ns")
+            rate = _require_positive_number(arm["median_ops_per_sec"], "median_ops_per_sec")
+            unit = _escape_cell(arm["sample_unit"])
+            count_ops = arm["ops_per_sample"]
+            lines.append(f"| {_escape_cell(arm['arm_id'])} | {_escape_cell(arm['cohort'])} | {unit} | {count_ops} | {med} | {rate:.2f} |")
+    functional = compare_data.get("functional_results", [])
+    if functional:
+        lines.extend(["", "### Functional / coverage observations (untimed)", ""])
+        for arm in functional:
+            state = arm["proof"].get("qualification", "verified observation")
+            lines.append(f"- `{_escape_inline(arm['arm_id'])}`: {_escape_inline(state)}")
+        lines.append("See the replayed receipt and comparison JSON for the full semantic results.")
 
     return "\n".join(lines) + "\n"
 

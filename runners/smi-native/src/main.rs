@@ -3,11 +3,26 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::io::{self, Read, Write};
 
+#[cfg(feature = "arm-trishul-smi")]
+mod trishul;
+
 #[cfg(all(feature = "arm-trishul-smi", feature = "arm-mib-rs"))]
 compile_error!("Enable at most one SMI arm feature: arm-trishul-smi or arm-mib-rs");
 
 const RUNNER_NAME: &str = "smi-native";
+#[cfg(not(feature = "arm-trishul-smi"))]
 const RUNNER_VERSION: &str = env!("CARGO_PKG_VERSION");
+fn subject_version() -> &'static str {
+    #[cfg(feature = "arm-trishul-smi")]
+    {
+        return trishul_smi::VERSION;
+    }
+    #[cfg(not(feature = "arm-trishul-smi"))]
+    {
+        RUNNER_VERSION
+    }
+}
+
 const MAX_STDIN_BYTES: u64 = 16 * 1024 * 1024;
 
 #[derive(Deserialize)]
@@ -70,6 +85,9 @@ fn stage_for_profile(profile_id: &str) -> Option<&'static str> {
         "smi.v2.parity.strict-permissive" => Some("parity"),
         "smi.v2.determinism.cold" => Some("determinism"),
         "smi.v2.ir.validate" => Some("validate"),
+        "smi.compile.coverage.v1" => Some("coverage"),
+        "smi.compile.local-cache.v1" => Some("cache-control"),
+        "smi.compile.ordered-batch.v1" => Some("ordered-batch"),
         _ => None,
     }
 }
@@ -101,7 +119,7 @@ fn identity() -> Value {
         .unwrap_or_else(|_| RUNNER_NAME.to_string());
     json!({
         "name": RUNNER_NAME,
-        "version": RUNNER_VERSION,
+        "version": subject_version(),
         "origin": origin,
     })
 }
@@ -133,7 +151,13 @@ fn handle(req: Request) -> Response {
         );
     }
     let Some(stage) = stage_for_profile(&req.profile.id) else {
-        return reply("unsupported", "unknown SMI profile".to_string(), ident, json!({}), None);
+        return reply(
+            "unsupported",
+            "unknown SMI profile".to_string(),
+            ident,
+            json!({}),
+            None,
+        );
     };
     let timing_scope = match validate_timing_scope(&req.context) {
         Ok(scope) => scope,
@@ -148,6 +172,40 @@ fn handle(req: Request) -> Response {
             None,
         );
     };
+    #[cfg(feature = "arm-trishul-smi")]
+    if matches!(
+        req.profile.id.as_str(),
+        "smi.v2.compile.local-dependency"
+            | "smi.compile.coverage.v1"
+            | "smi.compile.local-cache.v1"
+            | "smi.compile.ordered-batch.v1"
+    ) {
+        if timing_scope != "startup-inclusive" {
+            return reply(
+                "unsupported",
+                "native repeated operations need an equal-work timing profile".into(),
+                ident,
+                json!({}),
+                None,
+            );
+        }
+        if req.op == "probe" {
+            return reply("ok", String::new(), ident, json!({}), None);
+        }
+        let run = if stage == "coverage" {
+            trishul::coverage(&req.context)
+        } else if stage == "cache-control" {
+            trishul::cache_control(&req.context)
+        } else if stage == "ordered-batch" {
+            trishul::ordered_batch(&req.context)
+        } else {
+            trishul::local(&req.context)
+        };
+        return match run {
+            Ok(observed) => reply("ok", String::new(), ident, observed, None),
+            Err(err) => reply("error", err, ident, json!({}), None),
+        };
+    }
     reply(
         "unsupported",
         format!("{arm} {stage} execution requires native SMI compiler wiring"),
@@ -160,7 +218,7 @@ fn handle(req: Request) -> Response {
 fn main() -> io::Result<()> {
     let args: Vec<String> = std::env::args().collect();
     if args.iter().any(|a| a == "--version-json") {
-        let out = json!({ "name": RUNNER_NAME, "version": RUNNER_VERSION });
+        let out = json!({ "name": RUNNER_NAME, "version": subject_version() });
         writeln!(io::stdout(), "{out}")?;
         return Ok(());
     }
