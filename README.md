@@ -3,7 +3,7 @@
 Independent, zero-dependency, replay-verifiable benchmark harness for **SNMP** and **SMI / MIB** libraries, PyO3 bindings, native Rust crates, and CLI tools.
 
 - **Pure Python 3.11–3.15 stdlib core** (`dependencies = []`) — zero third-party packages in the harness or local loopback SNMPv1/v2c/v3-USM responder.
-- **Cryptographic lock & offline replay** — every receipt pins interpreter, package tree/binary, suite, oracle, and input SHA-256 digests (`bench.py replay`).
+- **Cryptographic lock, 5-state verdicts & offline replay** — every receipt pins interpreter, package tree/binary, suite (including transitive helpers), oracle, and input SHA-256 digests (`bench.py replay`, `bench.py pack`), failing closed with `HOLD` when required arms or OIDs are missing.
 - **Controlled isolation** — Linux CPU pinning (`cpu=0`), `RLIMIT_AS` (1 GiB), `steady-state` per-op timing, and `balanced-serial` scheduling.
 - **Symmetric 3-class cohorts** — use-case–based classes (`*-python`, `*-rust`, `*-cli`) with explicit `runtime` (`pure-python` / `pyo3` / `rust-native` / `cli`) and `value_contract` (`typed` / `values`) metadata; unsupported features appear as `—` in unified matrices.
 
@@ -95,6 +95,7 @@ Both SNMP and SMI use the same **3 use-case classes** in [`core/cohort.py`](core
 | `trishul-smi` (`trishul_smi.json`) | `smi-python` | `pure-python` | ✓ | ✓ | ✓ | ✓ | ✓ | — |
 | `trishul-smi-rust` (`trishul_smi_rust_py.json`) | `smi-python` | `pyo3` | ✓ | ✓ | ✓ | ✓ | ✓ | — |
 | `pysmi` (`pysmi.json`) | `smi-python` | `pure-python` | ✓ | ✓ | ✓ | ✓ | ✓ | — |
+| `trishul-smi-native` (`trishul_smi_native.json`, `runners/smi-native`) | `smi-rust` | `rust-native` | ✓ | ✓ | — | ✓ | — | ✓ |
 | `mib-rs` (`mib_rs.json`, `runners/smi-native`) | `smi-rust` | `rust-native` | ✓ | — | — | — | — | ✓ |
 | `tsmi-py-cli` (`tsmi_py_cli.json`) | `smi-cli` | `cli` | ✓ | ✓ | ✓ | ✓ | ✓ | — |
 | `tsmi-rust-cli` (`tsmi_rust_cli.json`) | `smi-cli` | `cli` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
