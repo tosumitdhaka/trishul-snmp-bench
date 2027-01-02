@@ -46,3 +46,26 @@ jobs:
       - name: Cohort comparison smoke check
         run: |
           python -B -c "import core.cohort, core.schedule; r = core.schedule.compare_by_cohort([{'arm_id': 'a', 'cohort': core.cohort.SNMP_PYTHON_TYPED, 'timing_scope': 'startup-inclusive', 'median_ns': 100, 'p95_ns': 120, 'p99_ns': 130, 'median_ops_per_sec': 10000000.0}, {'arm_id': 'b', 'cohort': core.cohort.SNMP_CLI, 'timing_scope': 'startup-inclusive', 'median_ns': 50, 'p95_ns': 60, 'p99_ns': 70, 'median_ops_per_sec': 20000000.0}]); assert len(r) == 2, r"
+
+  rust-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Ensure Rust toolchain >= 1.88
+        run: |
+          rustup update stable --no-self-update
+          rustup default stable
+          rustc --version
+          cargo --version
+      - name: Check snmp-native (default and feature-gated arms)
+        run: |
+          cargo check --manifest-path runners/snmp-native/Cargo.toml
+          cargo check --manifest-path runners/snmp-native/Cargo.toml --features arm-trishul-v2c
+          cargo check --manifest-path runners/snmp-native/Cargo.toml --features arm-trishul-v3
+      - name: Check smi-native (default and feature-gated arm)
+        run: |
+          cargo check --manifest-path runners/smi-native/Cargo.toml
+          cargo check --manifest-path runners/smi-native/Cargo.toml --features arm-trishul-smi
